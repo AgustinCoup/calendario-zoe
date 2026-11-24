@@ -69,17 +69,19 @@ interface Props {
   items: Item[]
   onOpenTask: (id: string, anchor: HTMLElement) => void
   onCreate: () => void
+  /** Annotate mode: the tray neither focuses nor reacts. */
+  isInert?: boolean
 }
 
 /** Wood strip with the undated items as chips, scrolling sideways; the "+" stays put. */
-export function Tray({ items, onOpenTask, onCreate }: Props) {
+export function Tray({ items, onOpenTask, onCreate, isInert = false }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const drop = useDropTarget(TRAY_DROP_ID)
   useWheelToHorizontal(scrollRef)
   const pending = sortItems(items.filter((i) => i.date === null))
   const open = (e: MouseEvent<HTMLButtonElement>, id: string) => onOpenTask(id, e.currentTarget)
   return (
-    <footer ref={drop.ref} {...drop.attrs} className={`tray${drop.isOver ? ' drop-over' : ''}`}>
+    <footer ref={drop.ref} {...drop.attrs} inert={isInert} className={`tray${drop.isOver ? ' drop-over' : ''}`}>
       <span className="tray-label">Pendientes</span>
       <div ref={scrollRef} className="tray-scroll" tabIndex={0} role="region" aria-label="Lista de pendientes">
         {pending.length === 0 ? (

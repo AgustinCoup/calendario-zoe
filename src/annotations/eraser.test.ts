@@ -1,0 +1,36 @@
+import { findStrokeIdsAt } from './eraser'
+import { makeStroke } from './fixtures'
+
+const SIZE = { w: 1000, h: 500 }
+const line = (id: string, y: number) =>
+  makeStroke(id, 0, { points: [{ x: 0.1, y }, { x: 0.9, y }] })
+
+describe('findStrokeIdsAt', () => {
+  it('finds strokes whose polyline passes under the point', () => {
+    const strokes = [line('a', 0.5), line('b', 0.9)]
+    expect(findStrokeIdsAt(strokes, { x: 0.5, y: 0.5 }, SIZE)).toEqual(['a'])
+  })
+
+  it('misses a stroke that is clearly away', () => {
+    expect(findStrokeIdsAt([line('a', 0.5)], { x: 0.5, y: 0.7 }, SIZE)).toEqual([])
+  })
+
+  it('hits a dot (single point) and not the empty space around it', () => {
+    const dot = makeStroke('d', 0, { points: [{ x: 0.3, y: 0.3 }] })
+    expect(findStrokeIdsAt([dot], { x: 0.3, y: 0.3 }, SIZE)).toEqual(['d'])
+    expect(findStrokeIdsAt([dot], { x: 0.6, y: 0.6 }, SIZE)).toEqual([])
+  })
+
+  it('returns every stroke under the point', () => {
+    expect(findStrokeIdsAt([line('a', 0.5), line('b', 0.5)], { x: 0.5, y: 0.5 }, SIZE)).toEqual(['a', 'b'])
+  })
+
+  it('checks 500 strokes of 5 000 points quickly once their bounding boxes are known', () => {
+    const points = Array.from({ length: 5000 }, (_, i) => ({ x: (i % 1000) / 1000, y: 0.1 + (i % 2) * 0.0001 }))
+    const strokes = Array.from({ length: 500 }, (_, i) => makeStroke(`s${i}`, 0, { points }))
+    findStrokeIdsAt(strokes, { x: 0.5, y: 0.9 }, SIZE) // first pass computes and caches the boxes
+    const start = performance.now()
+    findStrokeIdsAt(strokes, { x: 0.5, y: 0.9 }, SIZE) // bbox prefilter rejects all
+    expect(performance.now() - start).toBeLessThan(100)
+  })
+})

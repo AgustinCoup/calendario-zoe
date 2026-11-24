@@ -59,19 +59,22 @@ npm run e2e        # pruebas de extremo a extremo (antes: npx playwright install
   y cambiar la fecha.
 - Con el dedo: el arrastre táctil no está optimizado; usa el campo de fecha al editar.
 
-### Anotar encima del calendario 🚧
-Un modo aparte para dibujar y poner notas sin molestar al resto.
-- **Entrar y salir:** botón de la barra superior o tecla **`A`**. **`Esc`** siempre sale.
-  Mientras estás anotando no se abren días ni tareas.
-- **Pincel:** elige color (tinta, rojo, verde, latón) y grosor (fino, medio, grueso).
-- **Goma:** borra el trazo completo sobre el que pases.
-- **Deshacer / rehacer:** **`Ctrl+Z`** y **`Ctrl+Shift+Z`**.
-- **Post-its:** añade uno desde la barra de herramientas, escribe en él (hasta 500
-  caracteres), **arrástralo** por la cabecera, **redimensiónalo** desde la esquina
-  inferior derecha y cambia su color (ámbar, musgo, arcilla). Se borra con el botón del
-  propio post-it o con **`Delete`**; con las flechas lo mueves poco a poco.
+### Anotar encima del calendario
+Un modo aparte para dibujar sin molestar al resto.
+- **Entrar y salir:** botón del lápiz (✎) de la barra superior o tecla **`A`** (no
+  funciona mientras escribes en un campo o hay un globo, un día o un formulario abierto).
+  **`Esc`** siempre sale (dentro del formulario, `Esc` solo cierra el formulario). Mientras
+  anotas no se abren días ni tareas, no se arrastra nada y **`N`** no hace nada; los botones de
+  mes siguen funcionando.
+- **Pincel:** la barra superior pasa a mostrar la tira de herramientas: color (tinta, rojo,
+  verde, latón) y grosor (fino, medio, grueso). Un clic suelto deja un punto.
+- **Goma:** borra el **trazo completo** sobre el que pases (no píxeles sueltos).
+- **Deshacer / rehacer:** botones de la tira, **`Ctrl+Z`** y **`Ctrl+Shift+Z`** (o `Ctrl+Y`).
+- **Salir:** botón "Salir" de la tira, `A` o `Esc`.
 - Las anotaciones pertenecen al **mes**: cada mes tiene las suyas, y al volver a él las
   encuentras donde las dejaste, incluso si cambias el tamaño de la ventana.
+- **Post-its 🚧** (próximamente): notas de texto sobre el calendario, que se podrán
+  arrastrar, redimensionar, colorear (ámbar, musgo, arcilla) y borrar.
 
 ## Tus datos
 - Se guardan solo en el **almacenamiento local de tu navegador**. Borrar los datos del

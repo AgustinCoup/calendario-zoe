@@ -6,6 +6,12 @@ import type { ItemDraft } from '../state/itemsReducer'
 import { useItems } from '../state/useItems'
 import { createLocalItemStorage } from '../storage/itemStorage'
 import { DndShell } from '../dnd/DndShell'
+import { AnnotationLayer } from '../annotations/AnnotationLayer'
+import { createLocalAnnotationStorage } from '../annotations/annotationStorage'
+import { BrushToolbar } from '../annotations/BrushToolbar'
+import { DEFAULT_TOOL, type Tool } from '../annotations/brush'
+import { useAnnotateHotkeys } from '../annotations/useAnnotateHotkeys'
+import { useAnnotations } from '../annotations/useAnnotations'
 import { DayExpanded } from './DayExpanded'
 import { fallbackFocusTarget } from './focusFallback'
 import { ItemForm } from './ItemForm'
@@ -18,6 +24,7 @@ import { useCreateHotkey } from './useCreateHotkey'
 
 // One instance for the whole app: useItems keys its save effect on it.
 const storage = createLocalItemStorage()
+const annotationStorage = createLocalAnnotationStorage()
 
 const currentMonth = () => {
   const now = new Date()
@@ -30,9 +37,18 @@ type FormState = { key: string; initial?: Item; defaultDate: string | null }
 export function App() {
   const { items, dispatch, storageIssue, startFresh, backupOk } = useItems(storage)
   const [month, setMonth] = useState(currentMonth)
+  const monthKey = `${month.year}-${String(month.monthIndex + 1).padStart(2, '0')}`
+  // Storage problems keep the layer usable in memory; the warning banner for them is a later task.
+  const { annotations, dispatch: annotate, undo, redo, canUndo, canRedo } = useAnnotations(annotationStorage, monthKey)
+  const [isAnnotating, setIsAnnotating] = useState(false)
+  const [tool, setTool] = useState<Tool>(DEFAULT_TOOL)
+  const isAnnotatingRef = useRef(false)
+  isAnnotatingRef.current = isAnnotating
   const [open, setOpen] = useState<{ id: string; anchor: HTMLElement } | null>(null)
   const openItem = open ? items.find((i) => i.id === open.id) : undefined
-  const openTask = useCallback((id: string, anchor: HTMLElement) => setOpen({ id, anchor }), [])
+  const openTask = useCallback((id: string, anchor: HTMLElement) => {
+    if (!isAnnotatingRef.current) setOpen({ id, anchor })
+  }, [])
   const closePopover = useCallback(() => setOpen(null), [])
   const openRef = useRef(open)
   openRef.current = open
@@ -57,7 +73,7 @@ export function App() {
   }, [])
   const openDay = useCallback((key: DateKey, opener: HTMLElement) => {
     // The press that dismissed a popover must not also expand the day under the pointer.
-    if (pressDismissedPopover.current) return
+    if (pressDismissedPopover.current || isAnnotatingRef.current) return
     const cell = opener.closest('[role="gridcell"]') ?? opener
     setOpen(null)
     setDay({ key, opener, rect: cell.getBoundingClientRect() })
@@ -95,7 +111,30 @@ export function App() {
   const createToday = useCallback(() => openCreate(todayKey()), [openCreate])
   // N: the expanded day if there is one, else today.
   const createForDay = useCallback(() => openCreate(day?.key ?? todayKey()), [openCreate, day])
-  useCreateHotkey(createForDay, !form && !dragActive)
+  useCreateHotkey(createForDay, !form && !dragActive && !isAnnotating)
+
+  const enterAnnotate = useCallback(() => {
+    // The popover and the day panel give way to the drawing layer.
+    closeDay()
+    setIsAnnotating(true)
+  }, [closeDay])
+  const exitAnnotate = useCallback(() => {
+    setIsAnnotating(false)
+    // The grid was inert: focus goes back to the button that opened the mode.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-annotate-toggle]')?.focus())
+  }, [])
+  const toggleAnnotate = isAnnotating ? exitAnnotate : enterAnnotate
+  useAnnotateHotkeys({
+    isAnnotating,
+    canEnter: !form && !open && !day && !dragActive,
+    isFormOpen: form !== null,
+    canUndo,
+    canRedo,
+    onToggle: toggleAnnotate,
+    onExit: exitAnnotate,
+    onUndo: undo,
+    onRedo: redo,
+  })
 
   const submitForm = (draft: ItemDraft) => {
     if (form?.initial) dispatch({ type: 'update', id: form.initial.id, patch: { note: undefined, time: undefined, ...draft } })
@@ -126,13 +165,38 @@ export function App() {
   }, [open, openItem])
 
   return (
-    <DndShell items={items} dispatch={dispatch} onDragActiveChange={changeDragActive}>
+    <DndShell items={items} dispatch={dispatch} onDragActiveChange={changeDragActive} isDisabled={isAnnotating}>
       <div className="app">
         {storageIssue && (
           <StorageBanner issue={storageIssue} onStartFresh={startFresh} backupOk={backupOk} />
         )}
-        <TopBar month={month} onShift={shift} onCreate={createToday} />
-        <MonthGrid month={month} items={items} onOpenDay={openDay} onOpenTask={openTask} onShiftMonth={shift} />
+        <TopBar
+          month={month}
+          onShift={shift}
+          onCreate={createToday}
+          isAnnotating={isAnnotating}
+          onToggleAnnotate={toggleAnnotate}
+          toolbar={
+            <BrushToolbar
+              tool={tool}
+              onChange={setTool}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              onUndo={undo}
+              onRedo={redo}
+              onExit={exitAnnotate}
+            />
+          }
+        />
+        <MonthGrid
+          month={month}
+          items={items}
+          onOpenDay={openDay}
+          onOpenTask={openTask}
+          onShiftMonth={shift}
+          isInert={isAnnotating}
+          overlay={<AnnotationLayer annotations={annotations} mode={isAnnotating} tool={tool} dispatch={annotate} />}
+        />
         {day && (
           <DayExpanded
             dateKey={day.key}
@@ -156,7 +220,7 @@ export function App() {
             }}
           />
         )}
-        <Tray items={items} onOpenTask={openTask} onCreate={() => openCreate(null)} />
+        <Tray items={items} onOpenTask={openTask} onCreate={() => openCreate(null)} isInert={isAnnotating} />
         {form && (
           <ItemForm
             key={form.key}

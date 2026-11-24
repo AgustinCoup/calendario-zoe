@@ -1,0 +1,61 @@
+/*
+ * Annotate mode. The layer fills .month (its positioned parent, i.e. the grid area) and sits above the grid
+ * (z-index 5) but below the day panel (10), the popover (20) and the form (40); the drag overlay is above all.
+ * Outside annotate mode it lets every pointer through, so the calendar works as usual.
+ */
+.annotation-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+.annotation-layer[data-active="true"] {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+.annotation-layer[data-active="true"][data-tool="eraser"] {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><circle cx='11' cy='11' r='9' fill='%23f6ecd055' stroke='%232b2114' stroke-width='2'/><circle cx='11' cy='11' r='7' fill='none' stroke='%23ecd391' stroke-width='1'/></svg>") 11 11, cell;
+}
+
+/* Brush strip: replaces the free area of the 28px top bar; buttons are 24px (hit area) inside it. */
+.brush-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  margin-left: auto;
+}
+.topbar .brush-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: 15px;
+}
+.topbar .brush-toolbar button.brush-exit { width: auto; padding: 0 9px; font-size: 14px; }
+.topbar .annotate-toggle { width: 24px; height: 24px; }
+.topbar button[aria-pressed="true"] {
+  background: var(--brass);
+  border-color: var(--brass2);
+  color: var(--ink);
+}
+.topbar button[aria-pressed="true"]:hover { background: var(--brass2); }
+.topbar button:disabled { opacity: 0.45; cursor: default; }
+.brush-toolbar .swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--cream);
+}
+.brush-toolbar .width-bar {
+  width: 14px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.brush-toolbar button[aria-pressed="true"] .swatch { border-color: var(--ink); }
+.brush-sep { width: 1px; height: 16px; margin: 0 3px; background: #c9a85c88; }

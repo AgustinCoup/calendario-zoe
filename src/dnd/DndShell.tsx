@@ -33,6 +33,8 @@ export const collisionDetection: CollisionDetection = (args) => {
   return args.pointerCoordinates ? pointerWithin(scoped) : rectIntersection(scoped)
 }
 
+const NO_SENSORS: ReturnType<typeof useSensors> = []
+
 const itemIdOf = (event: Pick<DragEndEvent, 'active'>): string | undefined =>
   (event.active.data.current as DragData | undefined)?.itemId
 
@@ -55,10 +57,12 @@ interface Props {
   dispatch: (action: Action) => void
   /** Called with true when a drag begins and false when it ends or is cancelled. */
   onDragActiveChange?: (isActive: boolean) => void
+  /** Annotate mode: no pointer or keyboard drag may start. */
+  isDisabled?: boolean
   children: ReactNode
 }
 
-export function DndShell({ items, dispatch, onDragActiveChange, children }: Props) {
+export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = false, children }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
@@ -80,7 +84,7 @@ export function DndShell({ items, dispatch, onDragActiveChange, children }: Prop
 
   return (
     <DndContext
-      sensors={sensors}
+      sensors={isDisabled ? NO_SENSORS : sensors}
       collisionDetection={collisionDetection}
       onDragStart={start}
       onDragEnd={end}

@@ -1,7 +1,7 @@
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { FocusEvent, KeyboardEvent } from 'react'
+import type { FocusEvent, KeyboardEvent, ReactNode } from 'react'
 import { isInMonth, monthGrid, parseDateKey, sameDayInShiftedMonth, todayKey } from '../domain/dates'
 import { heatOf } from '../domain/heat'
 import { computeLayout } from '../domain/layout'
@@ -21,13 +21,17 @@ interface Props {
   onOpenTask: (id: string, anchor: HTMLElement) => void
   /** PageUp / PageDown: the owner changes the month; focus follows to the same day of the new one. */
   onShiftMonth?: (delta: -1 | 1) => void
+  /** Annotate mode: the grid is inert (no focus, no clicks) so nothing under the drawing layer reacts. */
+  isInert?: boolean
+  /** Positioned over the grid area (same box as the grid), e.g. the annotation layer. */
+  overlay?: ReactNode
 }
 
 const fr = (weights: number[]) => weights.map((w) => `${w.toFixed(2)}fr`).join(' ')
 const asCell = (target: EventTarget): HTMLElement | null =>
   target instanceof HTMLElement && target.getAttribute('role') === 'gridcell' ? target : null
 
-export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenTask, onShiftMonth }: Props) {
+export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenTask, onShiftMonth, isInert = false, overlay }: Props) {
   const { year, monthIndex } = month
   const gridRef = useRef<HTMLDivElement>(null)
   const pendingFocus = useRef<DateKey | null>(null)
@@ -94,6 +98,7 @@ export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenT
         className="grid"
         role="grid"
         tabIndex={-1}
+        inert={isInert}
         aria-label={monthLabel}
         aria-colcount={GRID_COLS}
         style={{ gridTemplateColumns: columns, gridTemplateRows: `var(--dow-h) ${fr(layout.rowWeights)}` }}
@@ -130,6 +135,7 @@ export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenT
           </div>
         ))}
       </div>
+      {overlay}
     </div>
   )
 }

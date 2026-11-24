@@ -6,7 +6,7 @@ import { TopBar } from './TopBar'
 
 function Harness({ start }: { start: { year: number; monthIndex: number } }) {
   const [month, setMonth] = useState(start)
-  return <TopBar month={month} onShift={(d) => setMonth((m) => shiftMonth(m, d))} onCreate={() => {}} />
+  return <TopBar month={month} onShift={(d) => setMonth((m) => shiftMonth(m, d))} onCreate={() => {}} isAnnotating={false} onToggleAnnotate={() => {}} />
 }
 
 describe('TopBar', () => {
@@ -28,6 +28,6 @@ describe('TopBar', () => {
   it('has no view switcher: only the month view exists', () => {
     render(<Harness start={{ year: 2026, monthIndex: 10 }} />)
     expect(screen.queryByText(/Semana|Día/)).not.toBeInTheDocument()
-    expect(screen.getByRole('banner')).toHaveTextContent(/^‹›Noviembre2026\+$/)
+    expect(screen.getByRole('banner')).toHaveTextContent(/^‹›Noviembre2026\+✎$/)
   })
 })

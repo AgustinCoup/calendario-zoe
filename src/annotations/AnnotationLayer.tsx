@@ -1,0 +1,85 @@
+import { memo, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { COLOR_VARS, strokeWidthPx, type Tool } from './brush'
+import { strokeToPath, type Size } from './strokePath'
+import type { AnnotationAction, BrushColor, BrushWidth, MonthAnnotations, Point, Stroke } from './types'
+import { useDrawing } from './useDrawing'
+
+interface Props {
+  annotations: MonthAnnotations
+  /** True while annotate mode is on: the layer then takes the pointer and everything below is inert. */
+  mode: boolean
+  tool: Tool
+  dispatch: (action: AnnotationAction) => void
+}
+
+const NO_SIZE: Size = { w: 0, h: 0 }
+
+/** The layer fills its positioned parent (the grid area), so its own rect is the normalisation rect. */
+function useLayerSize(ref: RefObject<SVGSVGElement | null>): Size {
+  const [size, setSize] = useState(NO_SIZE)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => {
+      const { width, height } = el.getBoundingClientRect()
+      setSize((s) => (s.w === width && s.h === height ? s : { w: width, h: height }))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure)
+      return () => window.removeEventListener('resize', measure)
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [ref])
+  return size
+}
+
+interface InkProps { d: string; color: BrushColor; width: BrushWidth; gridWidth: number }
+
+function Ink({ d, color, width, gridWidth }: InkProps) {
+  return (
+    <path
+      d={d}
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={strokeWidthPx(width, gridWidth)}
+      style={{ stroke: COLOR_VARS[color] }}
+    />
+  )
+}
+
+const StoredStrokes = memo(function StoredStrokes({ strokes, size }: { strokes: readonly Stroke[]; size: Size }) {
+  const paths = useMemo(
+    () => strokes.map((s) => ({ id: s.id, d: strokeToPath(s.points, size), color: s.color, width: s.width })),
+    [strokes, size],
+  )
+  return paths.map((p) => <Ink key={p.id} d={p.d} color={p.color} width={p.width} gridWidth={size.w} />)
+})
+
+export function AnnotationLayer({ annotations, mode, tool, dispatch }: Props) {
+  const ref = useRef<SVGSVGElement>(null)
+  const size = useLayerSize(ref)
+  const { draft, handlers } = useDrawing({ mode, tool, strokes: annotations.strokes, size, dispatch })
+  const draftPoints: readonly Point[] = draft?.points ?? []
+
+  return (
+    <svg
+      ref={ref}
+      className="annotation-layer"
+      data-testid="annotation-layer"
+      data-active={mode}
+      data-tool={tool.kind}
+      viewBox={`0 0 ${size.w} ${size.h}`}
+      aria-hidden="true"
+      {...handlers}
+    >
+      <StoredStrokes strokes={annotations.strokes} size={size} />
+      {draft && (
+        <Ink d={strokeToPath(draftPoints, size)} color={draft.tool.color} width={draft.tool.width} gridWidth={size.w} />
+      )}
+    </svg>
+  )
+}

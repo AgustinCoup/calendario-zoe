@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 const MONTH_NAMES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
@@ -7,9 +9,13 @@ interface Props {
   month: { year: number; monthIndex: number }
   onShift: (delta: number) => void
   onCreate: () => void
+  isAnnotating: boolean
+  onToggleAnnotate: () => void
+  /** Shown in the free area of the bar while annotating (the "+" gives way to it). */
+  toolbar?: ReactNode
 }
 
-export function TopBar({ month, onShift, onCreate }: Props) {
+export function TopBar({ month, onShift, onCreate, isAnnotating, onToggleAnnotate, toolbar }: Props) {
   return (
     <header className="topbar">
       <div className="nav">
@@ -20,7 +26,19 @@ export function TopBar({ month, onShift, onCreate }: Props) {
         {MONTH_NAMES[month.monthIndex]}
         <i>{month.year}</i>
       </h1>
-      <button type="button" className="create" aria-label="Nueva tarea" onClick={onCreate}>+</button>
+      {!isAnnotating && <button type="button" className="create" aria-label="Nueva tarea" onClick={onCreate}>+</button>}
+      <button
+        type="button"
+        className="annotate-toggle"
+        data-annotate-toggle
+        aria-label="Modo anotar"
+        aria-pressed={isAnnotating}
+        title="Anotar (A)"
+        onClick={onToggleAnnotate}
+      >
+        ✎
+      </button>
+      {isAnnotating && toolbar}
     </header>
   )
 }

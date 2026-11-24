@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 const TEXT_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
 
-function isTextTarget(target: EventTarget | null): boolean {
+export function isTextTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
   return (
     TEXT_TAGS.has(target.tagName) ||
