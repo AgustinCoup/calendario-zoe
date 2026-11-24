@@ -1,36 +1,112 @@
-import { useLayoutEffect, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 
-const ITEM_MIN_HEIGHT = 24
-const MORE_BUTTON_HEIGHT = 16
-const FULL_NOTES_CLASS = 'full-notes'
+const LIST_SELECTOR = '[data-fit-list]'
+const MORE_SELECTOR = '[data-fit-more]'
+const TOLERANCE_PX = 0.5
 
-/** How many of `itemCount` items fit in `height` px, keeping room for the "+N más" button. */
-export function countThatFit(height: number, itemCount: number): number {
-  if (height <= 0) return itemCount // no layout (e.g. jsdom): show everything
-  if (itemCount * ITEM_MIN_HEIGHT <= height) return itemCount
-  return Math.max(1, Math.floor((height - MORE_BUTTON_HEIGHT) / ITEM_MIN_HEIGHT))
+/** Number of leading blocks whose bottom edge lies within `available` px. */
+export function countFitting(bottoms: number[], available: number): number {
+  let fitting = 0
+  while (fitting < bottoms.length && bottoms[fitting] <= available + TOLERANCE_PX) fitting++
+  return fitting
 }
 
 /**
- * Measures the element with a ResizeObserver. Also toggles the `full-notes` class on it
- * when every note can be shown in full without overflowing (spare vertical room).
+ * How many blocks to show. When all of them fit once the "+N más" row is no longer needed
+ * (`available + moreSpace`), show all; otherwise only those that fit above the reserved row.
  */
-export function useFitCount(ref: RefObject<HTMLElement | null>, itemCount: number): number {
-  const [fit, setFit] = useState(itemCount)
+export function fitFromBottoms(bottoms: number[], available: number, moreSpace: number): number {
+  if (bottoms.length === 0) return 0
+  if (bottoms[bottoms.length - 1] <= available + moreSpace + TOLERANCE_PX) return bottoms.length
+  return countFitting(bottoms, available)
+}
+
+interface Measure {
+  hasLayout: boolean
+  bottoms: number[]
+  available: number
+  moreSpace: number
+}
+
+function measure(body: HTMLElement): Measure {
+  const list = body.querySelector<HTMLElement>(LIST_SELECTOR)
+  const more = body.querySelector<HTMLElement>(MORE_SELECTOR)
+  if (!list || list.clientHeight === 0) return { hasLayout: false, bottoms: [], available: 0, moreSpace: 0 }
+  const top = list.getBoundingClientRect().top
+  const bottoms = Array.from(list.children, (c) => c.getBoundingClientRect().bottom - top)
+  const gap = parseFloat(getComputedStyle(body).rowGap) || 0
+  return {
+    hasLayout: true,
+    bottoms,
+    available: list.clientHeight,
+    moreSpace: more ? more.getBoundingClientRect().height + gap : 0,
+  }
+}
+
+type Phase = 'full' | 'clamped' | 'done'
+interface State {
+  phase: Phase
+  fit: number
+  fullNotes: boolean
+}
+
+export interface FitResult {
+  fit: number
+  /** True when every note fits in full (spare height); React applies the class. */
+  fullNotes: boolean
+  /** True while measuring: the caller renders every item plus a hidden "+N más" row. */
+  measuring: boolean
+}
+
+/**
+ * Measures the real height of the rendered items. Expects `ref` on a flex column that holds
+ * a `[data-fit-list]` element (the items) and, while measuring or overflowing, a
+ * `[data-fit-more]` row outside the list so it can never be clipped. Measuring runs
+ * synchronously before paint in two passes: all notes in full, then notes clamped.
+ * Re-measures when the body resizes or `signature` (the content) changes.
+ */
+export function useFitCount(
+  ref: RefObject<HTMLElement | null>,
+  itemCount: number,
+  signature = '',
+): FitResult {
+  const [state, setState] = useState<State>({ phase: 'full', fit: itemCount, fullNotes: false })
+
+  const restart = () => setState((s) => (s.phase === 'full' ? s : { ...s, phase: 'full' }))
+
+  useLayoutEffect(restart, [itemCount, signature])
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(restart)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [ref])
 
   useLayoutEffect(() => {
     const el = ref.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const measure = () => {
-      el.classList.add(FULL_NOTES_CLASS)
-      if (el.scrollHeight > el.clientHeight + 1) el.classList.remove(FULL_NOTES_CLASS)
-      setFit(countThatFit(el.clientHeight, itemCount))
+    if (!el || state.phase === 'done') return
+    const m = measure(el)
+    if (!m.hasLayout) {
+      setState({ phase: 'done', fit: itemCount, fullNotes: false }) // no layout engine (jsdom)
+      return
     }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [ref, itemCount])
+    const fit = fitFromBottoms(m.bottoms, m.available, m.moreSpace)
+    if (state.phase === 'full') {
+      setState(
+        fit === m.bottoms.length
+          ? { phase: 'done', fit, fullNotes: true }
+          : { phase: 'clamped', fit, fullNotes: false },
+      )
+    } else {
+      setState({ phase: 'done', fit, fullNotes: false })
+    }
+  }, [ref, state.phase, itemCount])
 
-  return Math.min(fit, itemCount)
+  return {
+    fit: Math.min(state.fit, itemCount),
+    fullNotes: state.phase === 'full' || state.fullNotes,
+    measuring: state.phase !== 'done',
+  }
 }

@@ -40,6 +40,7 @@ describe('DayCell', () => {
     expect(screen.getAllByTestId('task-block')).toHaveLength(3)
     await userEvent.click(screen.getByRole('button', { name: '+17 más' }))
     expect(onOpenDay).toHaveBeenCalledWith('2026-11-10')
+    expect(onOpenDay).toHaveBeenCalledTimes(1)
   })
 
   it('shows no overflow button when everything fits', () => {

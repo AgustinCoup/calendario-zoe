@@ -17,7 +17,7 @@
 - Orden dentro de un día: prioridad (alta → media → baja) → hora (sin hora al final) → `createdAt`; los finalizados siempre al final.
 - Calor: pesos alta **1,4** / media **1** / baja **0,7**; `calor = min(1, carga/3,4)`; los finalizados no cuentan; sobre **0,55** el texto pasa a crema.
 - Layout: descripción larga **> 70** caracteres; una celda se extiende solo a la derecha, hasta **2** días vacíos extra, evaluando de izquierda a derecha; tarea = `1,1 + líneas·0,75`; líneas = `ceil(len / (30·span))`; fila = `0,5 + necesidad·0,45` (fila sin items `0,45`); columna `1,45fr` si tiene items, si no `1fr`; transición de pesos ~0,5 s.
-- Paleta: pergamino `#e2d4ad`, rojo terroso `#b24a38`, vacío `#d3c59f`; prioridad alta `#9a3329`, media `#d9a23c`, baja `#5f8446`; latón `#c9a85c`/`#ecd391`; hoy `#f0a73a`; tinta `#2b2114`; crema `#f6ecd0`.
+- Paleta: pergamino `#e2d4ad`, rojo terroso `#b24a38`, vacío `#d3c59f`; prioridad alta `#9a3329`, media `#d9a23c`, baja `#4d6e3a`; latón `#c9a85c`/`#ecd391`; hoy `#f0a73a`; tinta `#2b2114`; crema `#f6ecd0`.
 - Tipografía: *IM Fell English* (títulos, números) y *Cormorant Garamond* (texto), servidas localmente (sin CDN).
 - Movimiento: 200–500 ms con easing suave; respetar `prefers-reduced-motion`.
 - Persistencia solo en `localStorage` tras la interfaz `ItemStorage`. Sin servicios externos, sin secretos. Desktop-first sin romperse en pantallas pequeñas.

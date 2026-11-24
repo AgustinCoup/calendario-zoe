@@ -38,23 +38,27 @@ describe('MonthGrid', () => {
     expect(cell('2026-11-23')).not.toHaveTextContent('hoy')
   })
 
-  it('sets --heat between 0 and 1 and class heavy above 0.55', () => {
+  it('sets --heat between 0 and 1 and switches to cream text only on the hotter cell', () => {
     renderGrid([
-      makeItem(1, { priority: 'high' }),
-      makeItem(2),
+      makeItem(1, { priority: 'high', date: '2026-11-10' }),
+      makeItem(2, { priority: 'high', date: '2026-11-12' }),
+      makeItem(3, { date: '2026-11-12' }),
     ])
-    const c = cell('2026-11-10')
-    const heat = Number(c.style.getPropertyValue('--heat'))
-    expect(heat).toBeGreaterThan(0)
-    expect(heat).toBeLessThan(1)
-    expect(c).toHaveClass('heavy')
+    const mild = cell('2026-11-10')
+    const hot = cell('2026-11-12')
+    const mildHeat = Number(mild.style.getPropertyValue('--heat'))
+    const hotHeat = Number(hot.style.getPropertyValue('--heat'))
+    expect(mildHeat).toBeCloseTo(0.41, 2)
+    expect(hotHeat).toBeCloseTo(0.71, 2)
+    expect(mild.style.color).not.toBe(hot.style.color)
+    expect(mild.style.getPropertyValue('--bgc')).not.toBe(hot.style.getPropertyValue('--bgc'))
   })
 
   it('does not raise the heat with finished items', () => {
     renderGrid([makeItem(1, { done: true }), makeItem(2, { done: true, priority: 'high' })])
     const c = cell('2026-11-10')
     expect(Number(c.style.getPropertyValue('--heat'))).toBe(0)
-    expect(c).not.toHaveClass('heavy')
+    expect(c.style.getPropertyValue('--bgc')).toBe('#e2d4ad')
   })
 
   it('hides cells covered by a spanning cell', () => {

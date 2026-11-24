@@ -1,9 +1,8 @@
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import type { DateKey, Item } from '../domain/types'
+import { heatColors } from './heatColors'
 import { TaskBlock } from './TaskBlock'
 import { useFitCount } from './useFitCount'
-
-const HEAVY_THRESHOLD = 0.55
 
 interface Props {
   dateKey: DateKey
@@ -21,23 +20,31 @@ interface Props {
 
 export function DayCell(props: Props) {
   const { dateKey, inMonth, isToday, items, spanCols, hidden, heat, onOpenDay, onOpenTask } = props
-  const listRef = useRef<HTMLDivElement>(null)
-  const measured = useFitCount(listRef, items.length)
-  const fit = Math.min(props.fitCount ?? measured, items.length)
-  const hiddenCount = items.length - fit
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const signature = useMemo(
+    () => items.map((it) => `${it.id}:${it.title.length}:${it.note?.length ?? 0}:${it.time ?? ''}`).join('|'),
+    [items],
+  )
+  const { fit: measuredFit, fullNotes, measuring } = useFitCount(bodyRef, items.length, signature)
+  const shown = Math.min(props.fitCount ?? (measuring ? items.length : measuredFit), items.length)
+  const hiddenCount = items.length - shown
 
   const classes = [
     'cell',
     inMonth ? '' : 'off',
     items.length > 0 ? 'busy' : 'empty',
     isToday ? 'today' : '',
-    heat > HEAVY_THRESHOLD ? 'heavy' : '',
   ]
     .filter(Boolean)
     .join(' ')
 
   const style: Record<string, string | number> = {}
-  if (items.length > 0) style['--heat'] = heat.toFixed(2)
+  if (items.length > 0) {
+    const { background, foreground } = heatColors(heat)
+    style['--heat'] = heat.toFixed(2)
+    style['--bgc'] = background
+    style.color = foreground
+  }
   if (spanCols > 1) style.gridColumn = `span ${spanCols}`
   if (hidden) style.display = 'none'
 
@@ -53,14 +60,20 @@ export function DayCell(props: Props) {
         {Number(dateKey.slice(8))}
         {isToday && <span className="today-label"> hoy</span>}
       </span>
-      <div className="cell-items" ref={listRef}>
-        {items.slice(0, fit).map((item) => (
-          <TaskBlock key={item.id} item={item} onOpen={onOpenTask} />
-        ))}
-        {hiddenCount > 0 && (
+      <div className="cell-body" ref={bodyRef}>
+        <div className={`cell-items${fullNotes ? ' full-notes' : ''}`} data-fit-list>
+          {items.slice(0, shown).map((item) => (
+            <TaskBlock key={item.id} item={item} onOpen={onOpenTask} />
+          ))}
+        </div>
+        {(hiddenCount > 0 || measuring) && (
           <button
             type="button"
             className="more"
+            data-fit-more
+            style={hiddenCount > 0 ? undefined : { visibility: 'hidden' }}
+            tabIndex={hiddenCount > 0 ? undefined : -1}
+            aria-hidden={hiddenCount > 0 ? undefined : true}
             onClick={(e) => {
               e.stopPropagation()
               onOpenDay(dateKey)

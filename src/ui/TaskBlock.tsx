@@ -1,10 +1,11 @@
 import type { MouseEvent } from 'react'
 import type { Item, Priority } from '../domain/types'
 
-const PRIORITY_VAR: Record<Priority, string> = {
-  high: 'var(--hi)',
-  medium: 'var(--md)',
-  low: 'var(--lo)',
+/** Fill (theme variable) and text color per priority; each pair reaches AA contrast. */
+export const PRIORITY_STYLE: Record<Priority, { background: string; color: string }> = {
+  high: { background: 'var(--hi)', color: '#fff1dc' },
+  medium: { background: 'var(--md)', color: '#2b2114' },
+  low: { background: 'var(--lo)', color: '#f6f0d8' },
 }
 
 interface Props {
@@ -22,7 +23,7 @@ export function TaskBlock({ item, onOpen }: Props) {
       type="button"
       data-testid="task-block"
       className={`task ${item.priority}${item.done ? ' done' : ''}`}
-      style={{ background: PRIORITY_VAR[item.priority] }}
+      style={PRIORITY_STYLE[item.priority]}
       onClick={handleClick}
     >
       <span className="task-title">

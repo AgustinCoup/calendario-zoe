@@ -191,7 +191,7 @@ para ver el look, el reparto de espacio y las interacciones; no se reutiliza su 
   luciérnagas.
 - **Celdas:** pergamino cálido (`#e2d4ad`), borde fino, sombra interior ligera; se
   mezclan hacia `#b24a38` según el calor. Días vacíos más apagados y pequeños.
-- **Prioridad (relleno de toda la tarea):** alta `#9a3329`, media `#d9a23c`, baja `#5f8446`.
+- **Prioridad (relleno de toda la tarea):** alta `#9a3329`, media `#d9a23c`, baja `#4d6e3a`.
 - **Acentos:** latón `#c9a85c`/`#ecd391`; hoy en ámbar `#f0a73a` con brillo.
 - **Tipografía:** *IM Fell English* para títulos y números; *Cormorant Garamond* para
   texto. (Servirlas localmente, no desde un CDN.)
