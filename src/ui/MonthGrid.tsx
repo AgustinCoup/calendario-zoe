@@ -38,6 +38,7 @@ export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenT
       <div
         className="grid"
         role="grid"
+        tabIndex={-1}
         aria-label="Calendario mensual"
         style={{ gridTemplateColumns: columns, gridTemplateRows: fr(layout.rowWeights) }}
       >

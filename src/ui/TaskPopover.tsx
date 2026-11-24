@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Item, Priority } from '../domain/types'
 import type { Action } from '../state/itemsReducer'
 import { burstEmbers } from './embers'
@@ -48,19 +48,37 @@ export function TaskPopover({ item, anchor, dispatch, onClose, onEdit }: Props) 
   const [isConfirming, setIsConfirming] = useState(false)
   const tag = PRIORITY_TAG[item.priority]
 
-  useLayoutEffect(() => {
+  const place = useCallback(() => {
     const el = ref.current
     if (!el) return
+    if (!anchor.isConnected) return onClose()
     const { offsetWidth: w, offsetHeight: h } = el
     setPos(
       popoverPosition(anchor.getBoundingClientRect(), { w, h }, { w: window.innerWidth, h: window.innerHeight }),
     )
-  }, [anchor, isConfirming])
+  }, [anchor, onClose])
+
+  // Runs after every render: a popover whose anchor was unmounted closes itself.
+  useLayoutEffect(() => {
+    if (!anchor.isConnected) return onClose()
+    place()
+  }, [anchor, isConfirming, item, onClose, place])
+
+  useEffect(() => {
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [place])
 
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('button')?.focus()
     return () => {
-      if (anchor.isConnected) anchor.focus()
+      // The anchor is gone when its item was deleted or the month changed: land on the grid.
+      const target = anchor.isConnected ? anchor : document.querySelector<HTMLElement>('[role="grid"]')
+      target?.focus()
     }
   }, [anchor])
 

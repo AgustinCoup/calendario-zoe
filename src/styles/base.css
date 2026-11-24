@@ -276,8 +276,8 @@ button { font: inherit; color: inherit; }
 }
 .pop-actions button:hover { filter: brightness(1.06); }
 .pop-actions button:focus-visible { outline: 2px solid #2b2114; outline-offset: 2px; }
-.pop-actions .pop-finish { color: #f4f9ea; background: #3f6a2c; border-color: #2c4d1e; }
-.pop-actions .pop-delete { color: #fff1dc; background: #9a3329; border-color: #6e211a; }
+.pop-actions .pop-finish { color: #f4f9ea; background: var(--ok); border-color: #2c4d1e; }
+.pop-actions .pop-delete { color: #fff1dc; background: var(--hi); border-color: #6e211a; }
 
 /* Embers rise from a finished task (added to <body> by burstEmbers). */
 .ember {
@@ -289,7 +289,7 @@ button { font: inherit; color: inherit; }
   pointer-events: none;
   background: #ffc36b;
   box-shadow: 0 0 10px 3px #ffc36bbb;
-  animation: ember-up 1.3s ease-out forwards;
+  animation: ember-up ease-out forwards; /* duration and delay are set inline by burstEmbers */
 }
 @keyframes ember-up {
   from { opacity: 1; transform: translate(0, 0); }

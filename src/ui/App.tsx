@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { shiftMonth } from '../domain/dates'
 import { useItems } from '../state/useItems'
 import { createLocalItemStorage } from '../storage/itemStorage'
@@ -21,15 +21,22 @@ export function App() {
   const { items, dispatch, storageIssue, startFresh, backupOk } = useItems(storage)
   const [month, setMonth] = useState(currentMonth)
   const [open, setOpen] = useState<{ id: string; anchor: HTMLElement } | null>(null)
-  const openItem = open && items.find((i) => i.id === open.id)
+  const openItem = open ? items.find((i) => i.id === open.id) : undefined
   const closePopover = useCallback(() => setOpen(null), [])
+  // Never keep a stale `open` around once its item is gone.
+  useEffect(() => {
+    if (open && !openItem) setOpen(null)
+  }, [open, openItem])
 
   return (
     <div className="app">
       {storageIssue && (
         <StorageBanner issue={storageIssue} onStartFresh={startFresh} backupOk={backupOk} />
       )}
-      <TopBar month={month} onShift={(d) => setMonth((m) => shiftMonth(m, d))} onCreate={noop} />
+      <TopBar month={month} onShift={(d) => {
+          setOpen(null)
+          setMonth((m) => shiftMonth(m, d))
+        }} onCreate={noop} />
       <MonthGrid month={month} items={items} onOpenDay={noop} onOpenTask={(id, anchor) => setOpen({ id, anchor })} />
       {open && openItem && (
         <TaskPopover

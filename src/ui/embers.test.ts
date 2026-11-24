@@ -19,10 +19,10 @@ test('does nothing under prefers-reduced-motion', () => {
   expect(document.querySelectorAll('.ember')).toHaveLength(0)
 })
 
-test('adds 14 embers and removes them after about 1.3 s', () => {
+test('adds 14 embers and removes them once the last one has faded (1.3 s + 150 ms jitter)', () => {
   mockMotion(false)
   burstEmbers(origin)
   expect(document.querySelectorAll('.ember')).toHaveLength(14)
-  vi.advanceTimersByTime(1400)
+  vi.advanceTimersByTime(1450)
   expect(document.querySelectorAll('.ember')).toHaveLength(0)
 })

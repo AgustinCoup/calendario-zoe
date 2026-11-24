@@ -1,6 +1,7 @@
 const EMBER_COUNT = 14
 const EMBER_LIFETIME_MS = 1300
-const REMOVE_AFTER_MS = EMBER_LIFETIME_MS + 100
+const MAX_DELAY_MS = 150
+const REMOVE_AFTER_MS = EMBER_LIFETIME_MS + MAX_DELAY_MS
 const MAX_RISE_PX = 110
 const MIN_RISE_PX = 50
 const MAX_DRIFT_PX = 40
@@ -19,7 +20,8 @@ export function burstEmbers(origin: DOMRect): void {
     ember.style.top = `${origin.top + origin.height / 2}px`
     ember.style.setProperty('--dx', `${(Math.random() * 2 - 1) * MAX_DRIFT_PX}px`)
     ember.style.setProperty('--dy', `${-(MIN_RISE_PX + Math.random() * (MAX_RISE_PX - MIN_RISE_PX))}px`)
-    ember.style.animationDelay = `${Math.random() * 150}ms`
+    ember.style.animationDuration = `${EMBER_LIFETIME_MS}ms`
+    ember.style.animationDelay = `${Math.random() * MAX_DELAY_MS}ms`
     document.body.appendChild(ember)
     setTimeout(() => ember.remove(), REMOVE_AFTER_MS)
   }

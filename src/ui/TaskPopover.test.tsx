@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import type { Item } from '../domain/types'
@@ -102,19 +102,77 @@ describe('popoverPosition', () => {
   const rect = (left: number, top: number, w = 100, h = 30) =>
     ({ left, top, right: left + w, bottom: top + h, width: w, height: h }) as DOMRect
 
-  test('goes below the anchor when it fits', () => {
-    const pos = popoverPosition(rect(100, 100), popover, viewport)
-    expect(pos.top).toBeGreaterThan(130)
-    expect(pos.left).toBe(100)
+  test('goes 8 px below the anchor when it fits', () => {
+    expect(popoverPosition(rect(100, 100), popover, viewport)).toEqual({ left: 100, top: 138 })
   })
 
-  test('flips above when there is no room below', () => {
-    const pos = popoverPosition(rect(100, 700), popover, viewport)
-    expect(pos.top + popover.h).toBeLessThanOrEqual(700)
+  test('flips above (8 px gap) when there is no room below', () => {
+    expect(popoverPosition(rect(100, 700), popover, viewport)).toEqual({ left: 100, top: 492 })
   })
 
-  test('clamps horizontally inside the viewport', () => {
-    expect(popoverPosition(rect(950, 100), popover, viewport).left + popover.w).toBeLessThanOrEqual(1000)
-    expect(popoverPosition(rect(-40, 100), popover, viewport).left).toBeGreaterThanOrEqual(0)
+  test('clamps horizontally inside the viewport with an 8 px margin', () => {
+    expect(popoverPosition(rect(950, 100), popover, viewport).left).toBe(692)
+    expect(popoverPosition(rect(-40, 100), popover, viewport).left).toBe(8)
   })
+
+  test('when it fits neither above nor below, stays below and clamps to the bottom margin', () => {
+    const small = { w: 1000, h: 300 }
+    expect(popoverPosition(rect(100, 100), popover, small).top).toBe(92)
+  })
+})
+
+describe('closing behavior', () => {
+  test('a click on the anchor does not close', async () => {
+    const { anchor, onClose } = setup()
+    await userEvent.click(anchor)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  test('listeners are removed after unmount', async () => {
+    const { onClose, unmount } = setup()
+    unmount()
+    await userEvent.click(document.body)
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  test('onClose is called after finish, undo and delete', async () => {
+    const a = setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Dar por cumplida' }))
+    expect(a.onClose).toHaveBeenCalledTimes(1)
+    a.unmount()
+    const b = setup({ done: true })
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    expect(b.onClose).toHaveBeenCalledTimes(1)
+    b.unmount()
+    const c = setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, borrar' }))
+    expect(c.onClose).toHaveBeenCalledTimes(1)
+  })
+
+  test('repositions on window resize', () => {
+    const { anchor } = setup()
+    const dialog = screen.getByRole('dialog')
+    const before = dialog.style.left
+    vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue({
+      left: 300, top: 50, right: 400, bottom: 80, width: 100, height: 30,
+    } as DOMRect)
+    fireEvent(window, new Event('resize'))
+    expect(dialog.style.left).toBe('300px')
+    expect(dialog.style.left).not.toBe(before)
+  })
+
+  test('closes itself when its anchor is removed from the document', () => {
+    const { anchor, onClose, rerender } = setup()
+    anchor.remove()
+    rerender(<TaskPopover item={{ ...item }} anchor={anchor} dispatch={vi.fn()} onClose={onClose} onEdit={vi.fn()} />)
+    expect(onClose).toHaveBeenCalled()
+  })
+})
+
+test('action button colors reach AA contrast', () => {
+  // Mirrors the theme.css tokens --ok and --hi, and the label colors in base.css.
+  expect(contrastRatio('#f4f9ea', '#3f6a2c')).toBeGreaterThanOrEqual(4.5)
+  expect(contrastRatio('#fff1dc', '#9a3329')).toBeGreaterThanOrEqual(4.5)
 })

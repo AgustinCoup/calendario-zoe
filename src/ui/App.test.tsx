@@ -32,3 +32,32 @@ test('clicking a task opens its popover; Esc closes it and focus returns to the 
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(block).toHaveFocus()
 })
+
+async function openSeededTask() {
+  const { default: userEvent } = await import('@testing-library/user-event')
+  const d = new Date()
+  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  localStorage.setItem(
+    DEFAULT_STORAGE_KEY,
+    JSON.stringify({ version: 1, items: [{ id: 'x', title: 'Tarea de prueba', date, priority: 'low', done: false, createdAt: 1 }] }),
+  )
+  render(<App />)
+  await userEvent.click(await screen.findByTestId('task-block'))
+  return userEvent
+}
+
+test('changing the month by keyboard closes the popover', async () => {
+  const userEvent = await openSeededTask()
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  screen.getByRole('button', { name: 'Mes siguiente' }).focus()
+  await userEvent.keyboard('{Enter}')
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('deleting the item closes the popover and focus lands on the grid', async () => {
+  const userEvent = await openSeededTask()
+  await userEvent.click(screen.getByRole('button', { name: 'Borrar' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Sí, borrar' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByRole('grid')).toHaveFocus()
+})
