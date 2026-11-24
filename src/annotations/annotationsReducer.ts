@@ -8,6 +8,9 @@ import {
  * Usage contracts for the UI tasks:
  *  - Task 14 (brush) must clamp pointer coordinates to 0-1 itself: a stroke with an
  *    out-of-range point is rejected as a whole by design.
+ *  - `removeStrokes` removes every listed id that exists in ONE state change (one history entry);
+ *    unknown and repeated ids are ignored and, when none exists, the SAME state is returned.
+ *    The eraser dispatches it once per gesture.
  *  - Task 15 (post-its) must dispatch `updatePostIt` once on pointer-up, not on every
  *    pointer move, so one drag/resize is one undo step.
  */
@@ -45,6 +48,12 @@ export function annotationsReducer(state: MonthAnnotations, action: AnnotationAc
       return state.strokes.some((s) => s.id === action.id)
         ? { ...state, strokes: state.strokes.filter((s) => s.id !== action.id) }
         : state
+    case 'removeStrokes': {
+      const ids = new Set(action.ids)
+      return state.strokes.some((s) => ids.has(s.id))
+        ? { ...state, strokes: state.strokes.filter((s) => !ids.has(s.id)) }
+        : state
+    }
     case 'addPostIt': {
       const postit = validatePostIt(action.postit)
       const rejected =

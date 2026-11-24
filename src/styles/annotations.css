@@ -17,8 +17,22 @@
   touch-action: none;
   cursor: crosshair;
 }
-.annotation-layer[data-active="true"][data-tool="eraser"] {
-  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><circle cx='11' cy='11' r='9' fill='%23f6ecd055' stroke='%232b2114' stroke-width='2'/><circle cx='11' cy='11' r='7' fill='none' stroke='%23ecd391' stroke-width='1'/></svg>") 11 11, cell;
+/* The eraser cursor is set from AnnotationLayer (ERASER_CURSOR in brush.ts). */
+
+/* Explicit: the layer is positioned against this box, which must not depend on the .app > * rule. */
+.month { position: relative; }
+
+/* Visually hidden live region (announces annotate mode on and off). */
+.app > .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* Brush strip: replaces the free area of the 28px top bar; buttons are 24px (hit area) inside it. */
@@ -58,4 +72,4 @@
   background: currentColor;
 }
 .brush-toolbar button[aria-pressed="true"] .swatch { border-color: var(--ink); }
-.brush-sep { width: 1px; height: 16px; margin: 0 3px; background: #c9a85c88; }
+.brush-sep { width: 1px; height: 16px; margin: 0 3px; background: color-mix(in srgb, var(--brass) 53%, transparent); }

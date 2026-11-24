@@ -10,6 +10,7 @@ import { AnnotationLayer } from '../annotations/AnnotationLayer'
 import { createLocalAnnotationStorage } from '../annotations/annotationStorage'
 import { BrushToolbar } from '../annotations/BrushToolbar'
 import { DEFAULT_TOOL, type Tool } from '../annotations/brush'
+import { useAnnotateFocus } from '../annotations/useAnnotateFocus'
 import { useAnnotateHotkeys } from '../annotations/useAnnotateHotkeys'
 import { useAnnotations } from '../annotations/useAnnotations'
 import { DayExpanded } from './DayExpanded'
@@ -113,16 +114,14 @@ export function App() {
   const createForDay = useCallback(() => openCreate(day?.key ?? todayKey()), [openCreate, day])
   useCreateHotkey(createForDay, !form && !dragActive && !isAnnotating)
 
+  const { announcement, rememberFocus } = useAnnotateFocus(isAnnotating)
   const enterAnnotate = useCallback(() => {
+    rememberFocus()
     // The popover and the day panel give way to the drawing layer.
     closeDay()
     setIsAnnotating(true)
-  }, [closeDay])
-  const exitAnnotate = useCallback(() => {
-    setIsAnnotating(false)
-    // The grid was inert: focus goes back to the button that opened the mode.
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-annotate-toggle]')?.focus())
-  }, [])
+  }, [closeDay, rememberFocus])
+  const exitAnnotate = useCallback(() => setIsAnnotating(false), [])
   const toggleAnnotate = isAnnotating ? exitAnnotate : enterAnnotate
   useAnnotateHotkeys({
     isAnnotating,
@@ -167,6 +166,7 @@ export function App() {
   return (
     <DndShell items={items} dispatch={dispatch} onDragActiveChange={changeDragActive} isDisabled={isAnnotating}>
       <div className="app">
+        <div className="sr-only" role="status" aria-live="polite" aria-label="Estado del modo anotar">{announcement}</div>
         {storageIssue && (
           <StorageBanner issue={storageIssue} onStartFresh={startFresh} backupOk={backupOk} />
         )}
@@ -195,7 +195,7 @@ export function App() {
           onOpenTask={openTask}
           onShiftMonth={shift}
           isInert={isAnnotating}
-          overlay={<AnnotationLayer annotations={annotations} mode={isAnnotating} tool={tool} dispatch={annotate} />}
+          overlay={<AnnotationLayer annotations={annotations} mode={isAnnotating} tool={tool} monthKey={monthKey} dispatch={annotate} />}
         />
         {day && (
           <DayExpanded

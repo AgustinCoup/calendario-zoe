@@ -1,5 +1,5 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { COLOR_VARS, strokeWidthPx, type Tool } from './brush'
+import { COLOR_VARS, ERASER_CURSOR, strokeWidthPx, type Tool } from './brush'
 import { strokeToPath, type Size } from './strokePath'
 import type { AnnotationAction, BrushColor, BrushWidth, MonthAnnotations, Point, Stroke } from './types'
 import { useDrawing } from './useDrawing'
@@ -9,6 +9,8 @@ interface Props {
   /** True while annotate mode is on: the layer then takes the pointer and everything below is inert. */
   mode: boolean
   tool: Tool
+  /** The displayed month: a gesture in progress is dropped when it changes. */
+  monthKey?: string
   dispatch: (action: AnnotationAction) => void
 }
 
@@ -59,10 +61,17 @@ const StoredStrokes = memo(function StoredStrokes({ strokes, size }: { strokes: 
   return paths.map((p) => <Ink key={p.id} d={p.d} color={p.color} width={p.width} gridWidth={size.w} />)
 })
 
-export function AnnotationLayer({ annotations, mode, tool, dispatch }: Props) {
+export function AnnotationLayer({ annotations, mode, tool, monthKey, dispatch }: Props) {
   const ref = useRef<SVGSVGElement>(null)
   const size = useLayerSize(ref)
-  const { draft, handlers } = useDrawing({ mode, tool, strokes: annotations.strokes, size, dispatch })
+  const { draft, hidden, handlers } = useDrawing({
+    mode, tool, strokes: annotations.strokes, size, dispatch, resetKey: monthKey,
+  })
+  // Strokes the eraser has already touched vanish at once; the dispatch comes on release.
+  const visible = useMemo(
+    () => (hidden.size === 0 ? annotations.strokes : annotations.strokes.filter((s) => !hidden.has(s.id))),
+    [annotations.strokes, hidden],
+  )
   const draftPoints: readonly Point[] = draft?.points ?? []
 
   return (
@@ -72,11 +81,12 @@ export function AnnotationLayer({ annotations, mode, tool, dispatch }: Props) {
       data-testid="annotation-layer"
       data-active={mode}
       data-tool={tool.kind}
+      style={mode && tool.kind === 'eraser' ? { cursor: ERASER_CURSOR } : undefined}
       viewBox={`0 0 ${size.w} ${size.h}`}
       aria-hidden="true"
       {...handlers}
     >
-      <StoredStrokes strokes={annotations.strokes} size={size} />
+      <StoredStrokes strokes={visible} size={size} />
       {draft && (
         <Ink d={strokeToPath(draftPoints, size)} color={draft.tool.color} width={draft.tool.width} gridWidth={size.w} />
       )}

@@ -32,6 +32,17 @@ export const WIDTH_FRACTION: Readonly<Record<BrushWidth, number>> = {
   thick: 0.0056,
 }
 
+// A data URI cannot read CSS variables, so the cursor repeats three theme colours as literals:
+// ink (--ink #2b2114), cream (--cream #f6ecd0) and brass2 (--brass2 #ecd391). Keep them in step with theme.css.
+const CURSOR_INK = '%232b2114'
+const CURSOR_CREAM = '%23f6ecd0'
+const CURSOR_BRASS = '%23ecd391'
+const CURSOR_SIZE_PX = 22
+export const ERASER_CURSOR =
+  `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='${CURSOR_SIZE_PX}' height='${CURSOR_SIZE_PX}'>` +
+  `<circle cx='11' cy='11' r='9' fill='${CURSOR_CREAM}55' stroke='${CURSOR_INK}' stroke-width='2'/>` +
+  `<circle cx='11' cy='11' r='7' fill='none' stroke='${CURSOR_BRASS}' stroke-width='1'/></svg>") ${CURSOR_SIZE_PX / 2} ${CURSOR_SIZE_PX / 2}, cell`
+
 export const strokeWidthPx = (width: BrushWidth, gridWidth: number) => WIDTH_FRACTION[width] * gridWidth
 
 /** Unique id for a stroke; `crypto.randomUUID` needs a secure context, so keep a fallback. */

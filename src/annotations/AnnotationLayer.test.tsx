@@ -14,10 +14,11 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-function setup(options: { annotations?: MonthAnnotations; mode?: boolean; tool?: Tool } = {}) {
+function setup(options: { annotations?: MonthAnnotations; mode?: boolean; tool?: Tool; monthKey?: string } = {}) {
   const dispatch = vi.fn<(action: AnnotationAction) => void>()
   const view = render(
     <AnnotationLayer
+      monthKey={options.monthKey}
       annotations={options.annotations ?? EMPTY}
       mode={options.mode ?? true}
       tool={options.tool ?? DEFAULT_TOOL}
@@ -25,7 +26,9 @@ function setup(options: { annotations?: MonthAnnotations; mode?: boolean; tool?:
     />,
   )
   const layer = screen.getByTestId('annotation-layer')
-  const at = (x: number, y: number) => ({ clientX: x, clientY: y, pointerId: 1, button: 0, pointerType: 'mouse' })
+  const at = (x: number, y: number) => ({
+    clientX: x, clientY: y, pointerId: 1, button: 0, buttons: 1, pointerType: 'mouse', isPrimary: true,
+  })
   return { dispatch, layer, view, at }
 }
 
@@ -127,26 +130,56 @@ describe('eraser', () => {
     makeStroke(id, 0, { points: [{ x: 0.1, y }, { x: 0.9, y }] })
   const eraser: Tool = { kind: 'eraser', color: 'ink', width: 'medium' }
 
-  it('removes whole strokes under the pointer, once each, and never adds', () => {
+  it('hides the hit strokes at once but dispatches ONE removeStrokes on release', () => {
     const annotations = { strokes: [horizontal('a', 0.5), horizontal('b', 0.9)], postits: [] }
     const { dispatch, layer, at } = setup({ annotations, tool: eraser })
     fireEvent.pointerDown(layer, at(300, 250))
     fireEvent.pointerMove(layer, at(310, 250))
-    fireEvent.pointerMove(layer, at(320, 250))
-    fireEvent.pointerUp(layer, at(320, 250))
-    expect(dispatch.mock.calls.map(([a]) => a)).toEqual([{ type: 'removeStroke', id: 'a' }])
+    expect(layer.querySelectorAll('path')).toHaveLength(1) // 'a' is hidden, 'b' stays
+    expect(dispatch).not.toHaveBeenCalled()
+    fireEvent.pointerMove(layer, at(320, 450))
+    fireEvent.pointerUp(layer, at(320, 450))
+    expect(dispatch.mock.calls.map(([a]) => a)).toEqual([{ type: 'removeStrokes', ids: ['a', 'b'] }])
   })
 
-  it('erases a stroke even when only its end is touched', () => {
+  it('catches a stroke between two far-apart samples (fast swipe)', () => {
     const annotations = { strokes: [horizontal('a', 0.5)], postits: [] }
     const { dispatch, layer, at } = setup({ annotations, tool: eraser })
-    fireEvent.pointerDown(layer, at(100, 100))
-    fireEvent.pointerMove(layer, at(100, 250))
-    fireEvent.pointerUp(layer, at(100, 250))
-    expect(dispatch).toHaveBeenCalledWith({ type: 'removeStroke', id: 'a' })
+    fireEvent.pointerDown(layer, at(500, 20))
+    fireEvent.pointerMove(layer, at(500, 480)) // one jump of 460 px across the stroke at y = 250
+    fireEvent.pointerUp(layer, at(500, 480))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'removeStrokes', ids: ['a'] })
   })
 
-  it('does not remove a stroke the pointer never touched', () => {
+  it('does not erase a stroke the swipe passes beside', () => {
+    const annotations = { strokes: [horizontal('a', 0.5)], postits: [] }
+    const { dispatch, layer, at } = setup({ annotations, tool: eraser })
+    fireEvent.pointerDown(layer, at(50, 20))
+    fireEvent.pointerMove(layer, at(50, 480)) // x = 50 is left of the stroke, which starts at x = 100
+    fireEvent.pointerUp(layer, at(50, 480))
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('pointercancel brings the hidden strokes back without dispatching', () => {
+    const annotations = { strokes: [horizontal('a', 0.5)], postits: [] }
+    const { dispatch, layer, at } = setup({ annotations, tool: eraser })
+    fireEvent.pointerDown(layer, at(300, 250))
+    expect(layer.querySelectorAll('path')).toHaveLength(0)
+    fireEvent.pointerCancel(layer, at(300, 250))
+    expect(layer.querySelectorAll('path')).toHaveLength(1)
+    fireEvent.pointerUp(layer, at(300, 250))
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('losing the pointer capture finishes the erase', () => {
+    const annotations = { strokes: [horizontal('a', 0.5)], postits: [] }
+    const { dispatch, layer, at } = setup({ annotations, tool: eraser })
+    fireEvent.pointerDown(layer, at(300, 250))
+    fireEvent.lostPointerCapture(layer, at(300, 250))
+    expect(dispatch).toHaveBeenCalledWith({ type: 'removeStrokes', ids: ['a'] })
+  })
+
+  it('does not erase a stroke the pointer never touched', () => {
     const annotations = { strokes: [horizontal('b', 0.9)], postits: [] }
     const { dispatch, layer, at } = setup({ annotations, tool: eraser })
     fireEvent.pointerDown(layer, at(300, 100))
@@ -156,6 +189,43 @@ describe('eraser', () => {
 
   it('marks the layer with the eraser tool for its cursor', () => {
     expect(setup({ tool: eraser }).layer).toHaveAttribute('data-tool', 'eraser')
+  })
+})
+
+describe('stuck gestures and month changes', () => {
+  it('losing the pointer capture commits the brush stroke so far', () => {
+    const { dispatch, layer, at } = setup()
+    fireEvent.pointerDown(layer, at(100, 100))
+    fireEvent.pointerMove(layer, at(300, 300))
+    fireEvent.lostPointerCapture(layer, at(300, 300))
+    expect(added(dispatch)).toHaveLength(1)
+    fireEvent.pointerUp(layer, at(300, 300))
+    expect(added(dispatch)).toHaveLength(1)
+  })
+
+  it('ignores mouse moves with no button pressed', () => {
+    const { dispatch, layer, at } = setup()
+    fireEvent.pointerDown(layer, at(100, 100))
+    fireEvent.pointerMove(layer, { ...at(900, 400), buttons: 0 })
+    fireEvent.pointerUp(layer, { ...at(100, 100), buttons: 0 })
+    expect(added(dispatch)[0].points).toEqual([{ x: 0.1, y: 0.2 }])
+  })
+
+  it('ignores a non-primary pointer', () => {
+    const { dispatch, layer, at } = setup()
+    fireEvent.pointerDown(layer, { ...at(100, 100), isPrimary: false })
+    fireEvent.pointerUp(layer, at(100, 100))
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('drops a stroke in progress when the month changes', () => {
+    const { dispatch, layer, at, view } = setup({ monthKey: '2026-11' })
+    fireEvent.pointerDown(layer, at(100, 100))
+    fireEvent.pointerMove(layer, at(300, 300))
+    view.rerender(<AnnotationLayer annotations={EMPTY} mode tool={DEFAULT_TOOL} monthKey="2026-12" dispatch={dispatch} />)
+    expect(layer.querySelectorAll('path')).toHaveLength(0)
+    fireEvent.pointerUp(layer, at(300, 300))
+    expect(dispatch).not.toHaveBeenCalled()
   })
 })
 
@@ -180,6 +250,13 @@ describe('rendering', () => {
     expect(widths[0]).toBeGreaterThan(0)
     expect(widths[0]).toBeLessThan(widths[1])
     expect(widths[1]).toBeLessThan(widths[2])
+  })
+
+  it('uses the eraser cursor only with the eraser on', () => {
+    const on = setup({ tool: { kind: 'eraser', color: 'ink', width: 'thin' } })
+    expect(on.layer.style.cursor).toContain('data:image/svg+xml')
+    on.view.unmount()
+    expect(setup().layer.style.cursor).toBe('')
   })
 
   it('is flagged interactive only in annotate mode', () => {

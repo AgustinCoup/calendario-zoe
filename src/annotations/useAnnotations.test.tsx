@@ -15,6 +15,17 @@ function setup(initialMonth = '2026-11', storage: AnnotationStorage = createLoca
 }
 
 describe('useAnnotations', () => {
+  it('removeStrokes is one history entry: a single undo restores every stroke', () => {
+    const { result } = setup()
+    act(() => {
+      for (const id of ['a', 'b', 'c']) result.current.dispatch({ type: 'addStroke', stroke: makeStroke(id) })
+    })
+    act(() => result.current.dispatch({ type: 'removeStrokes', ids: ['a', 'b', 'c'] }))
+    expect(result.current.annotations.strokes).toHaveLength(0)
+    act(() => result.current.undo())
+    expect(result.current.annotations.strokes.map((s) => s.id)).toEqual(['a', 'b', 'c'])
+  })
+
   it('starts empty and persists after an action', () => {
     const { result } = setup()
     expect(result.current.annotations).toEqual({ strokes: [], postits: [] })

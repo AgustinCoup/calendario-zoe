@@ -26,6 +26,24 @@ describe('annotationsReducer strokes', () => {
     expect(annotationsReducer(state, { type: 'removeStroke', id: 'zzz' })).toBe(state)
   })
 
+  it('removeStrokes removes all listed strokes in one change without mutating', () => {
+    const state = deepFreeze({ strokes: [makeStroke('a'), makeStroke('b'), makeStroke('c')], postits: [] })
+    const next = annotationsReducer(state, { type: 'removeStrokes', ids: ['a', 'c', 'a'] })
+    expect(next.strokes.map((s) => s.id)).toEqual(['b'])
+    expect(state.strokes).toHaveLength(3)
+  })
+
+  it('removeStrokes ignores unknown ids and removes the known ones', () => {
+    const state = deepFreeze({ strokes: [makeStroke('a'), makeStroke('b')], postits: [] })
+    expect(annotationsReducer(state, { type: 'removeStrokes', ids: ['zzz', 'b'] }).strokes.map((s) => s.id)).toEqual(['a'])
+  })
+
+  it('removeStrokes returns the same state for an empty or entirely unknown list', () => {
+    const state = deepFreeze({ strokes: [makeStroke('a')], postits: [] })
+    expect(annotationsReducer(state, { type: 'removeStrokes', ids: [] })).toBe(state)
+    expect(annotationsReducer(state, { type: 'removeStrokes', ids: ['x', 'y'] })).toBe(state)
+  })
+
   it('rejects a duplicate stroke id', () => {
     const state = deepFreeze({ strokes: [makeStroke('a')], postits: [] })
     expect(annotationsReducer(state, { type: 'addStroke', stroke: makeStroke('a') })).toBe(state)

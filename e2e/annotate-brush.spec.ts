@@ -10,12 +10,12 @@ const paths = (page: Page) => page.locator('.annotation-layer path')
 const toggle = (page: Page) => page.getByRole('button', { name: 'Modo anotar' })
 
 /** Draws a drag from one point to another, given as fractions of the grid. */
-async function drag(page: Page, from: [number, number], to: [number, number]) {
+async function drag(page: Page, from: [number, number], to: [number, number], steps = MOVE_STEPS) {
   const box = (await grid(page).boundingBox())!
   const at = ([fx, fy]: [number, number]) => ({ x: box.x + box.width * fx, y: box.y + box.height * fy })
   await page.mouse.move(at(from).x, at(from).y)
   await page.mouse.down()
-  await page.mouse.move(at(to).x, at(to).y, { steps: MOVE_STEPS })
+  await page.mouse.move(at(to).x, at(to).y, { steps })
   await page.mouse.up()
 }
 
@@ -73,13 +73,19 @@ test('resizing the window keeps the stroke at the same relative position', async
   }
 })
 
-test('the eraser removes a whole stroke', async ({ page }) => {
+test('a fast eraser swipe removes every stroke it crosses, in one undo step', async ({ page }) => {
   await page.keyboard.press('a')
-  await drag(page, [0.2, 0.5], [0.8, 0.5])
-  await drag(page, [0.2, 0.8], [0.8, 0.8])
-  await expect(paths(page)).toHaveCount(2)
+  await drag(page, [0.4, 0.5], [0.6, 0.5])
+  await drag(page, [0.4, 0.8], [0.6, 0.8])
+  await drag(page, [0.1, 0.5], [0.25, 0.5]) // off the swipe path
+  await expect(paths(page)).toHaveCount(3)
   await page.getByRole('button', { name: 'Goma' }).click()
-  await drag(page, [0.5, 0.4], [0.5, 0.6]) // crosses only the upper stroke
+  // A single 600 px jump: no sample lands on either stroke, so only the segment test can find them.
+  await drag(page, [0.5, 0.3], [0.5, 0.95], 1)
+  await expect(paths(page)).toHaveCount(1)
+  await page.keyboard.press('Control+z')
+  await expect(paths(page)).toHaveCount(3)
+  await page.keyboard.press('Control+Shift+z')
   await expect(paths(page)).toHaveCount(1)
 })
 

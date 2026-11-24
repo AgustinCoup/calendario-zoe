@@ -16,7 +16,9 @@ const isAnnotating = () => toggle().getAttribute('aria-pressed') === 'true'
 const strokeCount = () => layer().querySelectorAll('path').length
 
 function draw(from: [number, number], to: [number, number]) {
-  const at = (x: number, y: number) => ({ clientX: x, clientY: y, pointerId: 1, button: 0, pointerType: 'mouse' })
+  const at = (x: number, y: number) => ({
+    clientX: x, clientY: y, pointerId: 1, button: 0, buttons: 1, pointerType: 'mouse', isPrimary: true,
+  })
   fireEvent.pointerDown(layer(), at(...from))
   fireEvent.pointerMove(layer(), at(...to))
   fireEvent.pointerUp(layer(), at(...to))
@@ -72,12 +74,15 @@ describe('entering and leaving annotate mode', () => {
     expect(isAnnotating()).toBe(false)
   })
 
-  it('A is ignored with a day panel open, and Esc then still closes only the panel', async () => {
+  it('A is ignored with a day panel open, and Esc then closes only the panel', async () => {
     render(<App />)
     await userEvent.click(cell())
     await userEvent.keyboard('a')
     expect(isAnnotating()).toBe(false)
     expect(document.querySelector('.day-panel')).not.toBeNull()
+    await userEvent.keyboard('{Escape}')
+    expect(document.querySelector('.day-panel')).toBeNull()
+    expect(isAnnotating()).toBe(false)
   })
 
   it('A is ignored with a task popover open', async () => {
@@ -110,8 +115,8 @@ describe('while annotating the calendar is inert', () => {
     render(<App />)
     await userEvent.keyboard('a')
     fireEvent.click(cell())
-    fireEvent.pointerDown(layer(), { clientX: 10, clientY: 10, pointerId: 1, button: 0 })
-    fireEvent.pointerUp(layer(), { clientX: 10, clientY: 10, pointerId: 1, button: 0 })
+    fireEvent.pointerDown(layer(), { clientX: 10, clientY: 10, pointerId: 1, button: 0, isPrimary: true })
+    fireEvent.pointerUp(layer(), { clientX: 10, clientY: 10, pointerId: 1, button: 0, isPrimary: true })
     expect(document.querySelector('.day-panel')).toBeNull()
   })
 
@@ -230,5 +235,46 @@ describe('drawing and history', () => {
     await userEvent.keyboard('a')
     draw([100, 100], [600, 300])
     expect(strokeCount()).toBe(1)
+  })
+})
+
+describe('focus and announcements', () => {
+  it('entering moves focus into the toolbar and announces it politely', async () => {
+    render(<App />)
+    await userEvent.keyboard('a')
+    expect(screen.getByRole('toolbar')).toContainElement(document.activeElement as HTMLElement)
+    expect(screen.getByRole('status', { name: 'Estado del modo anotar' })).toHaveTextContent('Modo anotar activado')
+  })
+
+  it('leaving returns focus to where it was and announces it', async () => {
+    render(<App />)
+    cell().focus()
+    await userEvent.keyboard('a{Escape}')
+    expect(cell()).toHaveFocus()
+    expect(screen.getByRole('status', { name: 'Estado del modo anotar' })).toHaveTextContent('Modo anotar desactivado')
+  })
+
+  it('leaving falls back to the pencil when the old focus is gone', async () => {
+    render(<App />)
+    await userEvent.click(toggle())
+    await userEvent.click(screen.getByRole('button', { name: 'Salir' }))
+    expect(toggle()).toHaveFocus()
+  })
+
+  it('the live region is silent until the mode changes', () => {
+    render(<App />)
+    expect(screen.getByRole('status', { name: 'Estado del modo anotar' })).toHaveTextContent('')
+  })
+
+  it('emptying the history does not leave focus on a disabled button or the page body', async () => {
+    render(<App />)
+    await userEvent.keyboard('a')
+    draw([100, 100], [600, 300])
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeDisabled()
+    const active = document.activeElement as HTMLElement
+    expect(active).not.toBe(document.body)
+    expect(active).not.toBeDisabled()
+    expect(screen.getByRole('toolbar')).toContainElement(active)
   })
 })
