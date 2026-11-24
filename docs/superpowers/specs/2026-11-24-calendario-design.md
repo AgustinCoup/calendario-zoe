@@ -215,3 +215,30 @@ Estructura de carpetas y componentes, nombres, detalles exactos de animación,
 cómo resolver el cálculo de líneas de texto (estimación vs. medición), accesibilidad
 del arrastre (alternativa por teclado), y la estrategia de pruebas dentro de las metas
 indicadas.
+
+## 11. Anotaciones: pincel y post-its (añadido el 2026-11-24)
+
+Decidido por el usuario: se puede **anotar encima del calendario** con un pincel para
+hacer dibujos y con **post-its**. Se ejecuta después del MVP (Tasks 13–16 del plan).
+
+- **Anclaje:** al **mes**. Cada mes tiene su propia capa; al volver a un mes se ve lo
+  que se anotó en él. Las posiciones son relativas (0–1) al área de la rejilla, así que
+  se adaptan al tamaño de la ventana.
+- **Modo anotar:** botón en la barra superior (y tecla `A`). Mientras está activo se
+  dibuja y no se interactúa con días ni tareas; `Esc` siempre sale.
+- **Pincel:** colores (tinta, rojo terroso, verde musgo, latón), tres grosores, **goma**
+  y **deshacer/rehacer**.
+- **Post-its:** libres y arrastrables, de varios colores (ámbar, musgo, arcilla),
+  redimensionables y **convertibles en tarea**.
+
+**[mi decisión]**
+- La goma borra **trazos completos**, no píxeles.
+- Un post-it admite hasta 500 caracteres.
+- Convertir un post-it en tarea usa la primera línea como título y el resto como nota,
+  prioridad media, en el día que quede bajo su centro (o en la bandeja si no hay ninguno);
+  el post-it se elimina y la acción se puede deshacer. La conversión inversa no se hace.
+- Persistencia en `localStorage` con las mismas garantías que los items (respaldo, aviso,
+  sin pérdida silenciosa), una clave por mes.
+- Las anotaciones se pintan por encima de la rejilla y por debajo del globo de tarea y del
+  día expandido; fuera del modo anotar los post-its siguen visibles y editables.
+- Pantalla táctil: soportada mediante *pointer events*.

@@ -308,3 +308,110 @@ e2e/         *.spec.ts
 - [ ] **Step 3: Ejecutar** `npm run test:cov` → cobertura ≥ 80 % global.
 - [ ] **Step 4: Ejecutar** `npm run build` y revisar visualmente contra el prototipo de referencia.
 - [ ] **Step 5: Commit** `test: add e2e flows and enforce coverage threshold`.
+
+---
+
+## Posdata: anotaciones (pincel y post-its) — Tasks 13–16
+
+Añadida el 2026-11-24 a petición del usuario; se ejecuta **después** de la Task 12 (el MVP del calendario no depende de ella). Spec: sección 11 del documento de diseño.
+
+**Decidido por el usuario:** las anotaciones se atan **al mes** (cada mes tiene su propia capa); se activan con un **modo "anotar"** (botón en la barra superior + tecla); los post-its son **libres y arrastrables, de varios colores, redimensionables y convertibles en tarea**; el pincel tiene **colores, grosor, goma y deshacer/rehacer**.
+
+**Restricciones adicionales:** coordenadas **normalizadas (0–1) respecto al área de la rejilla**, para que las anotaciones se adapten al redimensionar; colores del pincel y de los post-its tomados de la paleta (tinta `#2b2114`, rojo terroso `#9a3329`, verde musgo `#5f8446`, latón `#c9a85c`); persistencia en `localStorage` con las mismas garantías que los items (sin pérdida silenciosa); el modo anotar nunca deja la app inutilizable (`Esc` siempre sale).
+
+**Review Focus de la posdata:** (1) trazo de un solo punto o de 5 000 puntos; (2) post-it con texto de 5 000 caracteres o vacío; (3) redimensionar la ventana con anotaciones; (4) almacenamiento lleno al guardar un dibujo grande; (5) deshacer con el historial vacío.
+
+### Task 13: Modelo y almacenamiento de anotaciones
+
+**Files:**
+- Create: `src/annotations/types.ts`, `annotationsReducer.ts`, `history.ts`, `annotationStorage.ts`, `useAnnotations.ts`
+- Test: un `*.test.ts(x)` junto a cada uno
+
+**Interfaces:**
+- Consumes: los patrones de la Task 4 (mismo manejo de corrupto / lleno / no disponible, con respaldo).
+- Produces:
+  - `type MonthKey = string` (`YYYY-MM`); `interface Point { x: number; y: number }` (0–1)
+  - `type BrushColor = 'ink'|'red'|'moss'|'brass'`; `type BrushWidth = 'thin'|'medium'|'thick'`
+  - `interface Stroke { id: string; color: BrushColor; width: BrushWidth; points: Point[] }`
+  - `type PostItColor = 'amber'|'moss'|'clay'`; `interface PostIt { id: string; x: number; y: number; w: number; h: number; text: string; color: PostItColor }` (`text` ≤ 500 caracteres)
+  - `interface MonthAnnotations { strokes: Stroke[]; postits: PostIt[] }`
+  - `type AnnotationAction = {type:'addStroke'; stroke: Stroke} | {type:'removeStroke'; id: string} | {type:'addPostIt'; postit: PostIt} | {type:'updatePostIt'; id: string; patch: Partial<Omit<PostIt,'id'>>} | {type:'removePostIt'; id: string}`
+  - `annotationsReducer(state: MonthAnnotations, action: AnnotationAction): MonthAnnotations`
+  - `createHistory<T>(limit = 100): { push(s: T): void; undo(current: T): T | null; redo(current: T): T | null; canUndo(): boolean; canRedo(): boolean }`
+  - `AnnotationStorage { load(month: MonthKey): LoadResult<MonthAnnotations>; save(month: MonthKey, a: MonthAnnotations): {ok:true} | {ok:false; reason:'quota'|'unavailable'}; backupCorrupt(raw: string): boolean }` y `createLocalAnnotationStorage(storage?: Storage, prefix = 'calendario-zoe:notes:v1:')`
+  - `useAnnotations(storage: AnnotationStorage, month: MonthKey): { annotations: MonthAnnotations; dispatch(a: AnnotationAction): void; undo(): void; redo(): void; canUndo: boolean; canRedo: boolean; storageIssue: null | 'corrupt' | 'unavailable' | 'quota' }`
+
+- [ ] **Step 1: Tests que fallan:**
+  - el reducer añade, quita y actualiza sin mutar; `updatePostIt` con un id inexistente devuelve el mismo `state`; un `text` de más de 500 caracteres se recorta a 500 (Review Focus 2).
+  - `createHistory`: `undo` con historial vacío devuelve `null` (Review Focus 5); `push` tras un `undo` descarta el `redo`; con `limit = 3` solo recuerda los 3 últimos estados.
+  - `load` aplica las reglas de la Task 4 (JSON corrupto, versión desconocida, almacenamiento bloqueado → `corrupt`/`unavailable`, con respaldo y sin sobrescribir); un guardado que lanza `QuotaExceededError` devuelve `{ok:false, reason:'quota'}` y el estado en memoria no se pierde (Review Focus 4).
+  - `useAnnotations` carga al cambiar de mes y guarda cada mes bajo su propia clave (`…:2026-11`); un trazo de 1 punto y uno de 5 000 puntos se guardan y recargan idénticos (Review Focus 1); no se escribe mientras haya `corrupt`.
+- [ ] **Step 2: Ejecutar** → FAIL.
+- [ ] **Step 3: Implementar** reutilizando (extrayendo a un módulo común si hace falta, sin duplicar) la resolución diferida de `localStorage`, el respaldo con clave temporal y el patrón de validación con zod de la Task 4.
+- [ ] **Step 4: Ejecutar** → PASS.
+- [ ] **Step 5: Commit** `feat: add annotation model, history and storage`.
+
+### Task 14: Modo anotar y pincel
+
+**Files:**
+- Create: `src/annotations/AnnotationLayer.tsx`, `BrushToolbar.tsx`, `strokePath.ts`
+- Modify: `src/ui/TopBar.tsx`, `src/ui/App.tsx`
+- Test: `strokePath.test.ts`, `AnnotationLayer.test.tsx`, `e2e/annotate-brush.spec.ts`
+
+**Interfaces:**
+- Consumes: Task 13; `MonthGrid` (rect del área de rejilla).
+- Produces: `toNormalized(clientX: number, clientY: number, rect: DOMRect): Point`; `strokeToPath(points: Point[], size: {w: number; h: number}): string` (path SVG suavizado; un solo punto produce un punto visible); `<AnnotationLayer annotations mode tool dispatch />` (SVG sobre la rejilla, **por debajo** del globo y del día expandido); `<BrushToolbar tool onChange canUndo canRedo onUndo onRedo onExit />`.
+
+- [ ] **Step 1: Tests que fallan:**
+  - `toNormalized` devuelve `{x:0.5, y:0.5}` en el centro del rect y se mantiene en `[0,1]` aunque el puntero salga del rect.
+  - `strokeToPath` con 1 punto no devuelve cadena vacía; con 2 000 puntos termina en < 50 ms.
+  - el botón de la barra y la tecla `A` entran y salen del modo anotar; `Esc` siempre sale; en modo anotar un clic en un día **no** lo expande y las tareas no se abren ni se arrastran.
+  - dibujar (pointer down → move → up) añade un `Stroke` con el color y grosor elegidos; la goma elimina el trazo bajo el puntero (**borra trazos completos**, no píxeles); `Ctrl+Z` y `Ctrl+Shift+Z` deshacen y rehacen; con historial vacío no pasa nada.
+  - e2e: dibujar, recargar y ver el trazo; cambiar de mes y volver conserva cada capa; redimensionar de 1440×900 a 800×600 mantiene el trazo en la misma posición relativa (Review Focus 3).
+- [ ] **Step 2: Ejecutar** → FAIL.
+- [ ] **Step 3: Implementar** con *pointer events* (ratón, lápiz y táctil), `touch-action: none` solo en modo anotar y `pointer-events: none` en la capa fuera de ese modo. La barra de herramientas es una tira discreta (colores, tres grosores, goma, deshacer/rehacer, salir) que sustituye temporalmente al selector de vista de la barra superior.
+- [ ] **Step 4: Ejecutar** unitarias y e2e → PASS.
+- [ ] **Step 5: Commit** `feat: add annotate mode with brush, eraser and undo`.
+
+### Task 15: Post-its
+
+**Files:**
+- Create: `src/annotations/PostItNote.tsx`, `postItGeometry.ts`
+- Modify: `src/annotations/AnnotationLayer.tsx`, `BrushToolbar.tsx`
+- Test: `postItGeometry.test.ts`, `PostItNote.test.tsx`
+
+**Interfaces:**
+- Consumes: Tasks 13–14.
+- Produces: `clampPostIt(p: PostIt): PostIt` (mantiene el post-it dentro de 0–1, tamaño mínimo 0,08×0,08 y máximo 0,6×0,6); `<PostItNote postit selected dispatch bounds />` (arrastrable por la cabecera, redimensionable desde la esquina inferior derecha, texto editable, selector de color, botón borrar).
+
+- [ ] **Step 1: Tests que fallan:**
+  - `clampPostIt` mantiene dentro del área un post-it arrastrado fuera y aplica los tamaños mínimo y máximo.
+  - añadir un post-it desde la barra lo crea en el centro con color `amber`; arrastrar actualiza `x,y`; redimensionar actualiza `w,h` respetando los límites.
+  - editar el texto despacha `updatePostIt`; un texto vacío es válido; 5 000 caracteres se recortan a 500 y se avisa visualmente del límite (Review Focus 2).
+  - los tres colores se aplican y cumplen contraste AA con el texto tinta.
+  - los post-its van por encima de los trazos y por debajo del globo y del día expandido; fuera del modo anotar siguen visibles y se editan con un clic en ellos, pero no capturan clics en el resto de la pantalla.
+- [ ] **Step 2: Ejecutar** → FAIL.
+- [ ] **Step 3: Implementar** con *pointer events* y coordenadas normalizadas; el texto usa un `textarea` accesible con etiqueta.
+- [ ] **Step 4: Ejecutar** → PASS.
+- [ ] **Step 5: Commit** `feat: add draggable resizable post-it notes`.
+
+### Task 16: Convertir post-it en tarea, teclado y robustez
+
+**Files:**
+- Create: `src/annotations/postItToDraft.ts`
+- Modify: `src/annotations/PostItNote.tsx`, `src/ui/App.tsx`, `src/annotations/AnnotationLayer.tsx`
+- Test: `postItToDraft.test.ts`, `convert.test.tsx`, `e2e/annotate-flows.spec.ts`
+
+**Interfaces:**
+- Consumes: `ItemDraft` (Task 4), `DateKey` (Task 2), Tasks 13–15.
+- Produces: `postItToDraft(p: PostIt, dateUnderCenter: DateKey | null): ItemDraft | null` — título = primera línea (máx. 120 caracteres), nota = el resto, prioridad `medium`, `date = dateUnderCenter`; `null` si el texto está vacío o solo tiene espacios.
+
+- [ ] **Step 1: Tests que fallan:**
+  - `postItToDraft` con texto de varias líneas separa título y nota; con 300 caracteres sin saltos recorta el título a 120 y pasa el resto a la nota; con texto vacío devuelve `null`.
+  - "Convertir en tarea" crea el item en el día bajo el centro del post-it (o en la bandeja si no hay ninguno) y **elimina** el post-it; deshacer devuelve el post-it y quita la tarea.
+  - teclado: `Tab` recorre post-its y herramientas, `Delete` borra el seleccionado, las flechas lo mueven 1 % (con `Shift` 5 %); `Esc` siempre sale del modo.
+  - e2e: crear un post-it, escribirlo, convertirlo en tarea y verla en su día; con `storageIssue` activo se muestra el aviso y nada se sobrescribe; contraste AA verificado para los tres colores de post-it.
+- [ ] **Step 2: Ejecutar** → FAIL.
+- [ ] **Step 3: Implementar** la conversión como una única acción compuesta en `App` (despacha `add` de items y `removePostIt` juntas y la registra en el historial de anotaciones).
+- [ ] **Step 4: Ejecutar** unitarias y e2e; repetir `npm run test:cov` (≥ 80 %) y `npm run build` → PASS.
+- [ ] **Step 5: Commit** `feat: convert post-its to tasks and harden annotations`.
