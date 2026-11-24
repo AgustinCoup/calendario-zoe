@@ -1,0 +1,3 @@
+- Qué las fechas con tareas también se vayan enrojeciendo a medida que la fecha se acerca. Enrojeciendo u otra mecánica que marque el acercamiento de la fecha.
+- Hay que eliminar el texto "Mes.Semana.Día" de la esquina superior derecha, por ahora sólo existe la vista de mes.
+- No veo ninguna de las animaciones
