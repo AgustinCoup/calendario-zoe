@@ -4,3 +4,4 @@ coverage
 .superpowers/
 playwright-report
 test-results
+*.tsbuildinfo

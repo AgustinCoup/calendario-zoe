@@ -1,0 +1,19 @@
+:root {
+  --parch: #e2d4ad;
+  --warm: #b24a38;
+  --empty: #d3c59f;
+  --hi: #9a3329;
+  --md: #d9a23c;
+  --lo: #5f8446;
+  --brass: #c9a85c;
+  --brass2: #ecd391;
+  --today: #f0a73a;
+  --ink: #2b2114;
+  --cream: #f6ecd0;
+  --font-display: 'IM Fell English', Georgia, serif;
+  --font-text: 'Cormorant Garamond', Georgia, serif;
+  --bar-h: 28px;
+  --dow-h: 14px;
+  --tray-h: 26px;
+  --margin: 5px;
+}
