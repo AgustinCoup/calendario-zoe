@@ -1,0 +1,70 @@
+import { createItem, itemsReducer } from './itemsReducer'
+import type { Item } from '../domain/types'
+
+const base: Item[] = [
+  { id: 'a', title: 'A', date: '2026-11-24', priority: 'low', done: false, createdAt: 1 },
+  { id: 'b', title: 'B', date: null, priority: 'high', done: true, createdAt: 2 },
+]
+const frozen = () => structuredClone(base).map((i) => Object.freeze(i))
+
+describe('createItem', () => {
+  it('fills id, createdAt and done', () => {
+    expect(createItem({ title: 'X', date: null, priority: 'medium' }, 'id1', 99)).toEqual({
+      id: 'id1', title: 'X', date: null, priority: 'medium', done: false, createdAt: 99,
+    })
+  })
+  it('generates an id and timestamp by default', () => {
+    const created = createItem({ title: 'X', date: null, priority: 'medium' })
+    expect(created.id).toBeTruthy()
+    expect(typeof created.createdAt).toBe('number')
+  })
+})
+
+describe('itemsReducer', () => {
+  it('adds an item without mutating the input', () => {
+    const state = frozen()
+    const item = createItem({ title: 'C', date: null, priority: 'low' }, 'c', 3)
+    const next = itemsReducer(state, { type: 'add', item })
+    expect(next).toHaveLength(3)
+    expect(state).toHaveLength(2)
+  })
+
+  it('updates only the target item', () => {
+    const state = frozen()
+    const next = itemsReducer(state, { type: 'update', id: 'a', patch: { title: 'Z' } })
+    expect(next[0].title).toBe('Z')
+    expect(next[1]).toBe(state[1])
+    expect(state[0].title).toBe('A')
+  })
+
+  it('removes an item', () => {
+    expect(itemsReducer(frozen(), { type: 'remove', id: 'a' }).map((i) => i.id)).toEqual(['b'])
+  })
+
+  it('toggleDone twice returns to the original state', () => {
+    const state = frozen()
+    const once = itemsReducer(state, { type: 'toggleDone', id: 'a' })
+    expect(once[0].done).toBe(true)
+    expect(itemsReducer(once, { type: 'toggleDone', id: 'a' })).toEqual(state)
+  })
+
+  it('moveTo null sends the item to the tray', () => {
+    const next = itemsReducer(frozen(), { type: 'moveTo', id: 'a', date: null })
+    expect(next[0].date).toBeNull()
+  })
+
+  it('moveTo a date schedules the item', () => {
+    const next = itemsReducer(frozen(), { type: 'moveTo', id: 'b', date: '2026-12-01' })
+    expect(next[1].date).toBe('2026-12-01')
+  })
+
+  it('setPriority changes priority', () => {
+    const next = itemsReducer(frozen(), { type: 'setPriority', id: 'a', priority: 'high' })
+    expect(next[0].priority).toBe('high')
+  })
+
+  it('ignores unknown ids', () => {
+    const state = frozen()
+    expect(itemsReducer(state, { type: 'toggleDone', id: 'zzz' })).toEqual(state)
+  })
+})
