@@ -5,7 +5,7 @@ export { contrastRatio }
 export const INK_TEXT = '#1b140a'
 export const CREAM_TEXT = '#fff8e6'
 
-const PARCHMENT = '#e2d4ad'
+export const PARCHMENT = '#e2d4ad'
 const WARM = '#b24a38'
 const DEEP = '#7a2e24'
 /** Empty-day parchment, same value as `--empty` in theme.css (a test checks they match). */
@@ -16,6 +16,8 @@ const DIM_MIX = 0.4
 const WHITE = '#ffffff'
 const BLACK = '#000000'
 
+/** Share of white mixed into the lightest corner of the cell gradient (base.css: `#fff 14%`; a test keeps them in sync). */
+export const GRADIENT_LIGHTEN = 0.14
 const WARM_AT = 0.6
 const MIN_CONTRAST = 4.5
 const NUDGE_STEP = 0.02
@@ -45,15 +47,19 @@ export function dimColors(background: string): CellColors {
   return withContrast(mix(background, DIM_TARGET, DIM_MIX))
 }
 
+/** AA must hold on the whole cell gradient: its base colour and its lightened top-left stop. */
+const reachesAA = (fg: string, base: string): boolean =>
+  contrastRatio(fg, base) >= MIN_CONTRAST && contrastRatio(fg, mix(base, WHITE, GRADIENT_LIGHTEN)) >= MIN_CONTRAST
+
 function withContrast(base: string): CellColors {
   const foreground = bestForeground(base)
-  if (contrastRatio(foreground, base) >= MIN_CONTRAST) return { background: base, foreground }
+  if (reachesAA(foreground, base)) return { background: base, foreground }
 
   for (let i = 1; i <= MAX_NUDGES; i++) {
     const lighter = mix(base, WHITE, i * NUDGE_STEP)
     const darker = mix(base, BLACK, i * NUDGE_STEP)
-    if (contrastRatio(INK_TEXT, lighter) >= MIN_CONTRAST) return { background: lighter, foreground: INK_TEXT }
-    if (contrastRatio(CREAM_TEXT, darker) >= MIN_CONTRAST) return { background: darker, foreground: CREAM_TEXT }
+    if (reachesAA(INK_TEXT, lighter)) return { background: lighter, foreground: INK_TEXT }
+    if (reachesAA(CREAM_TEXT, darker)) return { background: darker, foreground: CREAM_TEXT }
   }
   return { background: base, foreground }
 }

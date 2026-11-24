@@ -28,7 +28,7 @@ interface Props {
 
 const taskCount = (n: number) => (n === 0 ? 'sin tareas' : n === 1 ? '1 tarea' : `${n} tareas`)
 const cellLabel = (key: DateKey, count: number) =>
-  `${format(parseDateKey(key), "EEEE d 'de' MMMM", { locale: es })}, ${taskCount(count)}`
+  `${format(parseDateKey(key), "EEEE d 'de' MMMM 'de' yyyy", { locale: es })}, ${taskCount(count)}`
 
 export function DayCell(props: Props) {
   const { dateKey, inMonth, isToday, items, spanCols, hidden, heat, tabIndex = -1, onOpenDay, onOpenTask } = props
@@ -75,6 +75,7 @@ export function DayCell(props: Props) {
       tabIndex={tabIndex}
       aria-label={cellLabel(dateKey, items.length)}
       aria-current={isToday ? 'date' : undefined}
+      aria-colspan={spanCols > 1 ? spanCols : undefined}
       onClick={(e) => onOpenDay(dateKey, e.currentTarget)}
     >
       <span className="day-num">

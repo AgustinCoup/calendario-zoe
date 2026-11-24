@@ -212,6 +212,11 @@ para ver el look, el reparto de espacio y las interacciones; no se reutiliza su 
   `prefers-reduced-motion` se desactivan transiciones y animaciones (`transition: none`,
   `animation: none`), no solo se acortan. Verificado en `src/ui/contrast.test.ts` con los
   tokens reales de `theme.css`.
+  Ronda 1: el AA se exige en los dos extremos del degradado de la celda (base y base
+  aclarada un 14 %, esquina superior izquierda donde van el número y "hoy"); los fondos
+  cálidos con texto crema se oscurecen lo mínimo necesario (heat 0,6 a 0,7 y los mismos
+  de otros meses). Las tareas finalizadas llevan además un filo de tinta de 1 px junto a
+  la franja, para que la prioridad media (oro sobre pergamino, 1,2:1) se distinga.
 
 ## 9. Restricciones de calidad
 

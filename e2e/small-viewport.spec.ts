@@ -56,12 +56,13 @@ test('a 320x480 viewport keeps 42 non-overlapping cells and a clean console', as
 
 test('resizing from 1440x900 down to 600x400 keeps 42 non-overlapping cells and a clean console', async ({ page }) => {
   const problems = watchConsole(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' }) // grid weights then change instantly: no timers needed
   await page.setViewportSize({ width: 1440, height: 900 })
   await open(page, DENSE)
   await expectSoundGrid(page, problems)
   await page.setViewportSize({ width: 600, height: 400 })
-  // Cells, fit counts and grid weights settle after the resize (weights animate 0.5 s).
-  await page.waitForTimeout(700)
+  // Let the resize observers and the re-measure render pass settle: two frames.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
   await expectSoundGrid(page, problems)
 })
 

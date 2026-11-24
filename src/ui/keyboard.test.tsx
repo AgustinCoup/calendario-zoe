@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { shiftMonth } from '../domain/dates'
@@ -26,11 +26,12 @@ interface HarnessProps {
   items?: Item[]
   today?: string
   onOpenDay?: (key: string, opener: HTMLElement) => void
+  initialMonth?: { year: number; monthIndex: number }
 }
 
 /** A grid with its own month state, as App provides it. */
-function Harness({ items = [], today = TODAY, onOpenDay = () => {} }: HarnessProps) {
-  const [month, setMonth] = useState(NOV)
+function Harness({ items = [], today = TODAY, onOpenDay = () => {}, initialMonth = NOV }: HarnessProps) {
+  const [month, setMonth] = useState(initialMonth)
   return (
     <MonthGrid
       month={month}
@@ -134,11 +135,57 @@ describe('PageUp / PageDown', () => {
     expect(cell('2026-10-24')).toHaveFocus()
   })
 
-  it('clamps 31 to the shorter month', async () => {
+  it('uses the same day number in the DISPLAYED month, even from another month cell', async () => {
     render(<Harness />)
+    cell('2026-10-26').focus()
+    await userEvent.keyboard('{PageDown}')
+    expect(gridLabel()).toBe('diciembre de 2026')
+    expect(document.activeElement).toBe(cell('2026-12-26'))
+    expect(document.activeElement?.getAttribute('role')).toBe('gridcell')
+  })
+
+  it('PageUp from a next-month cell goes to the day number in the previous displayed month', async () => {
+    render(<Harness />)
+    cell('2026-12-02').focus()
+    await userEvent.keyboard('{PageUp}')
+    expect(gridLabel()).toBe('octubre de 2026')
+    expect(cell('2026-10-02')).toHaveFocus()
+  })
+
+  it('clamps the day to the length of the new month', async () => {
+    render(<Harness initialMonth={{ year: 2026, monthIndex: 9 }} />)
     cell('2026-10-31').focus()
     await userEvent.keyboard('{PageDown}')
+    expect(gridLabel()).toBe('noviembre de 2026')
     expect(cell('2026-11-30')).toHaveFocus()
+  })
+
+  it('crosses year boundaries in both directions', async () => {
+    render(<Harness initialMonth={{ year: 2027, monthIndex: 0 }} today="2027-01-15" />)
+    cell('2027-01-15').focus()
+    await userEvent.keyboard('{PageUp}')
+    expect(gridLabel()).toBe('diciembre de 2026')
+    expect(cell('2026-12-15')).toHaveFocus()
+    await userEvent.keyboard('{PageDown}')
+    expect(gridLabel()).toBe('enero de 2027')
+    expect(cell('2027-01-15')).toHaveFocus()
+  })
+
+  it('resets the tab stop to today or the 1st when the month changes without a key press', () => {
+    const { rerender } = render(<MonthGrid month={NOV} items={[]} today={TODAY} onOpenDay={() => {}} onOpenTask={() => {}} />)
+    act(() => cell('2026-11-03').focus())
+    expect(tabStops()[0]).toHaveAttribute('data-date', '2026-11-03')
+    rerender(<MonthGrid month={{ year: 2026, monthIndex: 11 }} items={[]} today={TODAY} onOpenDay={() => {}} onOpenTask={() => {}} />)
+    expect(tabStops()).toHaveLength(1)
+    expect(tabStops()[0]).toHaveAttribute('data-date', '2026-12-01')
+  })
+
+  it('keeps the week rows mounted across a month change', async () => {
+    render(<Harness />)
+    const rows = screen.getAllByRole('row')
+    cell('2026-11-24').focus()
+    await userEvent.keyboard('{PageDown}')
+    screen.getAllByRole('row').forEach((row, i) => expect(row).toBe(rows[i]))
   })
 })
 
@@ -165,14 +212,23 @@ describe('opening a day', () => {
 })
 
 describe('ARIA', () => {
-  it('labels the grid, wraps cells in rows and marks the weekday headers', () => {
+  it('has every row as a direct child of the grid, with the weekday headers in the first', () => {
     render(<Harness />)
-    expect(screen.getByRole('grid', { name: 'noviembre de 2026' })).toBeInTheDocument()
-    expect(screen.getAllByRole('columnheader')).toHaveLength(7)
+    const grid = screen.getByRole('grid', { name: 'noviembre de 2026' })
+    expect(grid).toHaveAttribute('aria-colcount', '7')
     const rows = screen.getAllByRole('row')
-    expect(rows).toHaveLength(7) // weekday row + six weeks
+    expect(rows).toHaveLength(7) // header row + six weeks
+    rows.forEach((row) => expect(row.parentElement).toBe(grid))
+    expect(within(rows[0]).getAllByRole('columnheader')).toHaveLength(7)
+    expect(screen.getAllByRole('columnheader')).toHaveLength(7)
     expect(within(rows[1]).getAllByRole('gridcell')).toHaveLength(7)
     expect(rows[1].style.display).toBe('contents')
+  })
+
+  it('declares the column span of spanning cells', () => {
+    render(<Harness items={[makeItem(1, { note: 'x'.repeat(100) })]} />)
+    expect(cell('2026-11-10')).toHaveAttribute('aria-colspan', '3')
+    expect(cell('2026-11-12')).not.toHaveAttribute('aria-colspan')
   })
 
   it('labels each cell with its full date and task count', () => {
@@ -181,9 +237,9 @@ describe('ARIA', () => {
         items={[makeItem(1, { date: TODAY }), makeItem(2, { date: TODAY }), makeItem(3, { date: TODAY }), makeItem(4)]}
       />,
     )
-    expect(cell(TODAY)).toHaveAttribute('aria-label', 'martes 24 de noviembre, 3 tareas')
-    expect(cell('2026-11-10')).toHaveAttribute('aria-label', 'martes 10 de noviembre, 1 tarea')
-    expect(cell('2026-11-11')).toHaveAttribute('aria-label', 'miércoles 11 de noviembre, sin tareas')
+    expect(cell(TODAY)).toHaveAttribute('aria-label', 'martes 24 de noviembre de 2026, 3 tareas')
+    expect(cell('2026-11-10')).toHaveAttribute('aria-label', 'martes 10 de noviembre de 2026, 1 tarea')
+    expect(cell('2026-11-11')).toHaveAttribute('aria-label', 'miércoles 11 de noviembre de 2026, sin tareas')
   })
 
   it('marks only today with aria-current="date"', () => {

@@ -61,7 +61,8 @@ test('deleting the item closes the popover and focus lands on the grid', async (
   await userEvent.click(screen.getByRole('button', { name: 'Borrar' }))
   await userEvent.click(screen.getByRole('button', { name: 'Sí, borrar' }))
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(screen.getByRole('grid')).toHaveFocus()
+  // The grid's single tab stop, not a dead-end container.
+  expect(document.activeElement).toBe(document.querySelector('[role="gridcell"][tabindex="0"]'))
 })
 
 async function seedTray() {

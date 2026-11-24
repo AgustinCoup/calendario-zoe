@@ -167,7 +167,8 @@ test('after saving an edit that moves the task out of view focus lands on the gr
   // Another month: the task leaves the visible grid without becoming undated.
   fireEvent.change(within(dialog()).getByLabelText('Fecha'), { target: { value: '2000-01-15' } })
   await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
-  expect(screen.getByRole('grid')).toHaveFocus()
+  // The grid's single tab stop, not a dead-end container.
+  expect(document.activeElement).toBe(document.querySelector('[role="gridcell"][tabindex="0"]'))
 })
 
 test('cancelling an edit with Esc or Cancelar focuses the task block', async () => {

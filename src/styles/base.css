@@ -91,12 +91,11 @@ button { font: inherit; color: inherit; }
 .topbar .view { font-style: italic; font-size: 14px; color: #d3cba7; }
 .topbar .view b { color: var(--brass2); font-weight: 400; border-bottom: 1px solid var(--brass); }
 
-/* Month: day-name row (14px) + grid; both share the column template. */
+/* Month: the grid's first row is the day-name row (--dow-h); its wrapper is display: contents. */
 .month { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.dow {
-  flex: 0 0 var(--dow-h);
-  display: grid;
-  gap: 3px;
+.dow-cell {
+  min-width: 0;
+  overflow: hidden;
   font-family: var(--font-display);
   font-style: italic;
   font-size: 11px;
@@ -104,7 +103,6 @@ button { font: inherit; color: inherit; }
   text-transform: uppercase;
   text-align: center;
   color: #d3cba7;
-  transition: grid-template-columns 0.5s ease;
 }
 .grid {
   flex: 1;

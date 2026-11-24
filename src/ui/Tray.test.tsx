@@ -98,7 +98,8 @@ describe('layout', () => {
     const { container } = renderTray([makeItem(1)])
     const scroller = container.querySelector('.tray-scroll') as HTMLElement
     expect(scroller).toHaveAttribute('tabindex', '0')
-    expect(trayCss).toMatch(/\.tray-chip:focus-visible\s*{[^}]*outline-offset:\s*-/)
+    // The ring lives in focus.css (shared with tasks); it is inset so the tray's clipping cannot cut it.
+    expect(readFileSync('src/styles/focus.css', 'utf8')).toMatch(/\.tray-chip:focus-visible[^{]*{[^}]*outline-offset:\s*-/)
   })
 })
 

@@ -1,7 +1,7 @@
 import { contrastRatio, mix, overlay } from './contrast'
 import { readStyle } from './cssSource'
-import { EMPTY_BG, dimColors, heatColors } from './heatColors'
-import { DONE_SURFACE } from './priorityPalette'
+import { EMPTY_BG, GRADIENT_LIGHTEN, PARCHMENT, dimColors, heatColors } from './heatColors'
+import { DONE_SURFACE, PRIORITY_TAG } from './priorityPalette'
 import { PRIORITY_STYLE } from './TaskBlock'
 
 const baseCss = readStyle('base.css')
@@ -38,7 +38,7 @@ const HEATS = [0, 0.25, 0.5, 0.75, 1]
 
 describe('tokens', () => {
   it('parses the real theme tokens', () => {
-    expect(tokens.parch).toBe('#e2d4ad')
+    expect(tokens.parch).toBe(PARCHMENT)
     expect(tokens.ink).toBeDefined()
   })
 })
@@ -112,5 +112,45 @@ describe('focus ring', () => {
   it('the ink ring reaches 3:1 on parchment and the brass ring on the hottest cell', () => {
     expect(contrastRatio(tokens.ink, tokens.parch)).toBeGreaterThanOrEqual(NON_TEXT)
     expect(contrastRatio(tokens.brass2, heatColors(1).background)).toBeGreaterThanOrEqual(NON_TEXT)
+  })
+})
+
+describe('the cell gradient', () => {
+  const CELL_HEATS = [0, 0.5, 0.6, 0.7, 1]
+  const percent = Number(/color-mix\(in srgb, var\(--bgc\), #fff (\d+)%\)/.exec(rule(baseCss, '.cell'))?.[1])
+
+  it('uses the lightening the colour code assumes', () => {
+    expect(percent / 100).toBe(GRADIENT_LIGHTEN)
+  })
+
+  const lightest = (base: string) => mix(base, '#ffffff', percent / 100)
+  const colorsAt = (heat: number, isOffMonth: boolean) => {
+    const base = heat === 0 ? { background: tokens.parch, foreground: tokens.ink } : heatColors(heat)
+    return isOffMonth ? dimColors(base.background) : base
+  }
+
+  it.each(CELL_HEATS)('this-month text at heat %s holds AA at both gradient stops', (heat) => {
+    const { background, foreground } = colorsAt(heat, false)
+    expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(AA)
+    expect(contrastRatio(foreground, lightest(background))).toBeGreaterThanOrEqual(AA)
+  })
+
+  it.each(CELL_HEATS)('other-month text at heat %s holds AA at both gradient stops', (heat) => {
+    const { background, foreground } = colorsAt(heat, true)
+    expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(AA)
+    expect(contrastRatio(foreground, lightest(background))).toBeGreaterThanOrEqual(AA)
+  })
+
+  it('empty cells (this and other month) hold AA at both stops', () => {
+    for (const { background, foreground } of [{ background: tokens.empty, foreground: tokens.ink }, dimColors(tokens.empty)]) {
+      expect(contrastRatio(foreground, lightest(background))).toBeGreaterThanOrEqual(AA)
+    }
+  })
+})
+
+describe('finished block stripes', () => {
+  it.each(Object.entries(PRIORITY_TAG))('%s stripe or its ink edge stands out from the surface (3:1)', (_p, { background }) => {
+    const stripeOrEdge = Math.max(contrastRatio(background, DONE_SURFACE.background), contrastRatio(DONE_SURFACE.color, DONE_SURFACE.background))
+    expect(stripeOrEdge).toBeGreaterThanOrEqual(NON_TEXT)
   })
 })

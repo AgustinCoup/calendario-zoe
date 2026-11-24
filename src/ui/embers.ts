@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from './useGrowFrom'
+
 const EMBER_COUNT = 14
 const EMBER_LIFETIME_MS = 1300
 const MAX_DELAY_MS = 150
@@ -6,8 +8,6 @@ const MAX_RISE_PX = 110
 const MIN_RISE_PX = 50
 const MAX_DRIFT_PX = 40
 
-const prefersReducedMotion = () =>
-  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Amber points that rise from `origin` and fade out; skipped under prefers-reduced-motion. */
 export function burstEmbers(origin: DOMRect): void {

@@ -2,7 +2,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FocusEvent, KeyboardEvent } from 'react'
-import { isInMonth, monthGrid, shiftDateKeyByMonth, todayKey } from '../domain/dates'
+import { isInMonth, monthGrid, parseDateKey, sameDayInShiftedMonth, todayKey } from '../domain/dates'
 import { heatOf } from '../domain/heat'
 import { computeLayout } from '../domain/layout'
 import { sortItems } from '../domain/order'
@@ -53,11 +53,12 @@ export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenT
   }
 
   // After a month change the destination cell only exists once the new month has rendered.
+  // Without a pending target (e.g. the top-bar arrows) the tab stop is reset: it may be another month's day.
   useLayoutEffect(() => {
     const key = pendingFocus.current
-    if (!key) return
     pendingFocus.current = null
-    focusCell(key)
+    if (key) focusCell(key)
+    else setFocusKey(null)
   }, [days])
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -73,7 +74,8 @@ export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenT
     e.preventDefault()
     if ('index' in move) return focusCell(days[move.index])
     if (!onShiftMonth) return
-    pendingFocus.current = shiftDateKeyByMonth(key, move.shift)
+    // Same day number in the DISPLAYED month +-1: it always exists in the new grid and in its own month.
+    pendingFocus.current = sameDayInShiftedMonth(month, move.shift, parseDateKey(key).getDate())
     onShiftMonth(move.shift)
   }
 
@@ -87,25 +89,26 @@ export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenT
 
   return (
     <div className="month">
-      <div className="dow" role="row" style={{ gridTemplateColumns: columns }}>
-        {DAY_NAMES.map((name) => (
-          <span key={name} role="columnheader">
-            {name}
-          </span>
-        ))}
-      </div>
       <div
         ref={gridRef}
         className="grid"
         role="grid"
         tabIndex={-1}
         aria-label={monthLabel}
-        style={{ gridTemplateColumns: columns, gridTemplateRows: fr(layout.rowWeights) }}
+        aria-colcount={GRID_COLS}
+        style={{ gridTemplateColumns: columns, gridTemplateRows: `var(--dow-h) ${fr(layout.rowWeights)}` }}
         onKeyDown={handleKeyDown}
         onFocus={handleFocus}
       >
-        {weeks.map((start) => (
-          <div key={days[start]} role="row" style={{ display: 'contents' }}>
+        <div role="row" style={{ display: 'contents' }}>
+          {DAY_NAMES.map((name) => (
+            <span key={name} role="columnheader" className="dow-cell">
+              {name}
+            </span>
+          ))}
+        </div>
+        {weeks.map((start, week) => (
+          <div key={week} role="row" style={{ display: 'contents' }}>
             {days.slice(start, start + GRID_COLS).map((key, offset) => {
               const i = start + offset
               return (
