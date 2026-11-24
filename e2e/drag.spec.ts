@@ -115,3 +115,68 @@ test('Escape while dragging cancels without moving anything', async ({ page }) =
   await expect(cell(page, '2026-11-24').locator('[data-item-id="t1"]')).toBeVisible()
   expect((await storedItem(page, 't1')).date).toBe('2026-11-24')
 })
+
+const MAX_ARROW_PRESSES = 12
+const announcement = (page: Page) => page.locator('[role="status"]').last()
+
+/** Presses `key` until the screen-reader live region says the lifted task is over `text`. */
+async function arrowUntil(page: Page, key: string, text: RegExp) {
+  for (let i = 0; i < MAX_ARROW_PRESSES; i++) {
+    await page.keyboard.press(key)
+    if (text.test((await announcement(page).textContent()) ?? '')) return
+  }
+  throw new Error(`never announced ${text} after ${MAX_ARROW_PRESSES} presses of ${key}`)
+}
+
+test('Esc during a pointer drag inside the day panel cancels it and keeps the panel open', async ({ page }) => {
+  await open(page, [{ id: 't1', title: 'Mover', date: '2026-11-24', priority: 'medium' }])
+  await cell(page, '2026-11-24').click({ position: { x: 4, y: 4 } })
+  const panel = page.getByRole('dialog')
+  const row = panel.locator('[data-item-id="t1"]')
+  await row.hover()
+  await page.mouse.down()
+  await page.mouse.move(100, 100, { steps: DRAG_STEPS })
+  await expect(page.getByTestId('drag-preview')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect(panel).toBeVisible()
+  expect((await storedItem(page, 't1')).priority).toBe('medium')
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
+})
+
+test('keyboard: M, arrows and Space move a task to another day and it persists', async ({ page }) => {
+  await open(page, [{ id: 't1', title: 'Mover', date: '2026-11-24' }])
+  await cell(page, '2026-11-24').locator('[data-item-id="t1"]').focus()
+  await page.keyboard.press('m')
+  await arrowUntil(page, 'ArrowRight', /jueves 26 de noviembre/)
+  await page.keyboard.press('Space')
+  await expect.poll(async () => (await storedItem(page, 't1')).date).toBe('2026-11-26')
+  await expect(cell(page, '2026-11-26').locator('[data-item-id="t1"]')).toBeFocused()
+  await page.reload()
+  await expect(cell(page, '2026-11-26').locator('[data-item-id="t1"]')).toBeVisible()
+})
+
+test('keyboard: M, arrows and Space send a task to the tray', async ({ page }) => {
+  await open(page, [{ id: 't1', title: 'Mover', date: '2026-11-24' }])
+  await cell(page, '2026-11-24').locator('[data-item-id="t1"]').focus()
+  await page.keyboard.press('m')
+  await arrowUntil(page, 'ArrowDown', /pendientes/)
+  await page.keyboard.press('Space')
+  await expect.poll(async () => (await storedItem(page, 't1')).date).toBeNull()
+  await expect(page.locator('[data-tray-id="t1"]')).toBeVisible()
+})
+
+test('keyboard: inside the day panel, ArrowDown and Space change the priority', async ({ page }) => {
+  await open(page, [{ id: 't1', title: 'Mover', date: '2026-11-24', priority: 'medium' }])
+  await cell(page, '2026-11-24').click({ position: { x: 4, y: 4 } })
+  const panel = page.getByRole('dialog')
+  const row = panel.locator('[data-item-id="t1"]')
+  await expect(row).toBeVisible()
+  await row.focus()
+  await page.keyboard.press('m')
+  await arrowUntil(page, 'ArrowDown', /prioridad baja/)
+  await page.keyboard.press('Space')
+  await expect.poll(async () => (await storedItem(page, 't1')).priority).toBe('low')
+  await expect(panel).toBeVisible()
+})

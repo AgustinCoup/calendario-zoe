@@ -29,7 +29,7 @@ function setup(over: { items?: Item[]; isTopLayer?: boolean } = {}) {
   opener.dataset.testExtra = ''
   document.body.appendChild(opener)
   opener.focus()
-  const props = { dispatch: vi.fn(), onClose: vi.fn(), onOpenTask: vi.fn(), onCreate: vi.fn() }
+  const props = { onClose: vi.fn(), onOpenTask: vi.fn(), onCreate: vi.fn() }
   const utils = render(
     <DayExpanded
       dateKey={KEY}

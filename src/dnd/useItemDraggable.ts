@@ -8,6 +8,7 @@ export function useItemDraggable(item: Item, source: DragSource) {
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({
     id: dragId(source, item.id),
     data: dragDataOf(item),
+    attributes: { roleDescription: 'arrastrable' },
   })
   return { ref: setNodeRef, isDragging, bind: { ...attributes, ...listeners } }
 }

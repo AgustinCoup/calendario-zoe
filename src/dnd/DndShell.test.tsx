@@ -6,7 +6,7 @@ import { DayCell } from '../ui/DayCell'
 import { DayExpanded } from '../ui/DayExpanded'
 import { TaskBlock } from '../ui/TaskBlock'
 import { Tray } from '../ui/Tray'
-import { DndShell, handleDragEnd } from './DndShell'
+import { collisionDetection, DndShell, handleDragEnd } from './DndShell'
 import { scopeToOpenPanel } from './dropScope'
 
 const makeItem = (over: Partial<Item> = {}): Item => ({
@@ -176,5 +176,91 @@ describe('keyboard lift', () => {
     await userEvent.keyboard('{Escape}')
     expect(await screen.findByText(/cancelado/i)).toBeInTheDocument()
     expect(dispatch).not.toHaveBeenCalled()
+  })
+})
+
+describe('Esc inside the day panel', () => {
+  const renderPanel = (onClose: () => void, dispatch: (a: Action) => void = vi.fn()) =>
+    render(
+      <DndShell items={[makeItem()]} dispatch={dispatch}>
+        <DayExpanded
+          dateKey="2026-11-24"
+          items={[makeItem()]}
+          originRect={new DOMRect(0, 0, 100, 100)}
+          onClose={onClose}
+          onOpenTask={vi.fn()}
+          onCreate={vi.fn()}
+        />
+      </DndShell>,
+    )
+
+  test('cancels a keyboard drag without closing the panel; a later Esc closes it', async () => {
+    const onClose = vi.fn()
+    const dispatch = vi.fn()
+    renderPanel(onClose, dispatch)
+    screen.getByTestId('day-item').focus()
+    await userEvent.keyboard('m')
+    expect(await screen.findByText(/recogida/)).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(await screen.findByText(/cancelado/i)).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(dispatch).not.toHaveBeenCalled()
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  test('cancels a pointer drag without closing the panel', async () => {
+    const onClose = vi.fn()
+    renderPanel(onClose)
+    const row = screen.getByTestId('day-item')
+    await userEvent.pointer([{ keys: '[MouseLeft>]', target: row, coords: { clientX: 5, clientY: 5 } }, { coords: { clientX: 40, clientY: 40 } }])
+    expect(await screen.findByTestId('drag-preview')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
+describe('lift key', () => {
+  const lifted = async (keys: string) => {
+    render(
+      <DndShell items={[makeItem()]} dispatch={vi.fn()}>
+        <TaskBlock item={makeItem()} onOpen={vi.fn()} />
+      </DndShell>,
+    )
+    screen.getByTestId('task-block').focus()
+    await userEvent.keyboard(keys)
+    return screen.queryByTestId('drag-preview') !== null
+  }
+
+  test('an uppercase M lifts', async () => {
+    expect(await lifted('{Shift>}M{/Shift}')).toBe(true)
+  })
+
+  test('Ctrl+M does not lift', async () => {
+    expect(await lifted('{Control>}m{/Control}')).toBe(false)
+  })
+})
+
+describe('pointer collisions', () => {
+  const rect = (left: number) => ({ left, top: 0, right: left + 10, bottom: 10, width: 10, height: 10 })
+  const args = (pointer: { x: number; y: number } | null) =>
+    ({
+      active: { id: 'x' },
+      collisionRect: rect(0),
+      droppableRects: new Map([['day:2026-11-25', rect(0)]]),
+      droppableContainers: [{ id: 'day:2026-11-25', rect: { current: rect(0) }, disabled: false }],
+      pointerCoordinates: pointer,
+    }) as unknown as Parameters<typeof collisionDetection>[0]
+
+  test('a pointer released over a gap hits nothing even when the overlay overlaps a target', () => {
+    expect(collisionDetection(args({ x: 500, y: 500 }))).toEqual([])
+  })
+
+  test('a pointer inside a target hits it', () => {
+    expect(collisionDetection(args({ x: 5, y: 5 })).map((c) => c.id)).toEqual(['day:2026-11-25'])
+  })
+
+  test('keyboard drags (no pointer) use the overlay rectangle', () => {
+    expect(collisionDetection(args(null)).map((c) => c.id)).toEqual(['day:2026-11-25'])
   })
 })

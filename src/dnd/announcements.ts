@@ -6,9 +6,6 @@ import type { Priority } from '../domain/types'
 import { PRIORITY_TAG } from '../ui/priorityPalette'
 import type { DragData } from './dragData'
 
-/** Keyboard key that lifts the focused task (Enter and Space keep their button meaning). */
-export const DRAG_START_KEY = 'KeyM'
-
 export const SCREEN_READER_INSTRUCTIONS = {
   draggable:
     'Para mover esta tarea pulsa M, muévete con las flechas entre días, pendientes y prioridades, ' +

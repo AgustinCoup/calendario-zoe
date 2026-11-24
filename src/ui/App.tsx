@@ -70,12 +70,25 @@ export function App() {
     setOpen(null)
     setForm((current) => current ?? { ...next, key: next.initial?.id ?? `new-${++formCount.current}` })
   }, [])
-  const openCreate = useCallback((defaultDate: string | null) => openForm({ defaultDate }), [openForm])
+  // While a drag is live the sensor listens to Space/Enter/Esc: no form may open on top of it.
+  const isDragging = useRef(false)
+  const [dragActive, setDragActive] = useState(false)
+  const changeDragActive = useCallback((isActive: boolean) => {
+    isDragging.current = isActive
+    setDragActive(isActive)
+    if (isActive) setOpen(null)
+  }, [])
+  const openCreate = useCallback(
+    (defaultDate: string | null) => {
+      if (!isDragging.current) openForm({ defaultDate })
+    },
+    [openForm],
+  )
   const closeForm = useCallback(() => setForm(null), [])
   const createToday = useCallback(() => openCreate(todayKey()), [openCreate])
   // N: the expanded day if there is one, else today.
   const createForDay = useCallback(() => openCreate(day?.key ?? todayKey()), [openCreate, day])
-  useCreateHotkey(createForDay, !form)
+  useCreateHotkey(createForDay, !form && !dragActive)
 
   const submitForm = (draft: ItemDraft) => {
     if (form?.initial) dispatch({ type: 'update', id: form.initial.id, patch: { note: undefined, time: undefined, ...draft } })
@@ -106,7 +119,7 @@ export function App() {
   }, [open, openItem])
 
   return (
-    <DndShell items={items} dispatch={dispatch} onDragStart={closePopover}>
+    <DndShell items={items} dispatch={dispatch} onDragActiveChange={changeDragActive}>
       <div className="app">
         {storageIssue && (
           <StorageBanner issue={storageIssue} onStartFresh={startFresh} backupOk={backupOk} />
@@ -120,7 +133,6 @@ export function App() {
           <DayExpanded
             dateKey={day.key}
             items={dayItems}
-            dispatch={dispatch}
             originRect={day.rect}
             opener={day.opener}
             isTopLayer={!open && !form}

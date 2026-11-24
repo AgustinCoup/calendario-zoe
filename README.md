@@ -52,7 +52,12 @@ npm run e2e        # pruebas de extremo a extremo (antes: npx playwright install
   para dejarla sin fecha. Arrastra un chip de la bandeja a un día para agendarlo.
 - En un día expandido, arrastrar una tarea entre los grupos de prioridad le **cambia la
   prioridad**.
-- Alternativa con teclado: edita la tarea desde su globo y cambia la fecha.
+- Con teclado: enfoca una tarea o chip y pulsa **`M`** para levantarla, mueve con las
+  **flechas** entre días, bandeja y prioridades, suelta con **`Espacio`** o **`Intro`** y
+  cancela con **`Esc`** (en un día expandido, `Esc` solo cancela el arrastre). `Intro` o
+  `Espacio` sobre una tarea siguen abriéndola. También puedes editar la tarea desde su globo
+  y cambiar la fecha.
+- Con el dedo: el arrastre táctil no está optimizado; usa el campo de fecha al editar.
 
 ### Anotar encima del calendario 🚧
 Un modo aparte para dibujar y poner notas sin molestar al resto.
@@ -82,5 +87,6 @@ Un modo aparte para dibujar y poner notas sin molestar al resto.
 | `N` | Nueva tarea 🚧 |
 | `A` | Entrar o salir del modo anotar 🚧 |
 | `Esc` | Cerrar globo, día expandido o modo anotar 🚧 |
+| `M` | Levantar la tarea enfocada para moverla; flechas para elegir destino, `Espacio`/`Intro` para soltar, `Esc` para cancelar |
 | Flechas / `Enter` | Moverse entre días y abrir el seleccionado 🚧 |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Deshacer / rehacer un trazo 🚧 |

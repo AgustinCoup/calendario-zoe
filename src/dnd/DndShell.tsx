@@ -1,7 +1,6 @@
 import {
   DndContext,
   DragOverlay,
-  KeyboardSensor,
   PointerSensor,
   pointerWithin,
   rectIntersection,
@@ -13,23 +12,25 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Item } from '../domain/types'
 import type { Action } from '../state/itemsReducer'
-import { announcements, DRAG_START_KEY, SCREEN_READER_INSTRUCTIONS } from './announcements'
+import { announcements, SCREEN_READER_INSTRUCTIONS } from './announcements'
 import type { DragData } from './dragData'
 import { DragPreview } from './DragPreview'
 import { scopeToOpenPanel } from './dropScope'
 import { focusMovedItem } from './focusMoved'
 import { jumpToNeighbourTarget } from './keyboardCoordinates'
+import { LiftKeyboardSensor } from './LiftKeyboardSensor'
 import { resolveDrop } from './resolveDrop'
 
 /** Pixels the pointer must travel before a press becomes a drag, so a plain click still opens things. */
 export const DRAG_ACTIVATION_DISTANCE_PX = 6
 
-const KEYBOARD_CODES = { start: [DRAG_START_KEY], cancel: ['Escape'], end: ['Space', 'Enter'] }
+// `start` is unused: LiftKeyboardSensor lifts on the letter M.
+const KEYBOARD_CODES = { start: [], cancel: ['Escape'], end: ['Space', 'Enter'] }
 
-const collisionDetection: CollisionDetection = (args) => {
+/** Pointer drags land only under the pointer (a release over a gap drops nowhere); keyboard drags use the overlay rect. */
+export const collisionDetection: CollisionDetection = (args) => {
   const scoped = { ...args, droppableContainers: scopeToOpenPanel(args.droppableContainers) }
-  const hits = pointerWithin(scoped)
-  return hits.length > 0 ? hits : rectIntersection(scoped)
+  return args.pointerCoordinates ? pointerWithin(scoped) : rectIntersection(scoped)
 }
 
 const itemIdOf = (event: Pick<DragEndEvent, 'active'>): string | undefined =>
@@ -52,25 +53,26 @@ export function handleDragEnd(
 interface Props {
   items: Item[]
   dispatch: (action: Action) => void
-  /** Called when a drag begins (the app closes any open popover). */
-  onDragStart?: () => void
+  /** Called with true when a drag begins and false when it ends or is cancelled. */
+  onDragActiveChange?: (isActive: boolean) => void
   children: ReactNode
 }
 
-export function DndShell({ items, dispatch, onDragStart, children }: Props) {
+export function DndShell({ items, dispatch, onDragActiveChange, children }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
-    useSensor(KeyboardSensor, { keyboardCodes: KEYBOARD_CODES, coordinateGetter: jumpToNeighbourTarget }),
+    useSensor(LiftKeyboardSensor, { keyboardCodes: KEYBOARD_CODES, coordinateGetter: jumpToNeighbourTarget }),
   )
   const activeItem = items.find((i) => i.id === activeId)
 
   const start = (event: DragStartEvent) => {
     setActiveId(itemIdOf(event) ?? null)
-    onDragStart?.()
+    onDragActiveChange?.(true)
   }
   const end = (event: DragEndEvent) => {
     setActiveId(null)
+    onDragActiveChange?.(false)
     const action = handleDragEnd(event, items, dispatch)
     const id = itemIdOf(event)
     if (action && id) requestAnimationFrame(() => focusMovedItem(id))
@@ -82,7 +84,10 @@ export function DndShell({ items, dispatch, onDragStart, children }: Props) {
       collisionDetection={collisionDetection}
       onDragStart={start}
       onDragEnd={end}
-      onDragCancel={() => setActiveId(null)}
+      onDragCancel={() => {
+        setActiveId(null)
+        onDragActiveChange?.(false)
+      }}
       accessibility={{ announcements, screenReaderInstructions: SCREEN_READER_INSTRUCTIONS }}
     >
       {children}

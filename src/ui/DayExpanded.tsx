@@ -1,3 +1,4 @@
+import { useDndContext } from '@dnd-kit/core'
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { MouseEvent } from 'react'
@@ -9,7 +10,6 @@ import { useItemDraggable } from '../dnd/useItemDraggable'
 import { parseDateKey } from '../domain/dates'
 import { sortItems } from '../domain/order'
 import type { DateKey, Item, Priority } from '../domain/types'
-import type { Action } from '../state/itemsReducer'
 import { PRIORITY_TAG } from './priorityPalette'
 import { trapTab } from './useFocusTrap'
 import { useGrowFrom } from './useGrowFrom'
@@ -19,8 +19,6 @@ const GROUPS: Priority[] = ['high', 'medium', 'low']
 interface Props {
   dateKey: DateKey
   items: Item[]
-  /** Unused here: drops are dispatched by the DndShell around the app. */
-  dispatch?: (action: Action) => void
   onClose: () => void
   originRect: DOMRect
   /** Element that opened the day; focus goes back to it on close. */
@@ -79,7 +77,9 @@ function PriorityGroup({ priority, items, onOpen }: GroupProps) {
 }
 
 export function DayExpanded(props: Props) {
-  const { dateKey, items, onClose, originRect, opener, isTopLayer = true, onOpenTask, onCreate } = props
+  const { dateKey, items, onClose, originRect, opener, isTopLayer: isTopLayerProp = true, onOpenTask, onCreate } = props
+  // While a drag is live Esc belongs to the drag (it cancels it), not to the panel.
+  const isTopLayer = isTopLayerProp && !useDndContext().active
   const headingId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
