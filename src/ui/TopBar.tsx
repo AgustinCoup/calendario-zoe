@@ -21,10 +21,6 @@ export function TopBar({ month, onShift, onCreate }: Props) {
         <i>{month.year}</i>
       </h1>
       <button type="button" className="create" aria-label="Nueva tarea" onClick={onCreate}>+</button>
-      <span className="spacer" />
-      <span className="view">
-        <b>Mes</b> · Semana · Día
-      </span>
     </header>
   )
 }

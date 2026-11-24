@@ -56,4 +56,18 @@ describe('prefers-reduced-motion', () => {
     const animatedProps = vi.mocked(animate).mock.calls.map(([, props]) => Object.keys(props as object))
     expect(animatedProps.flat()).toContain('clipPath')
   })
+
+  it('clears the leftover inline clip-path on the frame after the reveal completes (it would cut the shadow)', () => {
+    setReducedMotion(false)
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb))
+    const panel = document.createElement('div')
+    panel.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 400, right: 300, bottom: 400 }) as DOMRect
+    renderHook(() => useGrowFrom({ current: panel }, { current: document.createElement('div') }, origin))
+    const revealOptions = vi.mocked(animate).mock.calls.find(([, props]) => 'clipPath' in (props as object))![2] as { onComplete: () => void }
+    panel.style.clipPath = 'inset(0px)' // what Motion commits at the end of the animation
+    revealOptions.onComplete()
+    frames.forEach((run) => run(0))
+    expect(panel.style.clipPath).toBe('')
+  })
 })

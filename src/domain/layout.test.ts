@@ -79,6 +79,19 @@ describe('computeLayout', () => {
     expect(l.spans[8]).toBe(1)
   })
 
+  it('truncates a span at the end of the row instead of wrapping to the next', () => {
+    const l = computeLayout(grid({ 12: [item('a'.repeat(71))] })) // column 5: only column 6 is left in the row
+    expect(l.spans[12]).toBe(2)
+    expect(l.hidden[13]).toBe(true)
+    expect(l.hidden[14]).toBe(false)
+  })
+
+  it('weighs the row of a spanning 71-character note by its resolved span (1.3325)', () => {
+    const l = computeLayout(grid({ 8: [item('a'.repeat(71))] })) // span 3: one line, need 1.1 + 0.75
+    expect(l.spans[8]).toBe(3)
+    expect(l.rowWeights[1]).toBeCloseTo(1.3325, 4)
+  })
+
   it('weighs rows and columns by content', () => {
     const l = computeLayout(grid({ 0: [item('short'), item('short')], 8: [item('short')] }))
     expect(l.rowWeights[0]).toBeGreaterThan(l.rowWeights[1])

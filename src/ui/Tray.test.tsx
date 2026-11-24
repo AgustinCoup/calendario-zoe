@@ -1,16 +1,14 @@
-// @ts-expect-error @types/node is not installed; vitest runs in Node so the module exists.
-import { readFileSync } from 'node:fs'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Item, Priority } from '../domain/types'
+import { readStyle } from './cssSource'
 import { PRIORITY_TAG } from './priorityPalette'
 import { contrastRatio } from './heatColors'
 import { DONE_CHIP, Tray } from './Tray'
 
-const readCss = (name: string): string => readFileSync(`src/styles/${name}`, 'utf8')
-const baseCss = readCss('base.css')
-const themeCss = readCss('theme.css')
-const trayCss = readCss('tray.css')
+const baseCss = readStyle('base.css')
+const themeCss = readStyle('theme.css')
+const trayCss = readStyle('tray.css')
 
 const makeItem = (n: number, over: Partial<Item> = {}): Item => ({
   id: `i${n}`,
@@ -99,7 +97,7 @@ describe('layout', () => {
     const scroller = container.querySelector('.tray-scroll') as HTMLElement
     expect(scroller).toHaveAttribute('tabindex', '0')
     // The ring lives in focus.css (shared with tasks); it is inset so the tray's clipping cannot cut it.
-    expect(readFileSync('src/styles/focus.css', 'utf8')).toMatch(/\.tray-chip:focus-visible[^{]*{[^}]*outline-offset:\s*-/)
+    expect(readStyle('focus.css')).toMatch(/\.tray-chip:focus-visible[^{]*{[^}]*outline-offset:\s*-/)
   })
 })
 
@@ -144,6 +142,18 @@ describe('wheel scrolling', () => {
     el.dispatchEvent(down)
     expect(down.defaultPrevented).toBe(false)
     expect(el.scrollLeft).toBe(700)
+  })
+
+  test('treats the last pixel under fractional scroll as the end, so the page can scroll on', () => {
+    const el = setup(true) // max scroll is 700
+    el.scrollLeft = 699.5
+    const down = new WheelEvent('wheel', { deltaY: 40, cancelable: true })
+    el.dispatchEvent(down)
+    expect(down.defaultPrevented).toBe(false)
+    el.scrollLeft = 698
+    const stillRoom = new WheelEvent('wheel', { deltaY: 40, cancelable: true })
+    el.dispatchEvent(stillRoom)
+    expect(stillRoom.defaultPrevented).toBe(true)
   })
 
   test('does nothing when nothing overflows', () => {

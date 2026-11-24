@@ -8,7 +8,6 @@ const MAX_RISE_PX = 110
 const MIN_RISE_PX = 50
 const MAX_DRIFT_PX = 40
 
-
 /** Amber points that rise from `origin` and fade out; skipped under prefers-reduced-motion. */
 export function burstEmbers(origin: DOMRect): void {
   if (prefersReducedMotion()) return

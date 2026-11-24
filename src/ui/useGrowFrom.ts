@@ -33,10 +33,12 @@ export function useGrowFrom(
       return () => fade.stop()
     }
     const { from, to } = growFromRect(origin, target)
-    const reveal = animate(el, { clipPath: [from, to] }, { duration: GROW_SECONDS, ease: EASE })
+    // Motion commits the final keyframe as an inline style a frame after the finish, so the clip is
+    // cleared on the frame after that, not in `then` (which ran too early and left `inset(0px)` behind).
+    const clearClip = () => requestAnimationFrame(() => (el.style.clipPath = ''))
+    const reveal = animate(el, { clipPath: [from, to] }, { duration: GROW_SECONDS, ease: EASE, onComplete: clearClip })
     const fadeIn = animate(inner, { opacity: [0, 1] }, { duration: GROW_SECONDS - CONTENT_DELAY, delay: CONTENT_DELAY })
     // A clip-path left behind would cut the panel's shadow.
-    reveal.then(() => (el.style.clipPath = ''))
     return () => {
       reveal.stop()
       fadeIn.stop()

@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import type { CSSProperties, MouseEvent } from 'react'
 import { useItemDraggable } from '../dnd/useItemDraggable'
 import type { Item, Priority } from '../domain/types'
 import { DONE_STRIPE_EDGE, DONE_STRIPE_WIDTH, DONE_SURFACE } from './priorityPalette'
@@ -21,8 +21,12 @@ export function TaskBlock({ item, onOpen }: Props) {
     e.stopPropagation()
     onOpen(item.id, e.currentTarget)
   }
-  const style = item.done
-    ? { ...DONE_SURFACE, boxShadow: DONE_STRIPE_EDGE, borderLeft: `${DONE_STRIPE_WIDTH} solid ${PRIORITY_STYLE[item.priority].background}` }
+  const style: CSSProperties = item.done
+    ? ({
+        ...DONE_SURFACE,
+        '--done-edge': DONE_STRIPE_EDGE,
+        borderLeft: `${DONE_STRIPE_WIDTH} solid ${PRIORITY_STYLE[item.priority].background}`,
+      } as CSSProperties)
     : PRIORITY_STYLE[item.priority]
   return (
     <button
