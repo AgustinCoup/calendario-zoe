@@ -14,10 +14,10 @@ const MESSAGES = {
 interface Props {
   issue: StorageIssue
   onStartFresh: () => void
-  backupOk?: boolean
+  backupOk: boolean
 }
 
-export function StorageBanner({ issue, onStartFresh, backupOk = true }: Props) {
+export function StorageBanner({ issue, onStartFresh, backupOk }: Props) {
   const [isConfirming, setIsConfirming] = useState(false)
   if (issue === null) return null
   const needsConfirm = issue === 'corrupt' && !backupOk

@@ -4,25 +4,25 @@ import { StorageBanner } from './StorageBanner'
 
 describe('StorageBanner', () => {
   it('renders nothing without an issue', () => {
-    const { container } = render(<StorageBanner issue={null} onStartFresh={() => {}} />)
+    const { container } = render(<StorageBanner issue={null} backupOk onStartFresh={() => {}} />)
     expect(container).toBeEmptyDOMElement()
   })
 
   it.each(['unavailable', 'quota'] as const)('shows a message without button for %s', (issue) => {
-    render(<StorageBanner issue={issue} onStartFresh={() => {}} />)
+    render(<StorageBanner issue={issue} backupOk onStartFresh={() => {}} />)
     expect(screen.getByRole('alert')).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('offers "Empezar de cero" for corrupt', async () => {
     const onStartFresh = vi.fn()
-    render(<StorageBanner issue="corrupt" onStartFresh={onStartFresh} />)
+    render(<StorageBanner issue="corrupt" backupOk onStartFresh={onStartFresh} />)
     await userEvent.click(screen.getByRole('button', { name: 'Empezar de cero' }))
     expect(onStartFresh).toHaveBeenCalledOnce()
   })
 
   it('warns about unsaved changes when corrupt', () => {
-    render(<StorageBanner issue="corrupt" onStartFresh={() => {}} />)
+    render(<StorageBanner issue="corrupt" backupOk onStartFresh={() => {}} />)
     expect(screen.getByRole('alert')).toHaveTextContent(/no se guardan/)
   })
 
