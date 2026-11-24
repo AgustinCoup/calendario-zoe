@@ -1,4 +1,6 @@
 import { useMemo, useRef } from 'react'
+import { dayDropId } from '../dnd/resolveDrop'
+import { useDropTarget } from '../dnd/useDropTarget'
 import type { DateKey, Item } from '../domain/types'
 import { heatColors } from './heatColors'
 import { TaskBlock } from './TaskBlock'
@@ -22,6 +24,8 @@ interface Props {
 export function DayCell(props: Props) {
   const { dateKey, inMonth, isToday, items, spanCols, hidden, heat, onOpenDay, onOpenTask } = props
   const bodyRef = useRef<HTMLDivElement>(null)
+  // A cell hidden by a spanning one is not a target: a drop there lands on the spanning cell's own day.
+  const drop = useDropTarget(dayDropId(dateKey), hidden)
   const signature = useMemo(
     () => items.map((it) => `${it.id}:${it.title.length}:${it.note?.length ?? 0}:${it.time ?? ''}`).join('|'),
     [items],
@@ -35,6 +39,7 @@ export function DayCell(props: Props) {
     inMonth ? '' : 'off',
     items.length > 0 ? 'busy' : 'empty',
     isToday ? 'today' : '',
+    drop.isOver ? 'drop-over' : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -51,6 +56,8 @@ export function DayCell(props: Props) {
 
   return (
     <div
+      ref={drop.ref}
+      {...drop.attrs}
       role="gridcell"
       data-date={dateKey}
       className={classes}

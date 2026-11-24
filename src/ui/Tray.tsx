@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react'
 import type { MouseEvent } from 'react'
+import { TRAY_DROP_ID } from '../dnd/resolveDrop'
+import { useDropTarget } from '../dnd/useDropTarget'
+import { useItemDraggable } from '../dnd/useItemDraggable'
 import { sortItems } from '../domain/order'
 import type { Item } from '../domain/types'
 import { INK_TEXT } from './heatColors'
@@ -33,6 +36,34 @@ function useWheelToHorizontal(ref: React.RefObject<HTMLElement | null>) {
   }, [ref])
 }
 
+interface ChipProps {
+  item: Item
+  onOpen: (e: MouseEvent<HTMLButtonElement>, id: string) => void
+}
+
+function TrayChip({ item, onOpen }: ChipProps) {
+  const drag = useItemDraggable(item, 'tray')
+  const tag = PRIORITY_TAG[item.priority]
+  const style = item.done
+    ? { ...DONE_CHIP, borderLeft: `${STRIPE_WIDTH} solid ${tag.background}` }
+    : { background: tag.background, color: tag.color }
+  return (
+    <button
+      ref={drag.ref}
+      {...drag.bind}
+      type="button"
+      data-testid="tray-chip"
+      className={`tray-chip${item.done ? ' done' : ''}${drag.isDragging ? ' dragging' : ''}`}
+      data-tray-id={item.id}
+      style={style}
+      title={item.title}
+      onClick={(e) => onOpen(e, item.id)}
+    >
+      {item.title}
+    </button>
+  )
+}
+
 interface Props {
   items: Item[]
   onOpenTask: (id: string, anchor: HTMLElement) => void
@@ -42,38 +73,23 @@ interface Props {
 /** Wood strip with the undated items as chips, scrolling sideways; the "+" stays put. */
 export function Tray({ items, onOpenTask, onCreate }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const drop = useDropTarget(TRAY_DROP_ID)
   useWheelToHorizontal(scrollRef)
   const pending = sortItems(items.filter((i) => i.date === null))
   const open = (e: MouseEvent<HTMLButtonElement>, id: string) => onOpenTask(id, e.currentTarget)
   return (
-    <footer className="tray">
+    <footer ref={drop.ref} {...drop.attrs} className={`tray${drop.isOver ? ' drop-over' : ''}`}>
       <span className="tray-label">Pendientes</span>
       <div ref={scrollRef} className="tray-scroll" tabIndex={0} role="region" aria-label="Lista de pendientes">
         {pending.length === 0 ? (
           <span className="tray-empty">Sin pendientes</span>
         ) : (
           <ul className="tray-list">
-            {pending.map((item) => {
-              const tag = PRIORITY_TAG[item.priority]
-              const style = item.done
-                ? { ...DONE_CHIP, borderLeft: `${STRIPE_WIDTH} solid ${tag.background}` }
-                : { background: tag.background, color: tag.color }
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    data-testid="tray-chip"
-                    className={`tray-chip${item.done ? ' done' : ''}`}
-                    data-tray-id={item.id}
-                    style={style}
-                    title={item.title}
-                    onClick={(e) => open(e, item.id)}
-                  >
-                    {item.title}
-                  </button>
-                </li>
-              )
-            })}
+            {pending.map((item) => (
+              <li key={item.id}>
+                <TrayChip item={item} onOpen={open} />
+              </li>
+            ))}
           </ul>
         )}
       </div>

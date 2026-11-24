@@ -5,6 +5,7 @@ import { createItem } from '../state/itemsReducer'
 import type { ItemDraft } from '../state/itemsReducer'
 import { useItems } from '../state/useItems'
 import { createLocalItemStorage } from '../storage/itemStorage'
+import { DndShell } from '../dnd/DndShell'
 import { DayExpanded } from './DayExpanded'
 import { fallbackFocusTarget } from './focusFallback'
 import { ItemForm } from './ItemForm'
@@ -105,49 +106,51 @@ export function App() {
   }, [open, openItem])
 
   return (
-    <div className="app">
-      {storageIssue && (
-        <StorageBanner issue={storageIssue} onStartFresh={startFresh} backupOk={backupOk} />
-      )}
-      <TopBar month={month} onShift={(d) => {
-          closeDay()
-          setMonth((m) => shiftMonth(m, d))
-        }} onCreate={createToday} />
-      <MonthGrid month={month} items={items} onOpenDay={openDay} onOpenTask={openTask} />
-      {day && (
-        <DayExpanded
-          dateKey={day.key}
-          items={dayItems}
-          dispatch={dispatch}
-          originRect={day.rect}
-          opener={day.opener}
-          isTopLayer={!open && !form}
-          onClose={closeDay}
-          onOpenTask={openTask}
-          onCreate={openCreate}
-        />
-      )}
-      {open && openItem && (
-        <TaskPopover
-          item={openItem}
-          anchor={open.anchor}
-          dispatch={dispatch}
-          onClose={closePopover}
-          onEdit={(item) => {
-            openForm({ initial: item, defaultDate: item.date })
-          }}
-        />
-      )}
-      <Tray items={items} onOpenTask={openTask} onCreate={() => openCreate(null)} />
-      {form && (
-        <ItemForm
-          key={form.key}
-          initial={form.initial}
-          defaultDate={form.defaultDate}
-          onSubmit={submitForm}
-          onCancel={closeForm}
-        />
-      )}
-    </div>
+    <DndShell items={items} dispatch={dispatch} onDragStart={closePopover}>
+      <div className="app">
+        {storageIssue && (
+          <StorageBanner issue={storageIssue} onStartFresh={startFresh} backupOk={backupOk} />
+        )}
+        <TopBar month={month} onShift={(d) => {
+            closeDay()
+            setMonth((m) => shiftMonth(m, d))
+          }} onCreate={createToday} />
+        <MonthGrid month={month} items={items} onOpenDay={openDay} onOpenTask={openTask} />
+        {day && (
+          <DayExpanded
+            dateKey={day.key}
+            items={dayItems}
+            dispatch={dispatch}
+            originRect={day.rect}
+            opener={day.opener}
+            isTopLayer={!open && !form}
+            onClose={closeDay}
+            onOpenTask={openTask}
+            onCreate={openCreate}
+          />
+        )}
+        {open && openItem && (
+          <TaskPopover
+            item={openItem}
+            anchor={open.anchor}
+            dispatch={dispatch}
+            onClose={closePopover}
+            onEdit={(item) => {
+              openForm({ initial: item, defaultDate: item.date })
+            }}
+          />
+        )}
+        <Tray items={items} onOpenTask={openTask} onCreate={() => openCreate(null)} />
+        {form && (
+          <ItemForm
+            key={form.key}
+            initial={form.initial}
+            defaultDate={form.defaultDate}
+            onSubmit={submitForm}
+            onCancel={closeForm}
+          />
+        )}
+      </div>
+    </DndShell>
   )
 }

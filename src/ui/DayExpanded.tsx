@@ -3,6 +3,9 @@ import { createPortal } from 'react-dom'
 import type { MouseEvent } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { priorityDropId } from '../dnd/resolveDrop'
+import { useDropTarget } from '../dnd/useDropTarget'
+import { useItemDraggable } from '../dnd/useItemDraggable'
 import { parseDateKey } from '../domain/dates'
 import { sortItems } from '../domain/order'
 import type { DateKey, Item, Priority } from '../domain/types'
@@ -16,7 +19,7 @@ const GROUPS: Priority[] = ['high', 'medium', 'low']
 interface Props {
   dateKey: DateKey
   items: Item[]
-  /** Unused for now; used by Task 10 (drag to change priority). */
+  /** Unused here: drops are dispatched by the DndShell around the app. */
   dispatch?: (action: Action) => void
   onClose: () => void
   originRect: DOMRect
@@ -29,12 +32,15 @@ interface Props {
 }
 
 function DayItem({ item, onOpen }: { item: Item; onOpen: Props['onOpenTask'] }) {
+  const drag = useItemDraggable(item, 'day')
   return (
     <button
+      ref={drag.ref}
+      {...drag.bind}
       type="button"
       data-testid="day-item"
       data-item-id={item.id}
-      className={`day-item${item.done ? ' done' : ''}`}
+      className={`day-item${item.done ? ' done' : ''}${drag.isDragging ? ' dragging' : ''}`}
       onClick={(e) => onOpen(item.id, e.currentTarget)}
     >
       <span className="day-item-title">
@@ -43,6 +49,32 @@ function DayItem({ item, onOpen }: { item: Item; onOpen: Props['onOpenTask'] }) 
       </span>
       {item.note && <span className="day-item-note">{item.note}</span>}
     </button>
+  )
+}
+
+interface GroupProps {
+  priority: Priority
+  items: Item[]
+  onOpen: Props['onOpenTask']
+}
+
+function PriorityGroup({ priority, items, onOpen }: GroupProps) {
+  const drop = useDropTarget(priorityDropId(priority))
+  const { label, background } = PRIORITY_TAG[priority]
+  return (
+    <section
+      ref={drop.ref}
+      {...drop.attrs}
+      className={`day-group${drop.isOver ? ' drop-over' : ''}`}
+      data-priority={priority}
+    >
+      <h3 style={{ borderColor: background }}>{label}</h3>
+      {items.length === 0 ? (
+        <p className="day-empty">Nada por aquí</p>
+      ) : (
+        items.map((item) => <DayItem key={item.id} item={item} onOpen={onOpen} />)
+      )}
+    </section>
   )
 }
 
@@ -110,20 +142,9 @@ export function DayExpanded(props: Props) {
             </button>
           </header>
           <div className="day-body">
-            {GROUPS.map((priority) => {
-              const { label, background } = PRIORITY_TAG[priority]
-              const group = sorted.filter((it) => it.priority === priority)
-              return (
-                <section key={priority} className="day-group" data-priority={priority}>
-                  <h3 style={{ borderColor: background }}>{label}</h3>
-                  {group.length === 0 ? (
-                    <p className="day-empty">Nada por aquí</p>
-                  ) : (
-                    group.map((item) => <DayItem key={item.id} item={item} onOpen={onOpenTask} />)
-                  )}
-                </section>
-              )
-            })}
+            {GROUPS.map((priority) => (
+              <PriorityGroup key={priority} priority={priority} items={sorted.filter((it) => it.priority === priority)} onOpen={onOpenTask} />
+            ))}
           </div>
         </div>
       </div>

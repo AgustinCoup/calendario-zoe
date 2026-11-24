@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react'
+import { useItemDraggable } from '../dnd/useItemDraggable'
 import type { Item, Priority } from '../domain/types'
 
 /** Fill (theme variable) and text color per priority; each pair reaches AA contrast. */
@@ -14,16 +15,19 @@ interface Props {
 }
 
 export function TaskBlock({ item, onOpen }: Props) {
+  const drag = useItemDraggable(item, 'grid')
   const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()
     onOpen(item.id, e.currentTarget)
   }
   return (
     <button
+      ref={drag.ref}
+      {...drag.bind}
       type="button"
       data-testid="task-block"
       data-item-id={item.id}
-      className={`task ${item.priority}${item.done ? ' done' : ''}`}
+      className={`task ${item.priority}${item.done ? ' done' : ''}${drag.isDragging ? ' dragging' : ''}`}
       style={PRIORITY_STYLE[item.priority]}
       onClick={handleClick}
     >

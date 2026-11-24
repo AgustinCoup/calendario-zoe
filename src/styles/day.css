@@ -50,3 +50,4 @@
 @media (prefers-reduced-motion: reduce) {
   .day-backdrop { animation: none; }
 }
+.day-group.drop-over { outline: 3px solid #2b2114; outline-offset: 2px; background: #c9a85c40; border-radius: 4px; }
