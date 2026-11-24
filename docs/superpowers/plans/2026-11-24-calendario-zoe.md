@@ -315,7 +315,7 @@ e2e/         *.spec.ts
 
 Añadida el 2026-11-24 a petición del usuario; se ejecuta **después** de la Task 12 (el MVP del calendario no depende de ella). Spec: sección 11 del documento de diseño.
 
-**Decidido por el usuario:** las anotaciones se atan **al mes** (cada mes tiene su propia capa); se activan con un **modo "anotar"** (botón en la barra superior + tecla); los post-its son **libres y arrastrables, de varios colores, redimensionables y convertibles en tarea**; el pincel tiene **colores, grosor, goma y deshacer/rehacer**.
+**Decidido por el usuario:** las anotaciones se atan **al mes** (cada mes tiene su propia capa); se activan con un **modo "anotar"** (botón en la barra superior + tecla); los post-its son **libres y arrastrables, de varios colores y redimensionables** (la conversión de post-it a tarea, y viceversa, fue **descartada** por el usuario); el pincel tiene **colores, grosor, goma y deshacer/rehacer**.
 
 **Restricciones adicionales:** coordenadas **normalizadas (0–1) respecto al área de la rejilla**, para que las anotaciones se adapten al redimensionar; colores del pincel y de los post-its tomados de la paleta (tinta `#2b2114`, rojo terroso `#9a3329`, verde musgo `#5f8446`, latón `#c9a85c`); persistencia en `localStorage` con las mismas garantías que los items (sin pérdida silenciosa); el modo anotar nunca deja la app inutilizable (`Esc` siempre sale).
 
@@ -395,23 +395,21 @@ Añadida el 2026-11-24 a petición del usuario; se ejecuta **después** de la Ta
 - [ ] **Step 4: Ejecutar** → PASS.
 - [ ] **Step 5: Commit** `feat: add draggable resizable post-it notes`.
 
-### Task 16: Convertir post-it en tarea, teclado y robustez
+### Task 16: Teclado y robustez de las anotaciones
 
 **Files:**
-- Create: `src/annotations/postItToDraft.ts`
-- Modify: `src/annotations/PostItNote.tsx`, `src/ui/App.tsx`, `src/annotations/AnnotationLayer.tsx`
-- Test: `postItToDraft.test.ts`, `convert.test.tsx`, `e2e/annotate-flows.spec.ts`
+- Modify: `src/annotations/PostItNote.tsx`, `src/annotations/AnnotationLayer.tsx`, `src/ui/App.tsx`
+- Test: `src/annotations/keyboard.test.tsx`, `e2e/annotate-flows.spec.ts`
 
 **Interfaces:**
-- Consumes: `ItemDraft` (Task 4), `DateKey` (Task 2), Tasks 13–15.
-- Produces: `postItToDraft(p: PostIt, dateUnderCenter: DateKey | null): ItemDraft | null` — título = primera línea (máx. 120 caracteres), nota = el resto, prioridad `medium`, `date = dateUnderCenter`; `null` si el texto está vacío o solo tiene espacios.
+- Consumes: Tasks 13–15 (`PostIt`, `AnnotationAction`, `useAnnotations`, `AnnotationLayer`, `PostItNote`).
+- Produces: navegación por teclado y avisos de almacenamiento para las anotaciones; sin API nueva.
 
 - [ ] **Step 1: Tests que fallan:**
-  - `postItToDraft` con texto de varias líneas separa título y nota; con 300 caracteres sin saltos recorta el título a 120 y pasa el resto a la nota; con texto vacío devuelve `null`.
-  - "Convertir en tarea" crea el item en el día bajo el centro del post-it (o en la bandeja si no hay ninguno) y **elimina** el post-it; deshacer devuelve el post-it y quita la tarea.
-  - teclado: `Tab` recorre post-its y herramientas, `Delete` borra el seleccionado, las flechas lo mueven 1 % (con `Shift` 5 %); `Esc` siempre sale del modo.
-  - e2e: crear un post-it, escribirlo, convertirlo en tarea y verla en su día; con `storageIssue` activo se muestra el aviso y nada se sobrescribe; contraste AA verificado para los tres colores de post-it.
+  - teclado: `Tab` recorre post-its y herramientas, `Delete` borra el post-it seleccionado, las flechas lo mueven 1 % (con `Shift` 5 %) sin salirse de 0–1; `Esc` siempre sale del modo anotar.
+  - con `storageIssue` de anotaciones activo se muestra el aviso (mismo patrón que `StorageBanner`) y nada se sobrescribe.
+  - e2e: crear un post-it, escribirlo, moverlo y recargar conserva su posición y texto; contraste AA verificado para los tres colores de post-it.
 - [ ] **Step 2: Ejecutar** → FAIL.
-- [ ] **Step 3: Implementar** la conversión como una única acción compuesta en `App` (despacha `add` de items y `removePostIt` juntas y la registra en el historial de anotaciones).
+- [ ] **Step 3: Implementar** el foco y los atajos dentro de `AnnotationLayer`/`PostItNote`, y conectar el aviso de almacenamiento de anotaciones en `App`.
 - [ ] **Step 4: Ejecutar** unitarias y e2e; repetir `npm run test:cov` (≥ 80 %) y `npm run build` → PASS.
-- [ ] **Step 5: Commit** `feat: convert post-its to tasks and harden annotations`.
+- [ ] **Step 5: Commit** `feat: add annotation keyboard controls and storage warnings`.

@@ -229,14 +229,13 @@ hacer dibujos y con **post-its**. Se ejecuta después del MVP (Tasks 13–16 del
 - **Pincel:** colores (tinta, rojo terroso, verde musgo, latón), tres grosores, **goma**
   y **deshacer/rehacer**.
 - **Post-its:** libres y arrastrables, de varios colores (ámbar, musgo, arcilla),
-  redimensionables y **convertibles en tarea**.
+  redimensionables.
+- **Descartado por el usuario:** convertir un post-it en tarea (y al revés). Los
+  post-its y las tareas son independientes.
 
 **[mi decisión]**
 - La goma borra **trazos completos**, no píxeles.
 - Un post-it admite hasta 500 caracteres.
-- Convertir un post-it en tarea usa la primera línea como título y el resto como nota,
-  prioridad media, en el día que quede bajo su centro (o en la bandeja si no hay ninguno);
-  el post-it se elimina y la acción se puede deshacer. La conversión inversa no se hace.
 - Persistencia en `localStorage` con las mismas garantías que los items (respaldo, aviso,
   sin pérdida silenciosa), una clave por mes.
 - Las anotaciones se pintan por encima de la rejilla y por debajo del globo de tarea y del
