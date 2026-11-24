@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import type { Item } from '../domain/types'
 import { contrastRatio } from './heatColors'
-import { PRIORITY_TAG, popoverPosition, TaskPopover } from './TaskPopover'
+import { PRIORITY_TAG } from './priorityPalette'
+import { popoverPosition, TaskPopover } from './TaskPopover'
 import { burstEmbers } from './embers'
 
 vi.mock('./embers', () => ({ burstEmbers: vi.fn() }))

@@ -22,6 +22,7 @@ export function TaskBlock({ item, onOpen }: Props) {
     <button
       type="button"
       data-testid="task-block"
+      data-item-id={item.id}
       className={`task ${item.priority}${item.done ? ' done' : ''}`}
       style={PRIORITY_STYLE[item.priority]}
       onClick={handleClick}

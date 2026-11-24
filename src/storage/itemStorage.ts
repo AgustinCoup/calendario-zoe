@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isRealDateKey } from '../domain/dates'
 import type { Item } from '../domain/types'
 
 export type LoadResult =
@@ -20,19 +21,11 @@ const BACKUP_SUFFIX = ':corrupt-backup'
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
 
-function isRealDate(value: string): boolean {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  if (!match) return false
-  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
-  const date = new Date(Date.UTC(year, month - 1, day))
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
-}
-
 const itemSchema = z.looseObject({
   id: z.string(),
   title: z.string(),
   note: z.string().optional(),
-  date: z.string().refine(isRealDate).nullable(),
+  date: z.string().refine(isRealDateKey).nullable(),
   time: z.string().regex(TIME_PATTERN).optional(),
   priority: z.enum(['high', 'medium', 'low']),
   done: z.boolean(),

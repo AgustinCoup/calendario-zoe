@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { validateTitle } from '../domain/validateTitle'
 import { contrastRatio } from './heatColors'
-import { ItemForm, PRIORITY_BUTTON } from './ItemForm'
+import { ItemForm } from './ItemForm'
+import { PRIORITY_TAG, UNPRESSED_BUTTON } from './priorityPalette'
 
 function setup(props: Partial<React.ComponentProps<typeof ItemForm>> = {}) {
   const onSubmit = vi.fn()
@@ -101,9 +102,18 @@ describe('ItemForm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Baja' }))
     expect(screen.getByRole('button', { name: 'Baja' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Media' })).toHaveAttribute('aria-pressed', 'false')
-    for (const { background, color } of Object.values(PRIORITY_BUTTON)) {
+    for (const { background, color } of Object.values(PRIORITY_TAG)) {
+      // pressed state: solid fill with its text colour
       expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5)
     }
+    // unpressed state: ink on parchment, no opacity
+    expect(contrastRatio(UNPRESSED_BUTTON.color, UNPRESSED_BUTTON.background)).toBeGreaterThanOrEqual(4.5)
+    for (const name of ['Alta', 'Media', 'Baja']) {
+      expect(screen.getByRole('button', { name }).style.opacity).toBe('')
+    }
+    expect(document.querySelector('.form-priority button[aria-pressed="false"]')).toHaveStyle({
+      background: UNPRESSED_BUTTON.background,
+    })
   })
 
   it('prefills when editing', () => {
@@ -122,5 +132,29 @@ describe('ItemForm', () => {
     await userEvent.keyboard('{Escape}')
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(onCancel).toHaveBeenCalledTimes(2)
+  })
+
+  it('rejects a year below 1900 with a message on the date field only', async () => {
+    const { onSubmit } = setup()
+    await userEvent.type(titleField(), 'Tarea')
+    fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '0024-11-24' } })
+    await submit()
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('fecha no es válida')
+    expect(screen.getByLabelText('Fecha')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Fecha')).toHaveAttribute('aria-describedby', screen.getByRole('alert').id)
+    expect(titleField()).not.toHaveAttribute('aria-invalid')
+    expect(screen.getByLabelText('Fecha')).toHaveAttribute('min', '1900-01-01')
+    expect(screen.getByLabelText('Fecha')).toHaveAttribute('max', '9999-12-31')
+  })
+
+  it('traps Tab and Shift+Tab inside the dialog', async () => {
+    setup()
+    const cancel = screen.getByRole('button', { name: 'Cancelar' })
+    cancel.focus()
+    await userEvent.tab()
+    expect(titleField()).toHaveFocus()
+    await userEvent.tab({ shift: true })
+    expect(cancel).toHaveFocus()
   })
 })

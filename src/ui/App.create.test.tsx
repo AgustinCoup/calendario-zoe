@@ -68,3 +68,103 @@ test('editing from the popover prefills and dispatches an update', async () => {
   expect(stored()).toHaveLength(1)
   expect(stored()[0]).toMatchObject({ id: 'x', title: 'Cambiada', priority: 'high', createdAt: 1 })
 })
+
+const HOSTILE_TITLE = '<img src=x onerror=alert(1)> 🔥'
+const HOSTILE_NOTE = '<b>negrita</b><script>alert(1)</script>'
+
+test('hostile title and note appear as literal text in the block and the popover', async () => {
+  const { fireEvent } = await import('@testing-library/react')
+  render(<App />)
+  await userEvent.click(screen.getByRole('button', { name: 'Nueva tarea' }))
+  fireEvent.change(within(dialog()).getByLabelText('Título'), { target: { value: HOSTILE_TITLE } })
+  fireEvent.change(within(dialog()).getByLabelText('Nota'), { target: { value: HOSTILE_NOTE } })
+  await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
+
+  const block = await screen.findByTestId('task-block')
+  expect(block).toHaveTextContent(HOSTILE_TITLE)
+  expect(block).toHaveTextContent(HOSTILE_NOTE)
+  await userEvent.click(block)
+  expect(dialog()).toHaveAccessibleName(HOSTILE_TITLE)
+  expect(dialog().querySelector('.pop-title')?.textContent).toBe(HOSTILE_TITLE)
+  expect(dialog().querySelector('.pop-note')?.textContent).toBe(HOSTILE_NOTE)
+  for (const el of Array.from(document.querySelectorAll('[aria-label], [title]'))) {
+    expect(el.getAttribute('aria-label') ?? el.getAttribute('title')).not.toMatch(/<script/)
+  }
+  expect(document.querySelector('img')).toBeNull()
+  expect(Array.from(document.querySelectorAll('b')).some((b) => b.textContent === 'negrita')).toBe(false)
+  expect(document.querySelector('script')).toBeNull()
+})
+
+function seed(over: object = {}) {
+  localStorage.setItem(
+    DEFAULT_STORAGE_KEY,
+    JSON.stringify({
+      version: 1,
+      items: [{ id: 'x', title: 'Original', note: 'nota', time: '10:00', date: todayKey(), priority: 'low', done: false, createdAt: 1, ...over }],
+    }),
+  )
+}
+
+async function openEdit() {
+  render(<App />)
+  await userEvent.click(await screen.findByTestId('task-block'))
+  await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+}
+
+test('clearing note and time while editing removes both keys', async () => {
+  const { fireEvent } = await import('@testing-library/react')
+  seed()
+  await openEdit()
+  await userEvent.clear(within(dialog()).getByLabelText('Nota'))
+  fireEvent.change(within(dialog()).getByLabelText('Hora'), { target: { value: '' } })
+  await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
+  const item = stored()[0]
+  expect(item).not.toHaveProperty('note')
+  expect(item).not.toHaveProperty('time')
+})
+
+test('clearing the date while editing stores date null', async () => {
+  const { fireEvent } = await import('@testing-library/react')
+  seed()
+  await openEdit()
+  fireEvent.change(within(dialog()).getByLabelText('Fecha'), { target: { value: '' } })
+  await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
+  expect(stored()[0]).toMatchObject({ id: 'x', date: null })
+})
+
+test('+ and N while editing keep the edit: the next save is an update, not an add', async () => {
+  seed()
+  await openEdit()
+  await userEvent.click(screen.getByRole('button', { name: 'Nueva tarea' }))
+  expect(dialog()).toHaveAccessibleName('Editar tarea')
+  expect(within(dialog()).getByLabelText('Título')).toHaveValue('Original')
+  await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
+  expect(stored()).toHaveLength(1)
+})
+
+test('an invalid date is rejected and never reaches storage', async () => {
+  const { fireEvent } = await import('@testing-library/react')
+  render(<App />)
+  await userEvent.keyboard('n')
+  await userEvent.type(within(dialog()).getByLabelText('Título'), 'Fecha rara')
+  fireEvent.change(within(dialog()).getByLabelText('Fecha'), { target: { value: '0024-11-24' } })
+  await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
+  expect(dialog()).toBeInTheDocument()
+  expect(stored()).toHaveLength(0)
+})
+
+test('after saving an edit focus returns to the edited task', async () => {
+  seed()
+  await openEdit()
+  await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
+  expect(screen.getByTestId('task-block')).toHaveFocus()
+})
+
+test('after saving an edit that moves the task out of view focus lands on the grid', async () => {
+  const { fireEvent } = await import('@testing-library/react')
+  seed()
+  await openEdit()
+  fireEvent.change(within(dialog()).getByLabelText('Fecha'), { target: { value: '' } })
+  await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
+  expect(screen.getByRole('grid')).toHaveFocus()
+})

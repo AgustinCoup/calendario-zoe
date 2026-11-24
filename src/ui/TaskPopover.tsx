@@ -1,17 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { Item, Priority } from '../domain/types'
+import type { Item } from '../domain/types'
 import type { Action } from '../state/itemsReducer'
 import { burstEmbers } from './embers'
+import { PRIORITY_TAG } from './priorityPalette'
 
 const GAP = 8
 const MARGIN = 8
-
-/** Tag fill and text per priority; each pair reaches AA contrast (tested). */
-export const PRIORITY_TAG: Record<Priority, { label: string; background: string; color: string }> = {
-  high: { label: 'Alta', background: '#9a3329', color: '#fff1dc' },
-  medium: { label: 'Media', background: '#d9a23c', color: '#2b2114' },
-  low: { label: 'Baja', background: '#4d6e3a', color: '#f6f0d8' },
-}
 
 interface Size {
   w: number
