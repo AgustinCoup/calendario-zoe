@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { shiftMonth } from '../domain/dates'
+import { shiftMonth, todayKey } from '../domain/dates'
+import type { Item } from '../domain/types'
+import { createItem } from '../state/itemsReducer'
+import type { ItemDraft } from '../state/itemsReducer'
 import { useItems } from '../state/useItems'
 import { createLocalItemStorage } from '../storage/itemStorage'
+import { ItemForm } from './ItemForm'
 import { MonthGrid } from './MonthGrid'
 import { StorageBanner } from './StorageBanner'
 import { TaskPopover } from './TaskPopover'
+import { Tray } from './Tray'
 import { TopBar } from './TopBar'
+import { useCreateHotkey } from './useCreateHotkey'
 
 // One instance for the whole app: useItems keys its save effect on it.
 const storage = createLocalItemStorage()
@@ -17,12 +23,29 @@ const currentMonth = () => {
 
 const noop = () => {}
 
+type FormState = { initial?: Item; defaultDate: string | null }
+
 export function App() {
   const { items, dispatch, storageIssue, startFresh, backupOk } = useItems(storage)
   const [month, setMonth] = useState(currentMonth)
   const [open, setOpen] = useState<{ id: string; anchor: HTMLElement } | null>(null)
   const openItem = open ? items.find((i) => i.id === open.id) : undefined
   const closePopover = useCallback(() => setOpen(null), [])
+  const [form, setForm] = useState<FormState | null>(null)
+  const openCreate = useCallback((defaultDate: string | null) => {
+    setOpen(null)
+    setForm({ defaultDate })
+  }, [])
+  const closeForm = useCallback(() => setForm(null), [])
+  const createToday = useCallback(() => openCreate(todayKey()), [openCreate])
+  useCreateHotkey(createToday, !form)
+
+  const submitForm = (draft: ItemDraft) => {
+    if (form?.initial) dispatch({ type: 'update', id: form.initial.id, patch: draft })
+    else dispatch({ type: 'add', item: createItem(draft) })
+    setForm(null)
+  }
+
   // Never keep a stale `open` around once its item is gone.
   useEffect(() => {
     if (open && !openItem) setOpen(null)
@@ -36,7 +59,7 @@ export function App() {
       <TopBar month={month} onShift={(d) => {
           setOpen(null)
           setMonth((m) => shiftMonth(m, d))
-        }} onCreate={noop} />
+        }} onCreate={createToday} />
       <MonthGrid month={month} items={items} onOpenDay={noop} onOpenTask={(id, anchor) => setOpen({ id, anchor })} />
       {open && openItem && (
         <TaskPopover
@@ -44,10 +67,21 @@ export function App() {
           anchor={open.anchor}
           dispatch={dispatch}
           onClose={closePopover}
-          onEdit={noop} // Task 7: opens the edit form
+          onEdit={(item) => {
+            setOpen(null)
+            setForm({ initial: item, defaultDate: item.date })
+          }}
         />
       )}
-      <footer className="tray">Pendientes</footer>
+      <Tray onCreate={() => openCreate(null)} />
+      {form && (
+        <ItemForm
+          initial={form.initial}
+          defaultDate={form.defaultDate}
+          onSubmit={submitForm}
+          onCancel={closeForm}
+        />
+      )}
     </div>
   )
 }

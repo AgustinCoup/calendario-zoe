@@ -1,0 +1,23 @@
+import { useEffect } from 'react'
+
+const TEXT_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
+
+function isTextTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return TEXT_TAGS.has(target.tagName) || target.isContentEditable || target.contentEditable === 'true'
+}
+
+/** Calls `onPress` on a bare `N` outside text fields; disabled while a dialog is open. */
+export function useCreateHotkey(onPress: () => void, isEnabled: boolean) {
+  useEffect(() => {
+    if (!isEnabled) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+      if (e.defaultPrevented || e.repeat || isTextTarget(e.target)) return
+      e.preventDefault()
+      onPress()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onPress, isEnabled])
+}
