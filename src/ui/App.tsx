@@ -47,13 +47,15 @@ export function App() {
   const submitForm = (draft: ItemDraft) => {
     if (form?.initial) dispatch({ type: 'update', id: form.initial.id, patch: { note: undefined, time: undefined, ...draft } })
     else dispatch({ type: 'add', item: createItem(draft) })
-    lastFormItemId.current = form?.initial?.id ?? null
     setForm(null)
   }
 
   // When the form closes and focus is lost, land on the edited task, else on the grid.
   useEffect(() => {
-    if (form) return
+    if (form) {
+      lastFormItemId.current = form.initial?.id ?? null
+      return
+    }
     const active = document.activeElement
     if (active && active !== document.body) return
     const id = lastFormItemId.current

@@ -168,3 +168,14 @@ test('after saving an edit that moves the task out of view focus lands on the gr
   await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
   expect(screen.getByRole('grid')).toHaveFocus()
 })
+
+test('cancelling an edit with Esc or Cancelar focuses the task block', async () => {
+  seed()
+  await openEdit()
+  await userEvent.keyboard('{Escape}')
+  expect(screen.getByTestId('task-block')).toHaveFocus()
+  await userEvent.click(screen.getByTestId('task-block'))
+  await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+  await userEvent.click(within(dialog()).getByRole('button', { name: 'Cancelar' }))
+  expect(screen.getByTestId('task-block')).toHaveFocus()
+})

@@ -50,3 +50,26 @@ describe('validateTitle with invisible characters and emoji', () => {
     expect(validateTitle('a‮b\u0007c')).toEqual({ ok: true, title: 'abc' })
   })
 })
+
+describe('validateTitle keeps ZWJ sequences', () => {
+  const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}'
+  const tech = '\u{1F469}\u200D\u{1F4BB}'
+  it('returns ZWJ emoji titles unchanged', () => {
+    expect(validateTitle(`${family} familia`)).toEqual({ ok: true, title: `${family} familia` })
+    expect(validateTitle(tech)).toEqual({ ok: true, title: tech })
+  })
+  it('turns newlines and tabs into a single space', () => {
+    expect(validateTitle('a\nb')).toEqual({ ok: true, title: 'a b' })
+    expect(validateTitle('a \t\r\n b')).toEqual({ ok: true, title: 'a b' })
+  })
+  it('rejects titles of only invisible characters', () => {
+    expect(validateTitle('\u200B\u200D\u200C\u202E\uFEFF').ok).toBe(false)
+  })
+  it('strips a leading bidi override', () => {
+    expect(validateTitle('\u202Eabc')).toEqual({ ok: true, title: 'abc' })
+  })
+  it('counts code points: a family sequence is 5 code points: 24 pass (120), 25 fail', () => {
+    expect(validateTitle(family.repeat(24)).ok).toBe(true)
+    expect(validateTitle(family.repeat(25)).ok).toBe(false)
+  })
+})
