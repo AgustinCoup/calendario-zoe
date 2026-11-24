@@ -1,0 +1,217 @@
+# Calendario Zoe — diseño
+
+Fecha: 2026-11-24 · Estado: borrador para aprobación
+
+Convención: lo que el usuario decidió está escrito sin marca. Lo que decidí yo
+(el asistente) lleva **[mi decisión]** y puede cambiarse.
+
+## 1. Intención y por qué
+
+Una web personal para **planificar el día a día** y **guardar eventos y tareas
+pendientes** en un calendario. Lo más importante, por encima de la cantidad de
+funciones, es que sea **muy visual, agradable y fluida de usar**: la interfaz es
+el producto.
+
+El calendario es la pantalla. No hay una "app con un calendario dentro".
+
+## 2. Objetivos, no-objetivos, anti-objetivos
+
+**Objetivos**
+- Calendario mensual que ocupa **toda la pantalla**, sin paneles fijos.
+- Crear tareas/eventos, finalizarlos, moverlos entre días y ordenarlos por prioridad.
+- Ver los detalles importantes (hora, título, descripción) **desde la vista general**
+  en los días con contenido.
+- Sensación de calidad: animaciones suaves, respuesta inmediata, estética coherente.
+
+**No-objetivos (por ahora)** — **[mi decisión]**
+- Cuentas, sincronización entre dispositivos, servidor.
+- Vistas de semana y de día completas (la barra superior puede mostrar el selector
+  como futuro, pero el MVP es solo mes + día expandido).
+- Recordatorios/notificaciones, repetición de eventos, importar/exportar calendarios.
+- Optimización móvil. Debe ser desktop-first y no romperse en pantallas pequeñas.
+
+**Anti-objetivos (lo que lo haría fracasar aunque funcione)**
+- Que se vea infantil, caricaturesco o recargado de ornamento. (El usuario rechazó
+  explícitamente lo élfico/Art Nouveau y lo hobbit "de cuento".)
+- Que desperdicie espacio con cabeceras, márgenes o paneles grandes.
+- Que haya superposición entre días (rechazada explícitamente).
+- Que se sienta lento o con animaciones que estorban.
+
+## 3. Decisiones del usuario (resumen de lo acordado)
+
+- **Pantalla completa:** el calendario ocupa todo; barra superior mínima (flechas,
+  mes/año, selector de vista) y bandeja inferior mínima, ambas pegadas a los bordes.
+- **Detalle de tarea:** al tocar una tarea se abre un **globo flotante** junto a ella
+  (con "finalizar").
+- **Detalle de día:** al tocar el **número/celda del día**, el día se **expande al
+  centro** con animación y muestra todo lo de ese día.
+- **Pendientes sin fecha:** una **bandeja inferior** mínima, pegada al borde, de
+  la que se arrastran tareas a un día.
+- **Prioridad:** cada tarea se pinta **con el color de su prioridad en toda su
+  superficie** (alta = rojo ladrillo, media = ámbar, baja = verde musgo).
+- **Días ocupados ganan espacio, los vacíos se encogen**, **sin superponer**.
+  Las filas y columnas se reparten el espacio según su contenido.
+- **Descripciones largas:** la celda se extiende sobre días vacíos contiguos de la
+  misma fila (hasta 2) para mostrar la descripción completa, **sin tapar nunca un
+  día que tenga tareas**.
+- **Calor por carga:** los días más cargados se tiñen de un rojo terroso, dentro de
+  la paleta, cuanto más pesados.
+- **Estética:** realista y seria, no infantil. Fondo de **bosque verde** y celdas de
+  **pergamino claro** (más claro que el primer intento oscuro, a petición del
+  usuario), con latón y tipografía de imprenta antigua. Sujeta a ajustes de detalle
+  más adelante. El prototipo de referencia (sección 8) es la **fuente de verdad
+  visual y de comportamiento**: ante duda, manda lo que muestra, y los valores
+  numéricos del documento salen de él.
+
+## 4. Enfoques considerados
+
+| | Enfoque | Cuándo conviene | Contra |
+|---|---|---|---|
+| 1 | **React + Vite + TypeScript**, Motion (animación), dnd-kit (arrastre), datos locales | UI muy interactiva, mucho control visual y de animación | Más piezas que HTML plano |
+| 2 | HTML/CSS/JS puros | Cero herramientas | Arrastre y animaciones del globo/día expandido a mano; frágil |
+| 3 | Svelte | Animaciones nativas excelentes | Ecosistema de arrastre más chico |
+
+**Elegido: 1** **[mi decisión]**, porque el valor está en la fluidez del arrastre y
+las animaciones, y ahí el ecosistema de React es más sólido.
+
+## 5. Stack **[mi decisión]**
+
+- React + Vite + TypeScript; despliegue como sitio estático.
+- `motion` (Framer Motion) para animaciones; `@dnd-kit` para arrastrar.
+- `date-fns` (locale `es`), semana empieza en **lunes**.
+- Persistencia en `localStorage` detrás de una **interfaz de almacenamiento**
+  (`load()/save()`), para poder cambiar a IndexedDB o a un backend sin tocar la UI.
+- Pruebas: Vitest + Testing Library (unitarias/integración) y Playwright (E2E de los
+  flujos críticos). Meta de cobertura 80 %.
+- CSS con variables para la paleta; sin librería de componentes.
+
+## 6. Modelo de datos **[mi decisión]**
+
+Una sola entidad `Item`:
+
+```
+Item { id, title, note?, date: 'YYYY-MM-DD' | null, time?: 'HH:mm',
+       priority: 'high' | 'medium' | 'low', done: boolean, createdAt }
+```
+
+- `date = null` → vive en la **bandeja de pendientes**.
+- "Evento" = item con `time`; "tarea" = item sin hora. Mismo tratamiento visual y
+  mismas acciones. Si más adelante hace falta distinguirlos, se añade `kind`.
+- El orden dentro de un día es: **prioridad (alta primero) → hora → creación**.
+
+## 7. Comportamiento
+
+**Vista mensual (única vista del MVP)**
+- Rejilla de 6 filas × 7 columnas; los días de meses vecinos se muestran atenuados
+  y **también pueden contener items** **[mi decisión]**.
+- Barra superior de ~28 px: flechas de mes, "Mes Año", selector de vista (solo
+  informativo en el MVP). Fila de nombres de día de ~14 px. Bandeja inferior de ~26 px.
+- Día de hoy resaltado (borde ámbar y brillo) con etiqueta "hoy".
+
+**Reparto de espacio (algoritmo de layout)**
+- Cada fila recibe un peso proporcional a la altura que necesita su celda más
+  exigente (títulos + líneas de descripción estimadas); filas sin items pesan poco.
+- Cada columna recibe un peso mayor si contiene algún item.
+- Una celda con descripción larga (> ~70 caracteres) y días vacíos a su derecha, en
+  la misma fila, se extiende (`grid-column: span`) hasta 2 días; las celdas cubiertas
+  se ocultan. Si el siguiente día tiene items, no se extiende.
+- Cambios de pesos se animan (~0,5 s), sin saltos bruscos.
+- Los valores del prototipo de referencia (0,5 + n·0,45 para filas; 1,45 vs 1 para
+  columnas) son un punto de partida, no un requisito.
+
+**Calor**
+- `carga = Σ peso(prioridad)` con alta 1,4 / media 1 / baja 0,7; `calor = min(1, carga/3,4)`.
+- Color de celda = mezcla de pergamino y rojo terroso según `calor`; sobre ~0,55 el
+  texto pasa a crema para mantener contraste. Items finalizados **no cuentan**.
+
+**Tareas**
+- Crear: botón "+" en la barra superior, doble clic en un día, y tecla `N`; abre el
+  formulario en el globo/día expandido. Campos: título, nota, fecha, hora, prioridad.
+- Tocar una tarea → **globo** anclado a ella: título, hora, prioridad, nota completa,
+  "Finalizar", editar, borrar. Se cierra al hacer clic fuera o con `Esc`.
+- Finalizar → la tarea se tacha, se atenúa y salen brasas; deja de contar para el calor.
+- Mover: arrastrar entre días y desde/hacia la bandeja. Cambiar prioridad: en el globo
+  y arrastrando entre grupos de prioridad dentro del día expandido **[mi decisión]**.
+- Día expandido: la celda crece al centro de la pantalla con animación y lista todo,
+  agrupado/ordenado por prioridad, con alta rápida de nuevas tareas.
+
+## 7b. Reglas de detalle **[mi decisión, tras la revisión del constructor]**
+
+**Layout**
+- Se implementa con CSS grid y pesos `fr` calculados en JS; el peso de una fila es
+  función de las **líneas de texto estimadas** (no del número de items).
+- "Día vacío" = sin ningún item (los finalizados cuentan como items). Los días de
+  meses vecinos se tratan como días normales.
+- La extensión por descripción larga es **solo hacia la derecha**, dentro de la
+  misma fila, evaluada de izquierda a derecha: la primera celda en reclamar un día
+  vacío se lo queda.
+- **Crecimiento vertical (decidido por el usuario):** si la fila es más alta de lo
+  que una celda necesita (porque otro día de la fila pide más), las tareas de esa
+  celda crecen **dentro de su propia celda** hasta mostrar su descripción completa.
+  No se extiende sobre días de filas inferiores ni cambia el tamaño de otras celdas.
+  Orden de recursos para mostrar una descripción larga: primero crecer dentro de la
+  celda, después extenderse a la derecha sobre días vacíos.
+- Hay un tamaño mínimo por celda con items (suficiente para ver el número y el
+  título de al menos un item); las filas con items nunca bajan de ahí.
+- Siempre 6 filas.
+
+**Desbordamiento:** si una celda no puede mostrar todos sus items, muestra los de
+mayor prioridad que quepan y un indicador "+N más". Tocarlo abre el día expandido.
+No hay scroll dentro de las celdas.
+
+**Gestos**
+- Un clic en una celda (o en su número) **expande el día**. No hay doble clic.
+- Crear: botón "+" de la barra superior, tecla `N`, y botón "+" dentro del día
+  expandido. El formulario siempre aparece **dentro del día expandido**; la fecha por
+  defecto es el día expandido si lo hay, si no hoy. En la bandeja hay un "+" que crea
+  un item **sin fecha** (la fecha es opcional en el formulario).
+- Arrastre: se puede soltar sobre cualquier celda visible y sobre la bandeja. Una
+  celda extendida cuenta como su propio día; las celdas ocultas por la extensión no
+  son destino. No existe orden manual: el orden es siempre calculado (sección 6).
+  Dentro del día expandido, arrastrar entre grupos de prioridad cambia la prioridad.
+  Desde el día expandido no se arrastra a otros días (se cierra y se arrastra en la
+  rejilla).
+- Bandeja: se desplaza en horizontal si hay muchos chips.
+- Finalizar se puede **deshacer** con el mismo botón. Los finalizados permanecen en su
+  día, atenuados y al final de la lista del día; se pueden mover y borrar.
+
+**Teclado:** la rejilla usa *roving tabindex*: flechas mueven entre días, `Enter`
+expande, `Esc` cierra globo o día expandido. La alternativa de teclado al arrastre
+(mover item a otro día) se diseña en la implementación.
+
+**Despliegue:** sitio estático con `base` relativa; sin host fijado todavía.
+
+## 8. Dirección visual
+
+Referencia: `reference/prototype-v3-throwaway.html` — **prototipo desechable**: sirve
+para ver el look, el reparto de espacio y las interacciones; no se reutiliza su código.
+
+- **Fondo:** verde bosque, degradado con luz cálida desde arriba a la izquierda,
+  viñeta suave y grano de película (ruido SVG). Sin ornamentos de enredadera ni
+  luciérnagas.
+- **Celdas:** pergamino cálido (`#e2d4ad`), borde fino, sombra interior ligera; se
+  mezclan hacia `#b24a38` según el calor. Días vacíos más apagados y pequeños.
+- **Prioridad (relleno de toda la tarea):** alta `#9a3329`, media `#d9a23c`, baja `#5f8446`.
+- **Acentos:** latón `#c9a85c`/`#ecd391`; hoy en ámbar `#f0a73a` con brillo.
+- **Tipografía:** *IM Fell English* para títulos y números; *Cormorant Garamond* para
+  texto. (Servirlas localmente, no desde un CDN.)
+- **Globo de detalle:** pergamino claro con sombra profunda; botón verde "Dar por cumplida".
+- **Bandeja inferior:** tira de madera cálida con filo de latón, chips con el color
+  de prioridad.
+- **Movimiento:** transiciones de 200–500 ms con easing suave; respetar
+  `prefers-reduced-motion`.
+
+## 9. Restricciones de calidad
+
+- Contraste de texto AA en todas las combinaciones de prioridad y calor.
+- Todo utilizable con teclado (navegar días, abrir/cerrar globo, finalizar, mover).
+- Estados vacíos, errores de almacenamiento y datos corruptos manejados sin pérdida
+  silenciosa (aviso claro; no sobrescribir datos ilegibles).
+- Sin secretos ni servicios externos en el MVP; fuentes locales.
+
+## 10. Lo que queda al constructor
+
+Estructura de carpetas y componentes, nombres, detalles exactos de animación,
+cómo resolver el cálculo de líneas de texto (estimación vs. medición), accesibilidad
+del arrastre (alternativa por teclado), y la estrategia de pruebas dentro de las metas
+indicadas.

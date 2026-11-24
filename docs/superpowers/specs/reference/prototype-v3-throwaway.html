@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Prototipo desechable · v3 claro, sin superposición, calor</title>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--brass:#c9a85c;--brass2:#ecd391;--ink:#2b2114;--cream:#f6ecd0;--glow:#ffc36b;
+ --parch:#e2d4ad;--warm:#b24a38;
+ --hi:#9a3329;--md:#d9a23c;--lo:#5f8446}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#2f4529;color:var(--cream);font-family:'Cormorant Garamond',Georgia,serif;overflow:hidden}
+.bg{position:fixed;inset:0;background:
+  radial-gradient(ellipse 55% 50% at 10% 0%,#ffd88a55 0%,transparent 70%),
+  radial-gradient(ellipse 90% 70% at 60% 120%,#5f8f4e 0%,transparent 65%),
+  linear-gradient(160deg,#4a6a40,#2b4126)}
+.bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 60%,#0006 100%)}
+.grain{position:fixed;inset:0;pointer-events:none;opacity:.18;mix-blend-mode:overlay}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;padding:4px 5px 0}
+header{flex:0 0 28px;display:flex;align-items:center;gap:8px;padding:0 4px}
+h1{font-family:'IM Fell English',serif;font-weight:400;font-size:20px;color:var(--brass2);letter-spacing:.03em;text-shadow:0 1px 8px #0007}
+h1 i{font-size:14px;color:#d3cba7;margin-left:6px}
+.nav button{background:#0002;border:1px solid #c9a85caa;color:var(--brass2);width:22px;height:22px;border-radius:2px;font-size:13px;line-height:1;cursor:pointer;transition:.2s}
+.nav button:hover{background:#c9a85c44}
+.sp{flex:1}
+.view{font-family:'IM Fell English';font-style:italic;font-size:14px;color:#d3cba7}
+.view b{color:var(--brass2);font-weight:400;border-bottom:1px solid var(--brass)}
+.dow,.grid{display:grid;gap:3px}
+.dow{flex:0 0 14px;font-family:'IM Fell English';font-style:italic;color:#d3cba7;font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-align:center}
+.grid{flex:1;min-height:0;transition:grid-template-rows .5s,grid-template-columns .5s}
+/* celdas: pergamino claro que se enrojece con la carga (--heat 0..1) */
+.cell{position:relative;overflow:hidden;cursor:pointer;padding:3px 6px;border-radius:2px;min-width:0;min-height:0;
+ --bgc:color-mix(in srgb,var(--parch),var(--warm) calc(var(--heat,0)*100%));
+ background:linear-gradient(165deg,color-mix(in srgb,var(--bgc),#fff 14%),var(--bgc));
+ border:1px solid color-mix(in srgb,var(--bgc),#000 38%);color:var(--ink);
+ box-shadow:inset 0 0 18px #5b441e33,0 1px 4px #0007;transition:border-color .3s,box-shadow .3s}
+.cell.heavy{color:var(--cream)}
+.cell:hover{border-color:var(--brass);box-shadow:inset 0 0 18px #5b441e33,0 0 0 1px var(--brass),0 0 16px #ffc36b55}
+.cell .n{font-family:'IM Fell English';font-size:14px;line-height:1;color:#6b5636}
+.cell.heavy .n{color:#f1dcb4}
+.cell.off{opacity:.45}
+.cell.empty{--bgc:#d3c59f}
+.cell.empty .n{font-size:12px;color:#8a7650}
+.cell.busy .n{font-size:17px;color:#5a4527}
+.cell.heavy.busy .n{color:#ffe9b8}
+.cell.today{border:2px solid #f0a73a;box-shadow:inset 0 0 26px #ffc36b66,0 0 24px #ffc36bcc}
+.cell.today .n::after{content:"  hoy";font-family:'Cormorant Garamond';font-style:italic;font-size:13px;color:#9a5a10}
+.cell.heavy.today .n::after{color:#ffd88a}
+.gone{display:none}
+/* tareas: toda la superficie del color de su prioridad */
+.t{margin-top:3px;padding:2px 7px 3px;border-radius:2px;cursor:pointer;transition:.2s;border:1px solid #0005;box-shadow:0 1px 2px #0005}
+.t:hover{filter:brightness(1.12);transform:translateX(2px)}
+.t.h{background:linear-gradient(#b13a2e,var(--hi));color:#fff1dc}
+.t.m{background:linear-gradient(#e6b24c,var(--md));color:#2b2114}
+.t.l{background:linear-gradient(#719a55,var(--lo));color:#f6f0d8}
+.t .ti{font-size:15px;font-weight:700;line-height:1.1}
+.t .ti em{font-style:normal;font-weight:600;opacity:.8;font-size:13px;margin-right:5px}
+.t .no{font-size:14px;line-height:1.15;opacity:.95;margin-top:1px}
+.t.done{opacity:.45}.t.done .ti{text-decoration:line-through}
+.tray{flex:0 0 26px;margin:3px -5px 0;display:flex;gap:8px;align-items:center;padding:0 10px;background:linear-gradient(#7a5a34,#563c20);border-top:1px solid var(--brass);box-shadow:0 -4px 14px #0006;position:relative;z-index:6}
+.tray b{font-family:'IM Fell English';font-weight:400;font-style:italic;color:var(--brass2);font-size:14px}
+.chip{padding:0 9px;font-size:14px;font-weight:700;border-radius:2px;cursor:grab;transition:.2s;white-space:nowrap;border:1px solid #0005}
+.chip:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.chip.h{background:var(--hi);color:#fff1dc}.chip.m{background:var(--md);color:#2b2114}.chip.l{background:var(--lo);color:#f6f0d8}
+.pop{position:fixed;z-index:20;width:290px;padding:16px 18px;color:var(--ink);background:radial-gradient(ellipse at 20% 10%,#f6ebc6,#dfcf9f 70%,#c4b283);border-radius:3px;box-shadow:0 22px 60px #000b,inset 0 0 40px #5b441e44;opacity:0;transform:translateY(10px) scale(.96);pointer-events:none;transition:.35s cubic-bezier(.2,.9,.3,1)}
+.pop.on{opacity:1;transform:none;pointer-events:auto}
+.pop h3{font-family:'IM Fell English';font-weight:400;font-size:21px}
+.pop p{font-size:18px;line-height:1.25;margin:3px 0;font-weight:600}
+.pop .tag{display:inline-block;padding:0 10px;border-radius:2px;font-size:15px;color:#fff1dc}
+.btn{margin-top:10px;background:linear-gradient(#5b8a42,#3a5f28);color:#f6f0d8;border:1px solid #1f3315;border-radius:2px;padding:4px 16px;font:700 16px 'Cormorant Garamond';cursor:pointer;box-shadow:0 3px 8px #0005;transition:.2s}
+.btn:hover{filter:brightness(1.15)}
+.ember{position:fixed;z-index:30;pointer-events:none;width:5px;height:5px;border-radius:50%;background:var(--glow);box-shadow:0 0 10px 3px #ffc36bbb;animation:up 1.3s ease-out forwards}
+@keyframes up{0%{opacity:1;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+</style></head><body>
+<div class="bg"></div>
+<svg class="grain" width="100%" height="100%"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
+
+<div class="app">
+  <header>
+    <div class="nav"><button>‹</button> <button>›</button></div>
+    <h1>Noviembre<i>2026</i></h1><div class="sp"></div>
+    <span class="view">Mes · <b>Semana</b> · Día</span>
+  </header>
+  <div class="dow" id="dow"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
+  <div class="grid" id="grid"></div>
+  <div class="tray"><b>Pendientes</b>
+    <span class="chip h">Pagar alquiler</span><span class="chip m">Llamar al banco</span><span class="chip l">Ordenar escritorio</span><span class="chip l">Comprar regalo</span>
+  </div>
+</div>
+
+<div class="pop" id="pop"><h3 id="pt"></h3><p id="pw"></p><p><span class="tag" id="pp"></span></p><p id="pn"></p><button class="btn" id="pb">Dar por cumplida</button></div>
+
+<script>
+const tasks={
+ 2:[['Dentista','m','10:30','Revisión anual con limpieza. Llevar el informe previo, el seguro médico y preguntar por el presupuesto de la ortodoncia antes de pagar nada.']],
+ 10:[['Entrega proyecto','h','17:00','Subir el PDF final antes de las 17:00.'],['Revisar factura','m','12:00','Comparar con el presupuesto.']],
+ 19:[['Cena familiar','l','21:00','Reservado a nombre de la familia en el restaurante de la plaza. Confirmar el número de personas el día anterior y llevar la tarta.']],
+ 24:[['Pagar alquiler','h','18:00','Transferencia antes de las 18:00.'],['Reunión equipo','m','09:00','Revisar sprint y repartir tareas nuevas.'],['Llamar a mamá','l','20:30','Preguntar por el viaje.']],
+ 25:[['Estudio','l','16:00','Capítulo 4.'],['Médico','h','11:00','Análisis en ayunas.']],
+ 27:[['Gym','l','18:00','Cardio.']]
+};
+const pri={h:'Prioridad alta',m:'Prioridad media',l:'Prioridad baja'};
+const wt={h:1.4,m:1,l:.7},bgp={h:'var(--hi)',m:'var(--md)',l:'var(--lo)'};
+const grid=document.getElementById('grid'),dow=document.getElementById('dow');
+const CELLS=42,COLS=7,ROWS=6,LONG=70;
+const info=[]; // por celda: {list,span,hidden}
+for(let i=0;i<CELLS;i++){const d=i-6+1;info.push({d,off:d<1||d>30,list:(d>=1&&d<=30&&tasks[d])||[],span:1,hidden:false})}
+// celdas con descripción larga se extienden a la derecha sobre días VACÍOS
+info.forEach((c,i)=>{
+  const long=c.list.some(t=>t[3].length>LONG);
+  if(!long||c.hidden)return;
+  for(let k=1;k<=2;k++){const j=i+k;if(j>=CELLS||Math.floor(j/COLS)!==Math.floor(i/COLS))break;
+    if(info[j].list.length||info[j].hidden)break;info[j].hidden=true;c.span++;}
+});
+const lines=(t,span)=>Math.max(1,Math.ceil(t[3].length/(30*span)));
+const need=c=>c.list.reduce((s,t)=>s+1.1+lines(t,c.span)*.75,0);
+const rows=Array(ROWS).fill(0),cols=Array(COLS).fill(0);
+info.forEach((c,i)=>{const r=Math.floor(i/COLS),k=i%COLS;if(c.hidden)return;
+  rows[r]=Math.max(rows[r],need(c)/1);cols[k]=Math.max(cols[k],c.list.length?1:0)});
+grid.style.gridTemplateRows=rows.map(n=>(n?0.5+n*.45:.45).toFixed(2)+'fr').join(' ');
+const colTpl=cols.map(n=>(n?1.45:1)+'fr').join(' ');
+grid.style.gridTemplateColumns=dow.style.gridTemplateColumns=colTpl;
+info.forEach(c=>{
+  const el=document.createElement('div');
+  const score=c.list.reduce((s,t)=>s+wt[t[1]],0), heat=Math.min(1,score/3.4);
+  el.className='cell'+(c.off?' off':'')+(c.list.length?' busy':' empty')+(!c.off&&c.d===24?' today':'')+(heat>.55?' heavy':'')+(c.hidden?' gone':'');
+  if(c.list.length)el.style.setProperty('--heat',heat.toFixed(2));
+  if(c.span>1)el.style.gridColumn='span '+c.span;
+  const day=c.off?(c.d<1?31+c.d:c.d-30):c.d;
+  el.innerHTML='<span class="n">'+day+'</span>';
+  c.list.forEach(t=>{
+    const e=document.createElement('div');e.className='t '+t[1];
+    e.innerHTML='<div class="ti"><em>'+t[2]+'</em>'+t[0]+'</div><div class="no">'+t[3]+'</div>';
+    e.onclick=ev=>{ev.stopPropagation();openPop(e,t)};el.appendChild(e);
+  });
+  grid.appendChild(el);
+});
+const pop=document.getElementById('pop');let cur=null;
+function openPop(el,t){cur=el;const r=el.getBoundingClientRect();
+  pt.textContent=t[0];pw.textContent='Hoy · '+t[2];pp.textContent=pri[t[1]];pp.style.background=bgp[t[1]];if(t[1]==='m')pp.style.color='#2b2114';else pp.style.color='#fff1dc';pn.textContent=t[3];
+  let x=Math.min(r.left,innerWidth-310),y=r.bottom+8;if(y>innerHeight-240)y=r.top-220;
+  pop.style.left=x+'px';pop.style.top=y+'px';pop.classList.add('on');}
+document.addEventListener('click',e=>{if(!pop.contains(e.target))pop.classList.remove('on')});
+pb.onclick=()=>{if(!cur)return;const r=cur.getBoundingClientRect();cur.classList.add('done');
+  for(let i=0;i<14;i++){const l=document.createElement('div');l.className='ember';
+    l.style.left=(r.left+Math.random()*r.width)+'px';l.style.top=(r.top+6)+'px';
+    l.style.setProperty('--dx',(Math.random()*70-35)+'px');l.style.setProperty('--dy',(-40-Math.random()*90)+'px');
+    document.body.appendChild(l);setTimeout(()=>l.remove(),1400);}
+  pop.classList.remove('on');};
+</script>
+</body></html>
