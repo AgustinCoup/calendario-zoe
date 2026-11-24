@@ -1,15 +1,10 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import type { Item } from '../domain/types'
-import type { ItemStorage, LoadResult } from '../storage/itemStorage'
+import type { ItemStorage } from '../storage/itemStorage'
+import { issueFromLoad, type StorageIssue } from '../storage/safeStorage'
 import { itemsReducer, type Action } from './itemsReducer'
 
-export type StorageIssue = null | 'corrupt' | 'unavailable' | 'quota'
-
-function issueFromLoad(result: LoadResult): StorageIssue {
-  if (result.status === 'corrupt') return 'corrupt'
-  if (result.status === 'unavailable') return 'unavailable'
-  return null
-}
+export type { StorageIssue }
 
 export function useItems(storage: ItemStorage) {
   const [initial] = useState(() => {

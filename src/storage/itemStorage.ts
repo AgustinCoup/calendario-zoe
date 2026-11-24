@@ -1,14 +1,14 @@
 import { z } from 'zod'
 import { isRealDateKey } from '../domain/dates'
 import type { Item } from '../domain/types'
+import {
+  backupRaw, lazyStorage, readRaw, writeRaw,
+  type LoadResult as BaseLoadResult, type SaveResult,
+} from './safeStorage'
 
-export type LoadResult =
-  | { status: 'ok'; items: Item[] }
-  | { status: 'empty' }
-  | { status: 'corrupt'; raw: string }
-  | { status: 'unavailable' }
+export type LoadResult = BaseLoadResult<{ status: 'ok'; items: Item[] }>
 
-export type SaveResult = { ok: true } | { ok: false; reason: 'quota' | 'unavailable' }
+export type { SaveResult }
 
 export interface ItemStorage {
   load(): LoadResult
@@ -17,7 +17,6 @@ export interface ItemStorage {
 }
 
 export const DEFAULT_STORAGE_KEY = 'calendario-zoe:items:v1'
-const BACKUP_SUFFIX = ':corrupt-backup'
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
 
@@ -39,13 +38,6 @@ const documentSchema = z.object({
     .refine((list) => new Set(list.map((i) => i.id)).size === list.length),
 })
 
-function isQuotaError(error: unknown): boolean {
-  return (
-    error instanceof DOMException &&
-    (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED')
-  )
-}
-
 function parseDocument(raw: string): LoadResult {
   try {
     const parsed = documentSchema.safeParse(JSON.parse(raw))
@@ -55,52 +47,21 @@ function parseDocument(raw: string): LoadResult {
   }
 }
 
-function hasBackupOf(storage: Storage, backupKey: string, raw: string): boolean {
-  for (let i = 0; i < storage.length; i++) {
-    const name = storage.key(i)
-    if (name !== null && name.startsWith(backupKey) && storage.getItem(name) === raw) return true
-  }
-  return false
-}
-
-function writeBackup(storage: Storage, key: string, raw: string): boolean {
-  const backupKey = key + BACKUP_SUFFIX
-  if (hasBackupOf(storage, backupKey, raw)) return true
-  const target = storage.getItem(backupKey) === null ? backupKey : `${backupKey}:${Date.now()}`
-  storage.setItem(target, raw)
-  return true
-}
-
 export function createLocalItemStorage(
   storage?: Storage,
   key: string = DEFAULT_STORAGE_KEY,
 ): ItemStorage {
-  // Resolved lazily: merely reading window.localStorage can throw (blocked site data).
-  const resolve = (): Storage => storage ?? window.localStorage
+  const resolve = lazyStorage(storage)
   return {
     load() {
-      let raw: string | null
-      try {
-        raw = resolve().getItem(key)
-      } catch {
-        return { status: 'unavailable' }
-      }
-      return raw === null ? { status: 'empty' } : parseDocument(raw)
+      const read = readRaw(resolve, key)
+      return read.status === 'raw' ? parseDocument(read.raw) : read
     },
     save(items) {
-      try {
-        resolve().setItem(key, JSON.stringify({ version: 1, items }))
-        return { ok: true }
-      } catch (error) {
-        return { ok: false, reason: isQuotaError(error) ? 'quota' : 'unavailable' }
-      }
+      return writeRaw(resolve, key, JSON.stringify({ version: 1, items }))
     },
     backupCorrupt(raw) {
-      try {
-        return writeBackup(resolve(), key, raw)
-      } catch {
-        return false
-      }
+      return backupRaw(resolve, key, raw)
     },
   }
 }
