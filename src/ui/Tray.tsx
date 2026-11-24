@@ -5,12 +5,9 @@ import { useDropTarget } from '../dnd/useDropTarget'
 import { useItemDraggable } from '../dnd/useItemDraggable'
 import { sortItems } from '../domain/order'
 import type { Item } from '../domain/types'
-import { INK_TEXT } from './heatColors'
-import { PRIORITY_TAG } from './priorityPalette'
+import { DONE_STRIPE_WIDTH, DONE_SURFACE, PRIORITY_TAG } from './priorityPalette'
 
-/** Finished chips: muted parchment with ink text (AA, tested); the priority stays as a left stripe. */
-export const DONE_CHIP = { background: '#cdbd91', color: INK_TEXT }
-const STRIPE_WIDTH = '4px'
+export const DONE_CHIP = DONE_SURFACE
 
 const PAGE_MODE = 2
 const LINE_HEIGHT_PX = 16
@@ -45,7 +42,7 @@ function TrayChip({ item, onOpen }: ChipProps) {
   const drag = useItemDraggable(item, 'tray')
   const tag = PRIORITY_TAG[item.priority]
   const style = item.done
-    ? { ...DONE_CHIP, borderLeft: `${STRIPE_WIDTH} solid ${tag.background}` }
+    ? { ...DONE_CHIP, borderLeft: `${DONE_STRIPE_WIDTH} solid ${tag.background}` }
     : { background: tag.background, color: tag.color }
   return (
     <button

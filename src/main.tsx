@@ -7,6 +7,7 @@ import './styles/theme.css'
 import './styles/base.css'
 import './styles/day.css'
 import './styles/tray.css'
+import './styles/focus.css'
 import { App } from './ui/App'
 
 createRoot(document.getElementById('root')!).render(

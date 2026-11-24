@@ -177,3 +177,21 @@ test('action button colors reach AA contrast', () => {
   expect(contrastRatio('#f4f9ea', '#3f6a2c')).toBeGreaterThanOrEqual(4.5)
   expect(contrastRatio('#fff1dc', '#9a3329')).toBeGreaterThanOrEqual(4.5)
 })
+
+test('closing by pressing outside never steals focus from another focused control', () => {
+  const other = document.createElement('button')
+  document.body.appendChild(other)
+  const { anchor, unmount } = setup()
+  other.focus() // focus moved out of the popover before the press lands
+  fireEvent.mouseDown(other)
+  unmount()
+  expect(other).toHaveFocus()
+  expect(anchor).not.toHaveFocus()
+})
+
+test('unmounting with focus still inside the popover returns it to the anchor', () => {
+  const { anchor, unmount } = setup()
+  expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)
+  unmount()
+  expect(anchor).toHaveFocus()
+})

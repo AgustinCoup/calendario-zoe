@@ -1,4 +1,5 @@
-import { countFitting, fitFromBottoms } from './useFitCount'
+import { renderHook } from '@testing-library/react'
+import { countFitting, fitFromBottoms, useFitCount } from './useFitCount'
 
 describe('countFitting', () => {
   it('counts blocks whose bottom is within the available height', () => {
@@ -32,5 +33,55 @@ describe('fitFromBottoms', () => {
   })
   it('returns 0 for an empty list', () => {
     expect(fitFromBottoms([], 100, 21)).toBe(0)
+  })
+})
+
+describe('useFitCount with hidden, zero-size and tiny containers', () => {
+  const ITEM_HEIGHT = 20
+  const MORE_HEIGHT = 16
+
+  /** A body shaped like DayCell's, with stubbed geometry: list height `listHeight`, `rects` client rects. */
+  function makeBody(opts: { listHeight: number; rects: number; items: number }): HTMLElement {
+    const body = document.createElement('div')
+    const list = document.createElement('div')
+    list.setAttribute('data-fit-list', '')
+    Object.defineProperty(list, 'clientHeight', { value: opts.listHeight })
+    list.getBoundingClientRect = () => ({ top: 0, bottom: opts.listHeight, height: opts.listHeight }) as DOMRect
+    for (let i = 0; i < opts.items; i++) {
+      const child = document.createElement('div')
+      child.getBoundingClientRect = () => ({ bottom: (i + 1) * ITEM_HEIGHT }) as DOMRect
+      list.appendChild(child)
+    }
+    const more = document.createElement('button')
+    more.setAttribute('data-fit-more', '')
+    more.getBoundingClientRect = () => ({ height: MORE_HEIGHT }) as DOMRect
+    body.append(list, more)
+    body.getClientRects = () => (opts.rects > 0 ? ([{}] as unknown as DOMRectList) : ([] as unknown as DOMRectList))
+    return body
+  }
+
+  const run = (body: HTMLElement, items: number) =>
+    renderHook(() => useFitCount({ current: body }, items, 'sig')).result.current
+
+  it('a hidden container (no client rects) shows everything and is not stuck measuring', () => {
+    const result = run(makeBody({ listHeight: 0, rects: 0, items: 3 }), 3)
+    expect(result).toEqual({ fit: 3, fullNotes: false, measuring: false })
+  })
+
+  it('a laid-out container with zero height shows no blocks and leaves the "+N más" row', () => {
+    const result = run(makeBody({ listHeight: 0, rects: 1, items: 3 }), 3)
+    expect(result.measuring).toBe(false)
+    expect(result.fit).toBe(0)
+  })
+
+  it('a very small cell shows only the blocks that fit', () => {
+    const result = run(makeBody({ listHeight: 25, rects: 1, items: 4 }), 4)
+    expect(result.fit).toBe(1)
+    expect(result.measuring).toBe(false)
+  })
+
+  it('a roomy cell shows all blocks with full notes', () => {
+    const result = run(makeBody({ listHeight: 200, rects: 1, items: 4 }), 4)
+    expect(result).toEqual({ fit: 4, fullNotes: true, measuring: false })
   })
 })

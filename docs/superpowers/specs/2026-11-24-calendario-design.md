@@ -200,6 +200,18 @@ para ver el look, el reparto de espacio y las interacciones; no se reutiliza su 
   de prioridad.
 - **Movimiento:** transiciones de 200–500 ms con easing suave; respetar
   `prefers-reduced-motion`.
+- **Contraste y foco (ajustes de la Tarea 11):** la atenuación por `opacity` no puede
+  mantener AA (a 0,45 el texto tinta sobre un día cálido queda en ~2:1 y ni con 0,99 llega
+  a 4,5). Cambios mínimos: (1) los días de otros meses se atenúan mezclando su color de
+  fondo un 40 % hacia el verde del bosque (`#4a6a40`) y recalculando el texto con
+  `heatColors`, sin `opacity`; (2) las tareas finalizadas en la rejilla usan el mismo
+  pergamino apagado `#cdbd91` con texto tinta que las del cajón, con la prioridad como
+  franja izquierda de 4 px, sin `opacity`; (3) el foco visible es un anillo de dos tonos
+  (línea tinta + banda latón `#ecd391`, interior en celdas, bloques y fichas) para que al
+  menos un tono llegue a 3:1 sobre pergamino, oro, rojo y verde; (4) con
+  `prefers-reduced-motion` se desactivan transiciones y animaciones (`transition: none`,
+  `animation: none`), no solo se acortan. Verificado en `src/ui/contrast.test.ts` con los
+  tokens reales de `theme.css`.
 
 ## 9. Restricciones de calidad
 

@@ -1,4 +1,5 @@
 import type { Priority } from '../domain/types'
+import { INK_TEXT } from './heatColors'
 
 export interface PriorityColors {
   label: string
@@ -15,3 +16,7 @@ export const PRIORITY_TAG: Record<Priority, PriorityColors> = {
 
 /** Unpressed form buttons: parchment fill, ink text, border in the priority colour. */
 export const UNPRESSED_BUTTON = { background: '#f6ecd0', color: '#2b2114' }
+
+/** Finished tasks and chips: muted parchment with ink text (AA, tested); the priority stays as a left stripe. */
+export const DONE_SURFACE = { background: '#cdbd91', color: INK_TEXT }
+export const DONE_STRIPE_WIDTH = '4px'

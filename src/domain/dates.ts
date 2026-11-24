@@ -56,3 +56,11 @@ export function shiftMonth(
   const total = m.year * 12 + m.monthIndex + delta
   return { year: Math.floor(total / 12), monthIndex: ((total % 12) + 12) % 12 }
 }
+
+/** Same day of the month `delta` months away, clamped to that month's length (31 Oct + 1 = 30 Nov). */
+export function shiftDateKeyByMonth(key: DateKey, delta: number): DateKey {
+  const date = parseDateKey(key)
+  const target = shiftMonth({ year: date.getFullYear(), monthIndex: date.getMonth() }, delta)
+  const lastDay = new Date(target.year, target.monthIndex + 1, 0).getDate()
+  return toDateKey(new Date(target.year, target.monthIndex, Math.min(date.getDate(), lastDay)))
+}

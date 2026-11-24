@@ -71,12 +71,13 @@ export function TaskPopover({ item, anchor, dispatch, onClose, onEdit }: Props) 
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('button')?.focus()
     return () => {
-      // The anchor is gone when its item was deleted or the month changed: land on the open day panel, else the grid.
-      if (anchor.isConnected) return anchor.focus()
-      // Never steal focus that already sits on another control (e.g. the month arrows).
+      // Never steal focus that already sits on another control (e.g. the month arrows): act only when it is lost.
       const active = document.activeElement
       const isLost = !active || active === document.body || ref.current?.contains(active)
-      if (isLost) fallbackFocusTarget()?.focus()
+      if (!isLost) return
+      // The anchor is gone when its item was deleted or the month changed: land on the open day panel, else the grid.
+      if (anchor.isConnected) return anchor.focus()
+      fallbackFocusTarget()?.focus()
     }
   }, [anchor])
 

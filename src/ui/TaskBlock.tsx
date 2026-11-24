@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react'
 import { useItemDraggable } from '../dnd/useItemDraggable'
 import type { Item, Priority } from '../domain/types'
+import { DONE_STRIPE_WIDTH, DONE_SURFACE } from './priorityPalette'
 
 /** Fill (theme variable) and text color per priority; each pair reaches AA contrast. */
 export const PRIORITY_STYLE: Record<Priority, { background: string; color: string }> = {
@@ -20,6 +21,9 @@ export function TaskBlock({ item, onOpen }: Props) {
     e.stopPropagation()
     onOpen(item.id, e.currentTarget)
   }
+  const style = item.done
+    ? { ...DONE_SURFACE, borderLeft: `${DONE_STRIPE_WIDTH} solid ${PRIORITY_STYLE[item.priority].background}` }
+    : PRIORITY_STYLE[item.priority]
   return (
     <button
       ref={drag.ref}
@@ -28,7 +32,7 @@ export function TaskBlock({ item, onOpen }: Props) {
       data-testid="task-block"
       data-item-id={item.id}
       className={`task ${item.priority}${item.done ? ' done' : ''}${drag.isDragging ? ' dragging' : ''}`}
-      style={PRIORITY_STYLE[item.priority]}
+      style={style}
       onClick={handleClick}
     >
       <span className="task-title">

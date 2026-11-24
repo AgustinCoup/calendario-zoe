@@ -1,41 +1,14 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-
-const STORAGE_KEY = 'calendario-zoe:items:v1'
-const NOW = new Date('2026-11-24T10:00:00')
+import { STORAGE_KEY, cell, open } from './helpers'
 const DRAG_STEPS = 12
 const LONG_NOTE = 'Una nota bastante larga para que la celda se extienda sobre las vecinas vacías de su fila.'
-
-interface Seed {
-  id: string
-  title: string
-  date: string | null
-  priority?: 'high' | 'medium' | 'low'
-  note?: string
-}
-
-const toItem = (s: Seed, i: number) => ({ priority: 'medium', done: false, createdAt: i + 1, ...s })
-
-async function open(page: Page, seeds: Seed[]) {
-  await page.clock.setFixedTime(NOW)
-  const doc = JSON.stringify({ version: 1, items: seeds.map(toItem) })
-  // Seed once: a reload must keep what the drag saved.
-  await page.addInitScript(
-    ([key, value]) => {
-      if (!localStorage.getItem(key)) localStorage.setItem(key, value)
-    },
-    [STORAGE_KEY, doc],
-  )
-  await page.goto('/')
-}
 
 const storedItem = (page: Page, id: string) =>
   page.evaluate(
     ([key, itemId]) => JSON.parse(localStorage.getItem(key) ?? '{}').items.find((i: { id: string }) => i.id === itemId),
     [STORAGE_KEY, id],
   )
-
-const cell = (page: Page, date: string) => page.locator(`[role="gridcell"][data-date="${date}"]`)
 
 /** A real pointer drag: press, travel in steps (past the activation distance), release. */
 async function drag(page: Page, source: Locator, target: Locator, at: { x: number; y: number } = { x: 0.5, y: 0.5 }) {

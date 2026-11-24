@@ -1,9 +1,18 @@
+import { contrastRatio, mix } from './contrast'
+
+export { contrastRatio }
+
 export const INK_TEXT = '#1b140a'
 export const CREAM_TEXT = '#fff8e6'
 
 const PARCHMENT = '#e2d4ad'
 const WARM = '#b24a38'
 const DEEP = '#7a2e24'
+/** Empty-day parchment, same value as `--empty` in theme.css (a test checks they match). */
+export const EMPTY_BG = '#d3c59f'
+/** Off-month cells fade toward this forest green (the page backdrop) instead of using opacity, which cannot keep AA. */
+const DIM_TARGET = '#4a6a40'
+const DIM_MIX = 0.4
 const WHITE = '#ffffff'
 const BLACK = '#000000'
 
@@ -12,42 +21,31 @@ const MIN_CONTRAST = 4.5
 const NUDGE_STEP = 0.02
 const MAX_NUDGES = 50
 
-type Rgb = [number, number, number]
-
-const toRgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb
-const toHex = (rgb: Rgb): string =>
-  '#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')
-
-function mix(a: string, b: string, t: number): string {
-  const [ra, rb] = [toRgb(a), toRgb(b)]
-  return toHex(ra.map((v, i) => v + (rb[i] - v) * t) as Rgb)
-}
-
-function luminance(hex: string): number {
-  const [r, g, b] = toRgb(hex).map((v) => {
-    const c = v / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-
-/** WCAG 2.x contrast ratio between two `#rrggbb` colors. */
-export function contrastRatio(fg: string, bg: string): number {
-  const [a, b] = [luminance(fg), luminance(bg)]
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-}
-
 const bestForeground = (bg: string): string =>
   contrastRatio(INK_TEXT, bg) >= contrastRatio(CREAM_TEXT, bg) ? INK_TEXT : CREAM_TEXT
+
+export interface CellColors {
+  background: string
+  foreground: string
+}
 
 /**
  * Cell colors for a heat in 0..1: parchment -> warm red -> deeper red. The foreground is
  * ink or cream, whichever contrasts more; if neither reaches AA the background is nudged
  * (lighter for ink, darker for cream) in small steps until one does.
  */
-export function heatColors(heat: number): { background: string; foreground: string } {
+export function heatColors(heat: number): CellColors {
   const h = Math.min(1, Math.max(0, heat))
   const base = h <= WARM_AT ? mix(PARCHMENT, WARM, h / WARM_AT) : mix(WARM, DEEP, (h - WARM_AT) / (1 - WARM_AT))
+  return withContrast(base)
+}
+
+/** Colors for an off-month cell: `background` faded toward the forest, text still AA. */
+export function dimColors(background: string): CellColors {
+  return withContrast(mix(background, DIM_TARGET, DIM_MIX))
+}
+
+function withContrast(base: string): CellColors {
   const foreground = bestForeground(base)
   if (contrastRatio(foreground, base) >= MIN_CONTRAST) return { background: base, foreground }
 

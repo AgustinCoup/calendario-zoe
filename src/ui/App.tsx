@@ -62,6 +62,13 @@ export function App() {
     setOpen(null)
     setDay({ key, opener, rect: cell.getBoundingClientRect() })
   }, [])
+  const shift = useCallback(
+    (delta: number) => {
+      closeDay()
+      setMonth((m) => shiftMonth(m, delta))
+    },
+    [closeDay],
+  )
   const [form, setForm] = useState<FormState | null>(null)
   const formCount = useRef(0)
   const lastFormItemId = useRef<string | null>(null)
@@ -124,11 +131,8 @@ export function App() {
         {storageIssue && (
           <StorageBanner issue={storageIssue} onStartFresh={startFresh} backupOk={backupOk} />
         )}
-        <TopBar month={month} onShift={(d) => {
-            closeDay()
-            setMonth((m) => shiftMonth(m, d))
-          }} onCreate={createToday} />
-        <MonthGrid month={month} items={items} onOpenDay={openDay} onOpenTask={openTask} />
+        <TopBar month={month} onShift={shift} onCreate={createToday} />
+        <MonthGrid month={month} items={items} onOpenDay={openDay} onOpenTask={openTask} onShiftMonth={shift} />
         {day && (
           <DayExpanded
             dateKey={day.key}

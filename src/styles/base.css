@@ -136,7 +136,7 @@ button { font: inherit; color: inherit; }
   border-color: var(--brass);
   box-shadow: inset 0 0 18px #5b441e33, 0 0 0 1px var(--brass), 0 0 16px #ffc36b55;
 }
-.cell.off { opacity: 0.45; }
+/* Off-month cells are dimmed through their colors (DayCell), not opacity: opacity cannot keep AA text. */
 .cell.empty { --bgc: var(--empty); color: var(--ink); }
 .day-num {
   flex-shrink: 0;
@@ -188,7 +188,6 @@ button { font: inherit; color: inherit; }
   transition: filter 0.2s, transform 0.2s;
 }
 .task:hover { filter: brightness(1.12); transform: translateX(2px); }
-.task.done { opacity: 0.45; }
 .task.done .task-title { text-decoration: line-through; }
 .task-title { display: block; font-size: 15px; font-weight: 700; line-height: 1.1; }
 .task-title em { font-style: normal; font-weight: 600; opacity: 0.8; font-size: 13px; margin-right: 5px; }
@@ -236,7 +235,8 @@ button { font: inherit; color: inherit; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  /* No weight/size or hover animation at all, not just a very short one. */
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
 /* Task popover: parchment balloon anchored to its task. */

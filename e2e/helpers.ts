@@ -1,0 +1,29 @@
+import type { Page } from '@playwright/test'
+
+export const STORAGE_KEY = 'calendario-zoe:items:v1'
+export const NOW = new Date('2026-11-24T10:00:00')
+
+export interface Seed {
+  id: string
+  title: string
+  date: string | null
+  priority?: 'high' | 'medium' | 'low'
+  note?: string
+}
+
+const toItem = (s: Seed, i: number) => ({ priority: 'medium', done: false, createdAt: i + 1, ...s })
+
+export async function open(page: Page, seeds: Seed[]) {
+  await page.clock.setFixedTime(NOW)
+  const doc = JSON.stringify({ version: 1, items: seeds.map(toItem) })
+  // Seed once: a reload must keep what the drag saved.
+  await page.addInitScript(
+    ([key, value]) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, value)
+    },
+    [STORAGE_KEY, doc],
+  )
+  await page.goto('/')
+}
+
+export const cell = (page: Page, date: string) => page.locator(`[role="gridcell"][data-date="${date}"]`)

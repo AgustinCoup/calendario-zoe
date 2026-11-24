@@ -1,0 +1,25 @@
+/*
+ * Visible keyboard focus. Two-tone ring (ink line + brass inner band) so at least one tone reaches 3:1
+ * on every surface: ink on parchment and gold, brass on the hot red cells and the red/green priority fills.
+ * Rings are inset wherever an ancestor clips overflow (cells, the day panel list, the tray).
+ */
+.cell:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px var(--brass2), 0 1px 4px #0007;
+}
+.task:focus-visible,
+.more:focus-visible,
+.tray-chip:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px var(--brass2);
+}
+.topbar button:focus-visible,
+.grid:focus-visible,
+.day-panel:focus-visible,
+.storage-banner button:focus-visible {
+  outline: 2px solid var(--brass2);
+  outline-offset: 2px;
+}
+.storage-banner button:focus-visible { outline-color: var(--ink); }

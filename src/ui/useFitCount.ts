@@ -31,7 +31,9 @@ interface Measure {
 function measure(body: HTMLElement): Measure {
   const list = body.querySelector<HTMLElement>(LIST_SELECTOR)
   const more = body.querySelector<HTMLElement>(MORE_SELECTOR)
-  if (!list || list.clientHeight === 0) return { hasLayout: false, bottoms: [], available: 0, moreSpace: 0 }
+  // No client rects = not rendered (display:none, detached, jsdom): nothing to measure. A rendered
+  // container that is merely 0px tall is measured: it fits no blocks and leaves the "+N más" row.
+  if (!list || body.getClientRects().length === 0) return { hasLayout: false, bottoms: [], available: 0, moreSpace: 0 }
   const top = list.getBoundingClientRect().top
   const bottoms = Array.from(list.children, (c) => c.getBoundingClientRect().bottom - top)
   const gap = parseFloat(getComputedStyle(body).rowGap) || 0
@@ -89,7 +91,7 @@ export function useFitCount(
     if (!el || state.phase === 'done') return
     const m = measure(el)
     if (!m.hasLayout) {
-      setState({ phase: 'done', fit: itemCount, fullNotes: false }) // no layout engine (jsdom)
+      setState({ phase: 'done', fit: itemCount, fullNotes: false }) // not rendered: show everything; a ResizeObserver remeasures once it is
       return
     }
     const fit = fitFromBottoms(m.bottoms, m.available, m.moreSpace)

@@ -1,8 +1,11 @@
+import { format } from 'date-fns'
+import { es } from 'date-fns/locale'
 import { useMemo, useRef } from 'react'
 import { dayDropId } from '../dnd/resolveDrop'
 import { useDropTarget } from '../dnd/useDropTarget'
+import { parseDateKey } from '../domain/dates'
 import type { DateKey, Item } from '../domain/types'
-import { heatColors } from './heatColors'
+import { EMPTY_BG, dimColors, heatColors } from './heatColors'
 import { TaskBlock } from './TaskBlock'
 import { useFitCount } from './useFitCount'
 
@@ -14,6 +17,8 @@ interface Props {
   spanCols: number
   hidden: boolean
   heat: number
+  /** Roving tabindex: 0 for the grid's single tab stop, -1 for the rest. */
+  tabIndex?: 0 | -1
   /** Injected in tests; measured with ResizeObserver when omitted. */
   fitCount?: number
   /** `opener` is the element that was clicked; the day's focus returns to it. */
@@ -21,8 +26,12 @@ interface Props {
   onOpenTask: (id: string, anchor: HTMLElement) => void
 }
 
+const taskCount = (n: number) => (n === 0 ? 'sin tareas' : n === 1 ? '1 tarea' : `${n} tareas`)
+const cellLabel = (key: DateKey, count: number) =>
+  `${format(parseDateKey(key), "EEEE d 'de' MMMM", { locale: es })}, ${taskCount(count)}`
+
 export function DayCell(props: Props) {
-  const { dateKey, inMonth, isToday, items, spanCols, hidden, heat, onOpenDay, onOpenTask } = props
+  const { dateKey, inMonth, isToday, items, spanCols, hidden, heat, tabIndex = -1, onOpenDay, onOpenTask } = props
   const bodyRef = useRef<HTMLDivElement>(null)
   // A cell hidden by a spanning one is not a target: a drop there lands on the spanning cell's own day.
   const drop = useDropTarget(dayDropId(dateKey), hidden)
@@ -45,9 +54,10 @@ export function DayCell(props: Props) {
     .join(' ')
 
   const style: Record<string, string | number> = {}
-  if (items.length > 0) {
-    const { background, foreground } = heatColors(heat)
-    style['--heat'] = heat.toFixed(2)
+  if (items.length > 0) style['--heat'] = heat.toFixed(2)
+  if (items.length > 0 || !inMonth) {
+    const base = items.length > 0 ? heatColors(heat) : { background: EMPTY_BG, foreground: '' }
+    const { background, foreground } = inMonth ? base : dimColors(base.background)
     style['--bgc'] = background
     style.color = foreground
   }
@@ -62,7 +72,9 @@ export function DayCell(props: Props) {
       data-date={dateKey}
       className={classes}
       style={style}
-      tabIndex={-1}
+      tabIndex={tabIndex}
+      aria-label={cellLabel(dateKey, items.length)}
+      aria-current={isToday ? 'date' : undefined}
       onClick={(e) => onOpenDay(dateKey, e.currentTarget)}
     >
       <span className="day-num">
