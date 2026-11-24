@@ -28,8 +28,11 @@ export function useAnnotateHotkeys(options: Options) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const o = latest.current
-      if (e.defaultPrevented || e.isComposing || isTextTarget(e.target)) return
+      if (e.defaultPrevented || e.isComposing) return
       const key = e.key.toLowerCase()
+      // Esc always leaves the mode, also from a post-it text area (the form is the only exception).
+      const isPostItText = e.target instanceof Element && e.target.closest('.postit-text') !== null
+      if (isTextTarget(e.target) && !(key === 'escape' && isPostItText)) return
       if (key === 'a' && isPlain(e) && !e.repeat) {
         if (!o.isAnnotating && !o.canEnter) return
         e.preventDefault()

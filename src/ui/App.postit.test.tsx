@@ -46,7 +46,7 @@ describe('adding a post-it', () => {
     expect(notes()[0]).toHaveAttribute('data-color', 'amber')
     expect(notes()[0]).toHaveClass('is-selected')
     expect(notes()[0]).toHaveStyle({ left: '42%', top: '40%', width: '16%', height: '20%' })
-    expect(screen.getByRole('textbox', { name: 'Texto del post-it' })).toHaveFocus()
+    expect(screen.getByRole('textbox', { name: 'Texto del post-it 1 de 1' })).toHaveFocus()
     expect(screen.getByRole('button', { name: 'Color ámbar' })).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -87,6 +87,70 @@ describe('adding a post-it', () => {
     ;(document.activeElement as HTMLElement).blur()
     await userEvent.keyboard('{Control>}z{/Control}')
     expect(notes()).toHaveLength(0)
+  })
+})
+
+describe('Esc and selection', () => {
+  it('Esc leaves annotate mode from a post-it text area and keeps the typed text', async () => {
+    render(<App />)
+    await userEvent.keyboard('a')
+    await userEvent.click(addButton())
+    await userEvent.keyboard('nota rapida')
+    expect(screen.getByRole('textbox')).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false')
+    expect(stored(monthKey)!.postits[0].text).toBe('nota rapida')
+    expect(notes()[0]).not.toHaveClass('is-selected')
+  })
+
+  it('the other keys stay the text area own: A types an a and does not toggle the mode', async () => {
+    render(<App />)
+    await userEvent.keyboard('a')
+    await userEvent.click(addButton())
+    await userEvent.keyboard('a')
+    expect(toggle()).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('textbox')).toHaveValue('a')
+  })
+
+  it('does not keep a selection across a month change', async () => {
+    seed(monthKey, [makePostIt('p1')])
+    render(<App />)
+    await userEvent.keyboard('a')
+    await userEvent.click(addButton())
+    expect(notes().some((n) => n.classList.contains('is-selected'))).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Mes siguiente' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mes anterior' }))
+    expect(notes().some((n) => n.classList.contains('is-selected'))).toBe(false)
+  })
+
+  it('does not keep a selection (or a pending focus) after the post-it is deleted', async () => {
+    render(<App />)
+    await userEvent.keyboard('a')
+    await userEvent.click(addButton())
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar post-it' }))
+    expect(notes()).toHaveLength(0)
+    await userEvent.click(addButton())
+    expect(notes().filter((n) => n.classList.contains('is-selected'))).toHaveLength(1)
+  })
+
+  it('after deleting at the limit of 100 the focus lands on the re-enabled add button', async () => {
+    seed(monthKey, Array.from({ length: 100 }, (_, i) => makePostIt(`p${i}`, { text: '' })))
+    render(<App />)
+    await userEvent.keyboard('a')
+    expect(addButton()).toBeDisabled()
+    await userEvent.click(within(notes()[3]).getByRole('button', { name: 'Borrar post-it' }))
+    expect(notes()).toHaveLength(99)
+    expect(addButton()).toBeEnabled()
+    expect(addButton()).toHaveFocus()
+  })
+
+  it('after deleting outside annotate mode the focus moves to a neighbouring post-it', async () => {
+    seed(monthKey, [makePostIt('p1'), makePostIt('p2', { text: 'vecino' })])
+    render(<App />)
+    await userEvent.click(within(notes()[0]).getByRole('textbox'))
+    await userEvent.click(within(notes()[0]).getByRole('button', { name: 'Borrar post-it' }))
+    expect(screen.getByRole('textbox')).toHaveValue('vecino')
+    expect(screen.getByRole('textbox')).toHaveFocus()
   })
 })
 

@@ -17,8 +17,14 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  min-width: 0;
-  min-height: 0;
+  /*
+   * Pixel floor under the 0.08 UI minimum: on a small layer 8% is too little for the header (24px), one line of
+   * text (24px) and the controls row (4 buttons + grip clearance), which would spill out of the note.
+   * The floor keeps every control inside; the stored geometry stays in fractions of the layer.
+   */
+  min-width: 8.5rem;
+  min-height: 4.5rem;
+  overflow: hidden;
   pointer-events: auto;
   color: var(--ink);
   background: var(--fill);
@@ -42,7 +48,7 @@
 
 .postit-text {
   flex: 1 1 0;
-  min-height: 0;
+  min-height: 24px; /* at least one line */
   box-sizing: border-box;
   width: 100%;
   margin: 0;
@@ -66,10 +72,11 @@
 .postit-controls {
   flex: 0 0 auto;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 3px;
   padding: 0 28px 0 3px;
+  min-width: 0;
 }
 .postit:not(.is-selected):not(:focus-within) .postit-controls { display: none; }
 .postit-controls button {
@@ -102,13 +109,13 @@
   background: linear-gradient(135deg, transparent 55%, color-mix(in srgb, var(--fill), #000 45%) 55% 62%, transparent 62% 72%, color-mix(in srgb, var(--fill), #000 45%) 72% 79%, transparent 79%);
 }
 
+/* Inset rings: the note clips its overflow, so nothing may be drawn outside a control. */
 .postit button:focus-visible,
 .postit-text:focus-visible {
   outline: 2px solid var(--ink);
-  outline-offset: 1px;
-  box-shadow: 0 0 0 4px var(--brass2);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px var(--brass2);
 }
-.postit-text:focus-visible { outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--brass2); }
 
 /* The toolbar's note about the per-month limit. */
 .postit-limit-note { color: var(--brass2); font-size: 12px; white-space: nowrap; }

@@ -88,6 +88,17 @@ describe('drag by the header', () => {
     expect(dispatch).not.toHaveBeenCalled()
   })
 
+  it('a plain click on an oversized stored note commits nothing (it is compared with the clamped note)', () => {
+    const { dispatch, handle } = setup({ x: 0.1, y: 0.1, w: 0.9, h: 0.9 })
+    fireEvent.pointerDown(handle(), ptr(10, 10))
+    fireEvent.pointerUp(handle(), ptr(10, 10))
+    expect(dispatch).not.toHaveBeenCalled()
+    const grip = document.querySelector<HTMLElement>('.postit-resize')!
+    fireEvent.pointerDown(grip, ptr(10, 10))
+    fireEvent.pointerUp(grip, ptr(10, 10))
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
   it('discards the drag on pointercancel and ignores the lost capture that follows', () => {
     const { dispatch, handle, note } = setup()
     fireEvent.pointerDown(handle(), ptr(0, 0))
@@ -229,17 +240,47 @@ describe('text', () => {
     expect(dispatch).not.toHaveBeenCalled()
   })
 
-  it('a 5000-character paste is stored as 500 and the limit is announced visibly', () => {
+  it('a 5000-character paste shows 500 at once, with the visible warning, and is stored as 500', () => {
     const { dispatch, rerender } = setup({ text: '' })
     expect(screen.queryByText(/500 máx\./)).toBeNull()
     type('x'.repeat(5000))
+    expect(area().value).toHaveLength(500) // trimmed synchronously, before any blur or idle
     expect(screen.getByText(/500 máx\./)).toBeInTheDocument() // words, not only colour
+    expect(dispatch).not.toHaveBeenCalled()
     fireEvent.blur(area())
     const stored = textPatch(updates(dispatch)[0])
     expect(stored).toHaveLength(500)
     rerender({ text: stored })
     expect(area().value).toHaveLength(500)
     expect(screen.getByRole('status')).toHaveTextContent('500 máx.')
+  })
+
+  it('does not commit while an IME composition is open, and commits once when it ends', () => {
+    const { dispatch } = setup({ text: '' })
+    fireEvent.compositionStart(area())
+    type('に')
+    act(() => vi.advanceTimersByTime(TEXT_IDLE_MS * 3))
+    expect(dispatch).not.toHaveBeenCalled()
+    type('日本')
+    act(() => vi.advanceTimersByTime(TEXT_IDLE_MS * 3))
+    expect(dispatch).not.toHaveBeenCalled()
+    fireEvent.compositionEnd(area())
+    expect(updates(dispatch)).toEqual([{ type: 'updatePostIt', id: 'p1', patch: { text: '日本' } }])
+    act(() => vi.advanceTimersByTime(TEXT_IDLE_MS * 3))
+    expect(updates(dispatch)).toHaveLength(1)
+  })
+
+  it('still commits on blur in the middle of a composition', () => {
+    const { dispatch } = setup({ text: '' })
+    fireEvent.compositionStart(area())
+    type('に')
+    fireEvent.blur(area())
+    expect(updates(dispatch)).toHaveLength(1)
+  })
+
+  it('uses the label it is given, so several notes can be told apart', () => {
+    setup({}, { label: 'Texto del post-it 2 de 5' })
+    expect(screen.getByRole('textbox', { name: 'Texto del post-it 2 de 5' })).toBeInTheDocument()
   })
 
   it('does not split a surrogate pair at the limit', () => {

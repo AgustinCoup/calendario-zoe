@@ -9,7 +9,7 @@ const RESIZE_PX = { x: 80, y: 50 }
 
 const postit = (page: Page) => page.locator('.postit')
 const toggle = (page: Page) => page.getByRole('button', { name: 'Modo anotar' })
-const text = (page: Page) => page.getByRole('textbox', { name: 'Texto del post-it' })
+const text = (page: Page) => page.getByRole('textbox', { name: /Texto del post-it/ })
 
 interface Rel { x: number; y: number; w: number; h: number }
 
@@ -126,5 +126,35 @@ test('resizing the window keeps the post-it at the same relative position', asyn
   await page.setViewportSize({ width: 800, height: 600 })
   await expect.poll(async () => (await page.locator('.postit-layer').boundingBox())!.width, { timeout: 5000 }).toBeLessThan(800)
   const after = await relative(page)
-  for (const key of ['x', 'y', 'w', 'h'] as const) expect(Math.abs(after[key] - before[key]), key).toBeLessThan(TOLERANCE)
+  // Position is a fraction of the layer; the size may only grow, because of the pixel floor of a small note.
+  for (const key of ['x', 'y'] as const) expect(Math.abs(after[key] - before[key]), key).toBeLessThan(TOLERANCE)
+  expect(after.w).toBeGreaterThanOrEqual(before.w - TOLERANCE)
+})
+
+test('Esc leaves annotate mode from the post-it text area and keeps the text', async ({ page }) => {
+  await addPostIt(page)
+  await page.keyboard.type('antes de salir')
+  await page.keyboard.press('Escape')
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
+  await page.reload()
+  await expect(text(page)).toHaveValue('antes de salir')
+})
+
+test('a post-it shrunk to the minimum keeps every control inside the note', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 600 })
+  await addPostIt(page)
+  await dragBy(page, page.locator('.postit-resize'), -2000, -2000)
+  const note = (await postit(page).boundingBox())!
+  const inside = async (locator: Locator, name: string) => {
+    const b = (await locator.boundingBox())!
+    expect(b.x, name).toBeGreaterThanOrEqual(note.x - 1)
+    expect(b.y, name).toBeGreaterThanOrEqual(note.y - 1)
+    expect(b.x + b.width, name).toBeLessThanOrEqual(note.x + note.width + 1)
+    expect(b.y + b.height, name).toBeLessThanOrEqual(note.y + note.height + 1)
+  }
+  for (const name of ['Color ámbar', 'Color musgo', 'Color arcilla', 'Borrar post-it']) {
+    await inside(page.getByRole('button', { name }), name)
+  }
+  await inside(page.locator('.postit-resize'), 'grip')
+  expect((await text(page).boundingBox())!.height).toBeGreaterThanOrEqual(20)
 })

@@ -102,7 +102,7 @@ export function AnnotationLayer({
       )}
     </svg>
     <div className="postit-layer" data-testid="postit-layer">
-      {annotations.postits.map((p) => (
+      {annotations.postits.map((p, i) => (
         <PostItNote
           // Keyed by month too: a post-it never survives a month change (its drag is dropped, its text flushed).
           key={`${monthKey ?? ''}|${p.id}`}
@@ -114,6 +114,7 @@ export function AnnotationLayer({
           autoFocus={focusPostIt === p.id}
           onFocused={onPostItFocused}
           flushKey={mode}
+          label={`Texto del post-it ${i + 1} de ${annotations.postits.length}`}
         />
       ))}
     </div>

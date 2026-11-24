@@ -20,25 +20,41 @@ interface Props {
   onFocused?: () => void
   /** Pending text is committed when this changes (annotate mode on/off). */
   flushKey?: unknown
+  /** Accessible name of the text area; several notes need distinct ones. */
+  label?: string
 }
 
 const pct = (v: number) => `${v * 100}%`
 const ADD_BUTTON = '[data-add-postit]:not(:disabled)'
 
-/** After a delete, focus must not fall to the page: the add button when it exists, else the grid. */
-function focusAfterDelete() {
-  const target = document.querySelector<HTMLElement>(ADD_BUTTON) ?? fallbackFocusTarget()
-  target?.focus()
+const usable = (el: HTMLElement | null): el is HTMLElement =>
+  el !== null && el.isConnected && el.closest('[inert]') === null && !(el as HTMLButtonElement).disabled
+
+/**
+ * After a delete focus must not fall to the page. It moves once the deletion is rendered (at the limit the add
+ * button only becomes enabled then) to: the add button, a neighbouring post-it text, the toolbar, the grid.
+ */
+function focusAfterDelete(neighbour: HTMLElement | null) {
+  queueMicrotask(() => {
+    const candidates = [
+      document.querySelector<HTMLElement>(ADD_BUTTON),
+      neighbour,
+      document.querySelector<HTMLElement>('.brush-toolbar'),
+      fallbackFocusTarget(),
+    ]
+    candidates.find(usable)?.focus()
+  })
 }
 
-export function PostItNote({ postit, selected, dispatch, bounds, onSelect, autoFocus, onFocused, flushKey }: Props) {
+export function PostItNote({ postit, selected, dispatch, bounds, onSelect, autoFocus, onFocused, flushKey, label = 'Texto del post-it' }: Props) {
+  const root = useRef<HTMLDivElement>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const { shown, isGesturing, move, resize } = usePostItGesture({
     postit,
     size: bounds,
     onCommit: (geometry) => dispatch({ type: 'updatePostIt', id: postit.id, patch: geometry }),
   })
-  const { text, change, flush } = usePostItText({ postit, dispatch, flushKey })
+  const { text, change, blur, compositionStart, compositionEnd } = usePostItText({ postit, dispatch, flushKey })
   const geometry = clampPostIt(shown)
 
   useEffect(() => {
@@ -48,12 +64,15 @@ export function PostItNote({ postit, selected, dispatch, bounds, onSelect, autoF
   }, [autoFocus, onFocused])
 
   const remove = () => {
+    const next = root.current?.nextElementSibling ?? root.current?.previousElementSibling
+    const neighbour = next?.querySelector<HTMLElement>('.postit-text') ?? null
     dispatch({ type: 'removePostIt', id: postit.id })
-    focusAfterDelete()
+    focusAfterDelete(neighbour)
   }
 
   return (
     <div
+      ref={root}
       className={`postit${selected ? ' is-selected' : ''}${isGesturing ? ' is-gesturing' : ''}`}
       data-testid="postit"
       data-postit-id={postit.id}
@@ -66,10 +85,12 @@ export function PostItNote({ postit, selected, dispatch, bounds, onSelect, autoF
       <textarea
         ref={area}
         className="postit-text"
-        aria-label="Texto del post-it"
+        aria-label={label}
         value={text}
         onChange={(e) => change(e.target.value)}
-        onBlur={flush}
+        onCompositionStart={compositionStart}
+        onCompositionEnd={compositionEnd}
+        onBlur={blur}
       />
       {text.length >= MAX_POSTIT_TEXT && (
         <span className="postit-limit" role="status">⚠ {MAX_POSTIT_TEXT} máx.</span>

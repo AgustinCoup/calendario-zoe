@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { COLOR_LABELS, COLOR_VARS, WIDTH_LABELS, type Tool } from './brush'
 import type { FocusEvent, RefObject } from 'react'
-import { POSTIT_LIMIT_REASON } from './usePostIts'
+import { POSTIT_LIMIT_NOTE_ID, POSTIT_LIMIT_REASON } from './usePostIts'
 import { BRUSH_COLORS, BRUSH_WIDTHS } from './types'
 
 interface Props {
@@ -83,13 +83,13 @@ export function BrushToolbar({ tool, onChange, canUndo, canRedo, onUndo, onRedo,
         data-add-postit
         aria-label="Nuevo post-it"
         title={canAddPostIt ? 'Nuevo post-it' : POSTIT_LIMIT_REASON}
-        aria-description={canAddPostIt ? undefined : POSTIT_LIMIT_REASON}
+        aria-describedby={canAddPostIt ? undefined : POSTIT_LIMIT_NOTE_ID}
         disabled={!canAddPostIt}
         onClick={onAddPostIt}
       >
         ▤
       </button>
-      {!canAddPostIt && <span className="postit-limit-note">{POSTIT_LIMIT_REASON}</span>}
+      {!canAddPostIt && <span id={POSTIT_LIMIT_NOTE_ID} className="postit-limit-note">{POSTIT_LIMIT_REASON}</span>}
       <span className="brush-sep" aria-hidden="true" />
       <button type="button" aria-label="Deshacer" disabled={!canUndo} onClick={onUndo}>↶</button>
       <button type="button" aria-label="Rehacer" disabled={!canRedo} onClick={onRedo}>↷</button>

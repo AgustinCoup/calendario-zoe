@@ -76,7 +76,7 @@ describe('BrushToolbar', () => {
     const add = screen.getByRole('button', { name: 'Nuevo post-it' })
     expect(add).toBeDisabled()
     expect(add).toHaveAttribute('title', 'Límite de 100 post-its')
-    expect(add).toHaveAttribute('aria-description', 'Límite de 100 post-its')
+    expect(add).toHaveAccessibleDescription('Límite de 100 post-its')
     expect(screen.getByText('Límite de 100 post-its')).toBeVisible()
     await userEvent.click(add)
     expect(onAddPostIt).not.toHaveBeenCalled()

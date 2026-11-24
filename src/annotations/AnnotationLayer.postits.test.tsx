@@ -32,15 +32,14 @@ describe('post-its in the layer', () => {
     expect(screen.getByTestId('annotation-layer').querySelector('.postit')).toBeNull()
   })
 
-  it('a press on a post-it in annotate mode does not draw', () => {
-    const { dispatch } = setup({ strokes: [], postits: [makePostIt('a')] })
-    const note = screen.getByTestId('postit')
-    fireEvent.pointerDown(note, ptr(300, 200))
-    fireEvent.pointerMove(note, ptr(320, 220))
-    fireEvent.pointerUp(note, ptr(320, 220))
-    fireEvent.pointerDown(handleOf(note), ptr(300, 200))
-    fireEvent.pointerUp(handleOf(note), ptr(300, 200))
-    expect(types(dispatch)).not.toContain('addStroke')
+  // "A press on a post-it does not draw" cannot be shown here: jsdom has no hit testing, and the notes are
+  // siblings of the SVG, never its descendants (asserted above), so no event on them reaches its handlers.
+  // It is covered in a real browser by e2e/annotate-postit.spec.ts ("drawing works around the post-it").
+
+  it('labels each text area with its place among the notes of the month', () => {
+    setup({ strokes: [], postits: [makePostIt('a'), makePostIt('b'), makePostIt('c')] })
+    const names = screen.getAllByRole('textbox').map((t) => t.getAttribute('aria-label'))
+    expect(names).toEqual(['Texto del post-it 1 de 3', 'Texto del post-it 2 de 3', 'Texto del post-it 3 de 3'])
   })
 
   it('drags with the layer size as the normalisation rect', () => {
@@ -84,10 +83,16 @@ describe('post-its in the layer', () => {
     expect(dispatch).not.toHaveBeenCalled()
   })
 
-  it('flushes pending text when the month changes', () => {
-    const { dispatch, again } = setup({ strokes: [], postits: [makePostIt('a', { text: '' })] }, { monthKey: '2026-11' })
+  it('flushes pending text into the month it was typed in, and only there', () => {
+    const november = vi.fn<(action: AnnotationAction) => void>()
+    const december = vi.fn<(action: AnnotationAction) => void>()
+    const layer = (monthKey: string, postits: MonthAnnotations['postits'], dispatch: typeof november) => (
+      <AnnotationLayer annotations={{ strokes: [], postits }} mode tool={DEFAULT_TOOL} monthKey={monthKey} dispatch={dispatch} />
+    )
+    const { rerender } = render(layer('2026-11', [makePostIt('a', { text: '' })], november))
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'nota' } })
-    again({ strokes: [], postits: [] }, '2026-12')
-    expect(dispatch).toHaveBeenCalledWith({ type: 'updatePostIt', id: 'a', patch: { text: 'nota' } })
+    rerender(layer('2026-12', [], december))
+    expect(november).toHaveBeenCalledWith({ type: 'updatePostIt', id: 'a', patch: { text: 'nota' } })
+    expect(december).not.toHaveBeenCalled()
   })
 })

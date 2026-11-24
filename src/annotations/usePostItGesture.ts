@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import { dragPostIt, geometryOf, resizePostIt, sameGeometry, type Geometry } from './postItGeometry'
+import { clampPostIt, dragPostIt, geometryOf, resizePostIt, sameGeometry, type Geometry } from './postItGeometry'
 import type { Size } from './strokePath'
 import type { PostIt } from './types'
 
@@ -71,7 +71,8 @@ export function usePostItGesture({ postit, size, onCommit }: Options) {
     const final = e.type === 'pointerup' ? compute(g, e) : g.last
     setLive(null)
     const next = roundGeometry(geometryOf(final))
-    if (!sameGeometry(next, roundGeometry(geometryOf(g.origin)))) onCommit(next)
+    // Against the CLAMPED origin: a click on an oversized stored note must not rewrite it.
+    if (!sameGeometry(next, roundGeometry(geometryOf(clampPostIt(g.origin))))) onCommit(next)
   }
 
   const cancel = (e: PointerEv) => {

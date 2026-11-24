@@ -14,11 +14,14 @@ interface Options {
 
 /**
  * Local draft of the post-it text: keystrokes never reach the history; `flush` commits the draft with one
- * `updatePostIt` (trimmed to the limit). It runs on blur, after the idle delay, on `flushKey` change and on unmount.
+ * `updatePostIt`. It runs on blur, after the idle delay (never while an IME composition is open: it commits
+ * once at `compositionend`), on `flushKey` change and on unmount. Text longer than the limit is trimmed at once
+ * (surrogate-safe), so a paste shows its final 500 characters immediately.
  */
 export function usePostItText({ postit, dispatch, flushKey }: Options) {
   const [draft, setDraft] = useState<string | null>(null)
   const pending = useRef<string | null>(null)
+  const isComposing = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const latest = useRef({ postit, dispatch })
   latest.current = { postit, dispatch }
@@ -30,15 +33,29 @@ export function usePostItText({ postit, dispatch, flushKey }: Options) {
     pending.current = null
     setDraft(null)
     const { postit: current, dispatch: send } = latest.current
-    const trimmed = trimText(text, MAX_POSTIT_TEXT)
-    if (trimmed !== current.text) send({ type: 'updatePostIt', id: current.id, patch: { text: trimmed } })
+    if (text !== current.text) send({ type: 'updatePostIt', id: current.id, patch: { text } })
   }, [])
 
-  const change = useCallback((text: string) => {
+  const change = useCallback((value: string) => {
+    const text = trimText(value, MAX_POSTIT_TEXT)
     pending.current = text
     setDraft(text)
     clearTimeout(timer.current)
-    timer.current = setTimeout(flush, TEXT_IDLE_MS)
+    // Mid-composition the text is provisional: wait for compositionend (or blur).
+    if (!isComposing.current) timer.current = setTimeout(flush, TEXT_IDLE_MS)
+  }, [flush])
+
+  const compositionStart = useCallback(() => {
+    isComposing.current = true
+    clearTimeout(timer.current)
+  }, [])
+  const compositionEnd = useCallback(() => {
+    isComposing.current = false
+    flush()
+  }, [flush])
+  const blur = useCallback(() => {
+    isComposing.current = false
+    flush()
   }, [flush])
 
   useEffect(() => flush, [flush]) // unmount
@@ -48,5 +65,5 @@ export function usePostItText({ postit, dispatch, flushKey }: Options) {
     else flush()
   }, [flushKey, flush])
 
-  return { text: draft ?? postit.text, change, flush }
+  return { text: draft ?? postit.text, change, blur, compositionStart, compositionEnd }
 }

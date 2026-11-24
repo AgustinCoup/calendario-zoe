@@ -42,7 +42,7 @@ export function App() {
   const monthKey = `${month.year}-${String(month.monthIndex + 1).padStart(2, '0')}`
   // Storage problems keep the layer usable in memory; the warning banner for them is a later task.
   const { annotations, dispatch: annotate, undo, redo, canUndo, canRedo } = useAnnotations(annotationStorage, monthKey)
-  const postIts = usePostIts(annotations, annotate)
+  const postIts = usePostIts(annotations, annotate, monthKey)
   const [isAnnotating, setIsAnnotating] = useState(false)
   const [tool, setTool] = useState<Tool>(DEFAULT_TOOL)
   const isAnnotatingRef = useRef(false)
@@ -123,7 +123,11 @@ export function App() {
     closeDay()
     setIsAnnotating(true)
   }, [closeDay, rememberFocus])
-  const exitAnnotate = useCallback(() => setIsAnnotating(false), [])
+  const clearPostItSelection = postIts.clearSelection
+  const exitAnnotate = useCallback(() => {
+    setIsAnnotating(false)
+    clearPostItSelection()
+  }, [clearPostItSelection])
   const toggleAnnotate = isAnnotating ? exitAnnotate : enterAnnotate
   useAnnotateHotkeys({
     isAnnotating,

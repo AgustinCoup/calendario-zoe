@@ -88,3 +88,25 @@ describe('post-it controls', () => {
     expect(strip(POSTITS)).toMatch(/\.postit-text:focus-visible/)
   })
 })
+
+describe('tiny post-its', () => {
+  const rem = (v: string | undefined) => parseFloat(v!) * 16
+
+  it('has a pixel floor that fits the header, a text line and the controls row with grip clearance', () => {
+    const body = rule(POSTITS, '.postit')
+    // header 24 + one text line 24 + controls row 24
+    expect(rem(prop(body, 'min-height'))).toBeGreaterThanOrEqual(3 * MIN_HIT_PX)
+    // four 24 px buttons + three 3 px gaps + padding (3 + 28 for the grip)
+    expect(rem(prop(body, 'min-width'))).toBeGreaterThanOrEqual(4 * MIN_HIT_PX + 3 * 3 + 3 + 28)
+    expect(prop(body, 'overflow')).toBe('hidden')
+  })
+
+  it('keeps the controls on one row and the text area at least one line tall', () => {
+    expect(prop(rule(POSTITS, '.postit-controls'), 'flex-wrap')).toBe('nowrap')
+    expect(parseInt(prop(rule(POSTITS, '.postit-text'), 'min-height')!)).toBeGreaterThanOrEqual(MIN_HIT_PX)
+  })
+
+  it('draws focus rings inside the controls, where the clipped note cannot cut them', () => {
+    expect(rule(POSTITS, '.postit button:focus-visible')).toMatch(/outline-offset:\s*-/)
+  })
+})
