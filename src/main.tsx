@@ -8,6 +8,7 @@ import './styles/base.css'
 import './styles/day.css'
 import './styles/tray.css'
 import './styles/annotations.css'
+import './styles/postits.css'
 import './styles/focus.css'
 import { App } from './ui/App'
 

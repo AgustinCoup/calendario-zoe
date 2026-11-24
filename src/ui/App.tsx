@@ -13,6 +13,7 @@ import { DEFAULT_TOOL, type Tool } from '../annotations/brush'
 import { useAnnotateFocus } from '../annotations/useAnnotateFocus'
 import { useAnnotateHotkeys } from '../annotations/useAnnotateHotkeys'
 import { useAnnotations } from '../annotations/useAnnotations'
+import { usePostIts } from '../annotations/usePostIts'
 import { DayExpanded } from './DayExpanded'
 import { fallbackFocusTarget } from './focusFallback'
 import { ItemForm } from './ItemForm'
@@ -41,6 +42,7 @@ export function App() {
   const monthKey = `${month.year}-${String(month.monthIndex + 1).padStart(2, '0')}`
   // Storage problems keep the layer usable in memory; the warning banner for them is a later task.
   const { annotations, dispatch: annotate, undo, redo, canUndo, canRedo } = useAnnotations(annotationStorage, monthKey)
+  const postIts = usePostIts(annotations, annotate)
   const [isAnnotating, setIsAnnotating] = useState(false)
   const [tool, setTool] = useState<Tool>(DEFAULT_TOOL)
   const isAnnotatingRef = useRef(false)
@@ -185,6 +187,8 @@ export function App() {
               onUndo={undo}
               onRedo={redo}
               onExit={exitAnnotate}
+              onAddPostIt={postIts.add}
+              canAddPostIt={postIts.canAdd}
             />
           }
         />
@@ -195,7 +199,19 @@ export function App() {
           onOpenTask={openTask}
           onShiftMonth={shift}
           isInert={isAnnotating}
-          overlay={<AnnotationLayer annotations={annotations} mode={isAnnotating} tool={tool} monthKey={monthKey} dispatch={annotate} />}
+          overlay={
+            <AnnotationLayer
+              annotations={annotations}
+              mode={isAnnotating}
+              tool={tool}
+              monthKey={monthKey}
+              dispatch={annotate}
+              selectedPostIt={postIts.selectedId}
+              onSelectPostIt={postIts.select}
+              focusPostIt={postIts.focusId}
+              onPostItFocused={postIts.clearFocus}
+            />
+          }
         />
         {day && (
           <DayExpanded

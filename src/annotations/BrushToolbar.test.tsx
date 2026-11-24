@@ -6,8 +6,8 @@ import type { Tool } from './brush'
 const TOOL: Tool = { kind: 'brush', color: 'ink', width: 'medium' }
 
 function setup(props: Partial<Parameters<typeof BrushToolbar>[0]> = {}) {
-  const handlers = { onChange: vi.fn(), onUndo: vi.fn(), onRedo: vi.fn(), onExit: vi.fn() }
-  render(<BrushToolbar tool={TOOL} canUndo canRedo {...handlers} {...props} />)
+  const handlers = { onChange: vi.fn(), onUndo: vi.fn(), onRedo: vi.fn(), onExit: vi.fn(), onAddPostIt: vi.fn() }
+  render(<BrushToolbar tool={TOOL} canUndo canRedo canAddPostIt {...handlers} {...props} />)
   return handlers
 }
 
@@ -18,7 +18,7 @@ describe('BrushToolbar', () => {
     expect(labels).toEqual([
       'Tinta', 'Rojo', 'Verde', 'Latón',
       'Trazo fino', 'Trazo medio', 'Trazo grueso',
-      'Goma', 'Deshacer', 'Rehacer', 'Salir',
+      'Goma', 'Nuevo post-it', 'Deshacer', 'Rehacer', 'Salir',
     ])
     screen.getAllByRole('button').forEach((b) => expect(b.tagName).toBe('BUTTON'))
   })
@@ -63,5 +63,22 @@ describe('BrushToolbar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Rehacer' }))
     await userEvent.click(screen.getByRole('button', { name: 'Salir' }))
     expect([h.onUndo, h.onRedo, h.onExit].map((f) => f.mock.calls.length)).toEqual([1, 1, 1])
+  })
+
+  it('adds a post-it from its own button', async () => {
+    const { onAddPostIt } = setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo post-it' }))
+    expect(onAddPostIt).toHaveBeenCalledTimes(1)
+  })
+
+  it('disables the add button at the limit and says why, visibly and to assistive tech', async () => {
+    const { onAddPostIt } = setup({ canAddPostIt: false })
+    const add = screen.getByRole('button', { name: 'Nuevo post-it' })
+    expect(add).toBeDisabled()
+    expect(add).toHaveAttribute('title', 'Límite de 100 post-its')
+    expect(add).toHaveAttribute('aria-description', 'Límite de 100 post-its')
+    expect(screen.getByText('Límite de 100 post-its')).toBeVisible()
+    await userEvent.click(add)
+    expect(onAddPostIt).not.toHaveBeenCalled()
   })
 })

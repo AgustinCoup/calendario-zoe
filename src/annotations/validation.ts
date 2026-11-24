@@ -36,7 +36,7 @@ const HIGH_SURROGATE_MAX = 0xdbff
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 /** Trims to `max` UTF-16 units without leaving half of a surrogate pair at the end. */
-function trimText(text: string, max: number): string {
+export function trimText(text: string, max: number): string {
   if (text.length <= max) return text
   const last = text.charCodeAt(max - 1)
   const end = last >= HIGH_SURROGATE_MIN && last <= HIGH_SURROGATE_MAX ? max - 1 : max

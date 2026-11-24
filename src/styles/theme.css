@@ -11,6 +11,10 @@
   --today: #f0a73a;
   --ink: #2b2114;
   --cream: #f6ecd0;
+  /* Post-it fills: ink text (--ink) passes AA on all three. */
+  --postit-amber: #f3d77a;
+  --postit-moss: #bcd4a0;
+  --postit-clay: #e7b192;
   --font-display: 'IM Fell English', Georgia, serif;
   --font-text: 'Cormorant Garamond', Georgia, serif;
   --bar-h: 28px;

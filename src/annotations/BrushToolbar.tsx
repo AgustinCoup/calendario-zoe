@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { COLOR_LABELS, COLOR_VARS, WIDTH_LABELS, type Tool } from './brush'
 import type { FocusEvent, RefObject } from 'react'
+import { POSTIT_LIMIT_REASON } from './usePostIts'
 import { BRUSH_COLORS, BRUSH_WIDTHS } from './types'
 
 interface Props {
@@ -11,6 +12,9 @@ interface Props {
   onUndo: () => void
   onRedo: () => void
   onExit: () => void
+  onAddPostIt: () => void
+  /** False at the per-month limit: the add button is disabled and says why. */
+  canAddPostIt: boolean
 }
 
 /** When the focused control becomes disabled (undo/redo emptied), focus goes to the next enabled one. */
@@ -35,7 +39,7 @@ function useKeepFocusInside(toolbar: RefObject<HTMLDivElement | null>, deps: rea
 const WIDTH_BAR_PX = { thin: 1, medium: 2, thick: 4 } as const
 
 /** Discrete strip that takes the free area of the top bar while annotate mode is on. */
-export function BrushToolbar({ tool, onChange, canUndo, canRedo, onUndo, onRedo, onExit }: Props) {
+export function BrushToolbar({ tool, onChange, canUndo, canRedo, onUndo, onRedo, onExit, onAddPostIt, canAddPostIt }: Props) {
   const isBrush = tool.kind === 'brush'
   const root = useRef<HTMLDivElement>(null)
   const onFocusCapture = useKeepFocusInside(root, [canUndo, canRedo])
@@ -74,6 +78,19 @@ export function BrushToolbar({ tool, onChange, canUndo, canRedo, onUndo, onRedo,
       >
         ⌫
       </button>
+      <button
+        type="button"
+        data-add-postit
+        aria-label="Nuevo post-it"
+        title={canAddPostIt ? 'Nuevo post-it' : POSTIT_LIMIT_REASON}
+        aria-description={canAddPostIt ? undefined : POSTIT_LIMIT_REASON}
+        disabled={!canAddPostIt}
+        onClick={onAddPostIt}
+      >
+        ▤
+      </button>
+      {!canAddPostIt && <span className="postit-limit-note">{POSTIT_LIMIT_REASON}</span>}
+      <span className="brush-sep" aria-hidden="true" />
       <button type="button" aria-label="Deshacer" disabled={!canUndo} onClick={onUndo}>↶</button>
       <button type="button" aria-label="Rehacer" disabled={!canRedo} onClick={onRedo}>↷</button>
       <button type="button" className="brush-exit" onClick={onExit}>Salir</button>

@@ -2,6 +2,7 @@ import { memo, useLayoutEffect, useMemo, useRef, useState, type RefObject } from
 import { COLOR_VARS, ERASER_CURSOR, strokeWidthPx, type Tool } from './brush'
 import { strokeToPath, type Size } from './strokePath'
 import type { AnnotationAction, BrushColor, BrushWidth, MonthAnnotations, Point, Stroke } from './types'
+import { PostItNote } from './PostItNote'
 import { useDrawing } from './useDrawing'
 
 interface Props {
@@ -12,6 +13,12 @@ interface Props {
   /** The displayed month: a gesture in progress is dropped when it changes. */
   monthKey?: string
   dispatch: (action: AnnotationAction) => void
+  /** Post-it selection (local UI state, owned by the parent so the toolbar's add button can set it). */
+  selectedPostIt?: string | null
+  onSelectPostIt?: (id: string | null) => void
+  /** The post-it whose textarea must take the focus (just created). */
+  focusPostIt?: string | null
+  onPostItFocused?: () => void
 }
 
 const NO_SIZE: Size = { w: 0, h: 0 }
@@ -61,7 +68,9 @@ const StoredStrokes = memo(function StoredStrokes({ strokes, size }: { strokes: 
   return paths.map((p) => <Ink key={p.id} d={p.d} color={p.color} width={p.width} gridWidth={size.w} />)
 })
 
-export function AnnotationLayer({ annotations, mode, tool, monthKey, dispatch }: Props) {
+export function AnnotationLayer({
+  annotations, mode, tool, monthKey, dispatch, selectedPostIt = null, onSelectPostIt, focusPostIt = null, onPostItFocused,
+}: Props) {
   const ref = useRef<SVGSVGElement>(null)
   const size = useLayerSize(ref)
   const { draft, hidden, handlers } = useDrawing({
@@ -75,6 +84,7 @@ export function AnnotationLayer({ annotations, mode, tool, monthKey, dispatch }:
   const draftPoints: readonly Point[] = draft?.points ?? []
 
   return (
+    <>
     <svg
       ref={ref}
       className="annotation-layer"
@@ -91,5 +101,22 @@ export function AnnotationLayer({ annotations, mode, tool, monthKey, dispatch }:
         <Ink d={strokeToPath(draftPoints, size)} color={draft.tool.color} width={draft.tool.width} gridWidth={size.w} />
       )}
     </svg>
+    <div className="postit-layer" data-testid="postit-layer">
+      {annotations.postits.map((p) => (
+        <PostItNote
+          // Keyed by month too: a post-it never survives a month change (its drag is dropped, its text flushed).
+          key={`${monthKey ?? ''}|${p.id}`}
+          postit={p}
+          selected={selectedPostIt === p.id}
+          dispatch={dispatch}
+          bounds={size}
+          onSelect={onSelectPostIt}
+          autoFocus={focusPostIt === p.id}
+          onFocused={onPostItFocused}
+          flushKey={mode}
+        />
+      ))}
+    </div>
+    </>
   )
 }

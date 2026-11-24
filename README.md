@@ -73,8 +73,14 @@ Un modo aparte para dibujar sin molestar al resto.
 - **Salir:** botón "Salir" de la tira, `A` o `Esc`.
 - Las anotaciones pertenecen al **mes**: cada mes tiene las suyas, y al volver a él las
   encuentras donde las dejaste, incluso si cambias el tamaño de la ventana.
-- **Post-its 🚧** (próximamente): notas de texto sobre el calendario, que se podrán
-  arrastrar, redimensionar, colorear (ámbar, musgo, arcilla) y borrar.
+- **Post-its:** botón "Nuevo post-it" de la tira (solo en modo anotar): aparece en el centro,
+  en ámbar, con el cursor ya en el texto. **Arrástralo por la cabecera**, **redimensiónalo
+  desde la esquina inferior derecha**, cambia su **color** (ámbar, musgo, arcilla) o **bórralo**
+  con los botones de su pie. Texto de hasta **500 caracteres** (al llegar al límite se avisa con
+  "500 máx."); hasta 100 por mes. Fuera del modo anotar siguen visibles y se editan con un clic
+  en ellos, sin tapar el resto del calendario. Un arrastre o redimensionado es un solo paso de
+  deshacer. 🚧 Los atajos de teclado para moverlos y redimensionarlos llegan en la siguiente
+  tarea; por ahora se manejan con el ratón o el dedo.
 
 ## Tus datos
 - Se guardan solo en el **almacenamiento local de tu navegador**. Borrar los datos del

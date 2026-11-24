@@ -1,0 +1,114 @@
+/*
+ * Post-its. Their layer fills .month like the drawing layer and sits above its strokes (z-index 5) and below the
+ * day panel (10), the popover (20) and the form (40). The layer itself never takes a pointer: only each post-it does,
+ * so the rest of the calendar stays clickable around them, in or out of annotate mode.
+ */
+.postit-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+}
+.postit {
+  --fill: var(--postit-amber);
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: auto;
+  color: var(--ink);
+  background: var(--fill);
+  border: 1px solid color-mix(in srgb, var(--fill), #000 35%);
+  border-radius: 2px;
+  box-shadow: 0 2px 6px #0006;
+}
+.postit[data-color="moss"] { --fill: var(--postit-moss); }
+.postit[data-color="clay"] { --fill: var(--postit-clay); }
+.postit.is-selected { z-index: 2; box-shadow: 0 4px 12px #000a; }
+.postit.is-gesturing { user-select: none; }
+
+.postit-handle {
+  flex: 0 0 24px;
+  min-height: 24px;
+  cursor: grab;
+  touch-action: none; /* only the handle: the text area keeps scrolling by touch */
+  background: color-mix(in srgb, var(--fill), #000 14%);
+}
+.postit.is-gesturing .postit-handle { cursor: grabbing; }
+
+.postit-text {
+  flex: 1 1 0;
+  min-height: 0;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 4px 6px;
+  resize: none;
+  overflow: auto; /* long text scrolls inside the post-it */
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  font: 15px/1.25 var(--font-text);
+}
+.postit-limit {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  font: 600 12px/1.4 var(--font-text);
+  color: var(--ink);
+  border-top: 1px solid color-mix(in srgb, var(--fill), #000 35%);
+}
+
+/* Controls: shown for the selected post-it (or while focus is inside it). */
+.postit-controls {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  padding: 0 28px 0 3px;
+}
+.postit:not(.is-selected):not(:focus-within) .postit-controls { display: none; }
+.postit-controls button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--fill), #000 45%);
+  border-radius: 50%;
+  font: 14px/1 var(--font-text);
+  cursor: pointer;
+}
+.postit-controls .postit-color[data-color="amber"] { background: var(--postit-amber); }
+.postit-controls .postit-color[data-color="moss"] { background: var(--postit-moss); }
+.postit-controls .postit-color[data-color="clay"] { background: var(--postit-clay); }
+.postit-controls .postit-color[aria-pressed="true"] { border: 2px solid var(--ink); }
+
+.postit-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 55%, color-mix(in srgb, var(--fill), #000 45%) 55% 62%, transparent 62% 72%, color-mix(in srgb, var(--fill), #000 45%) 72% 79%, transparent 79%);
+}
+
+.postit button:focus-visible,
+.postit-text:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px var(--brass2);
+}
+.postit-text:focus-visible { outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--brass2); }
+
+/* The toolbar's note about the per-month limit. */
+.postit-limit-note { color: var(--brass2); font-size: 12px; white-space: nowrap; }
