@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { todayKey } from '../domain/dates'
 import { DEFAULT_STORAGE_KEY } from '../storage/itemStorage'
 import { App } from './App'
 
@@ -74,4 +75,74 @@ test('changing the month closes the day', async () => {
   await userEvent.click(cell())
   await userEvent.click(screen.getByRole('button', { name: 'Mes siguiente' }))
   expect(dayPanel()).toBeNull()
+})
+
+test('N opens the form for the expanded day, not for today', async () => {
+  render(<App />)
+  const other = Array.from(document.querySelectorAll<HTMLElement>('[role="gridcell"]')).find(
+    (c) => c.dataset.date !== todayKey() && !c.classList.contains('off'),
+  )!
+  await userEvent.click(other)
+  await userEvent.keyboard('n')
+  expect(within(screen.getByRole('dialog', { name: 'Nueva tarea' })).getByLabelText('Fecha')).toHaveValue(other.dataset.date)
+})
+
+test('Tab and Shift+Tab cycle inside the day panel', async () => {
+  render(<App />)
+  await userEvent.click(cell())
+  const panel = dayPanel()!
+  expect(panel).toHaveAttribute('aria-modal', 'true')
+  const buttons = within(panel).getAllByRole('button')
+  const last = buttons[buttons.length - 1]
+  last.focus()
+  await userEvent.tab()
+  expect(buttons[0]).toHaveFocus()
+  await userEvent.tab({ shift: true })
+  expect(last).toHaveFocus()
+  panel.focus()
+  await userEvent.tab({ shift: true })
+  expect(panel.contains(document.activeElement)).toBe(true)
+})
+
+test('deleting from the panel keeps focus in the panel and Esc returns it to the cell', async () => {
+  render(<App />)
+  await userEvent.click(cell())
+  await userEvent.click(within(dayPanel()!).getByTestId('day-item'))
+  await userEvent.click(screen.getByRole('button', { name: 'Borrar' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Sí, borrar' }))
+  expect(dayPanel()!.contains(document.activeElement)).toBe(true)
+  await userEvent.keyboard('{Escape}')
+  expect(dayPanel()).toBeNull()
+  expect(cell()).toHaveFocus()
+})
+
+test('an edit that moves the task away keeps focus in the panel', async () => {
+  render(<App />)
+  await userEvent.click(cell())
+  await userEvent.click(within(dayPanel()!).getByTestId('day-item'))
+  await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+  const form = screen.getByRole('dialog', { name: 'Editar tarea' })
+  const other = Array.from(document.querySelectorAll<HTMLElement>('[role="gridcell"]')).find(
+    (c) => c.dataset.date !== todayKey() && !c.classList.contains('off'),
+  )!.dataset.date!
+  const date = within(form).getByLabelText('Fecha') as HTMLInputElement
+  await userEvent.clear(date)
+  await userEvent.type(date, other)
+  await userEvent.click(within(form).getByRole('button', { name: 'Guardar' }))
+  expect(screen.queryByRole('dialog', { name: 'Editar tarea' })).toBeNull()
+  expect(dayPanel()!.contains(document.activeElement)).toBe(true)
+})
+
+test('the press that dismisses a popover does not also expand a day', async () => {
+  render(<App />)
+  await userEvent.click(screen.getByTestId('task-block'))
+  expect(document.querySelector('.popover')).not.toBeNull()
+  const other = Array.from(document.querySelectorAll<HTMLElement>('[role="gridcell"]')).find(
+    (c) => c.dataset.date !== todayKey() && !c.classList.contains('off'),
+  )!
+  await userEvent.click(other)
+  expect(document.querySelector('.popover')).toBeNull()
+  expect(dayPanel()).toBeNull()
+  await userEvent.click(other)
+  expect(dayPanel()).not.toBeNull()
 })

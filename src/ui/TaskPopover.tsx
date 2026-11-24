@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { Item } from '../domain/types'
 import type { Action } from '../state/itemsReducer'
 import { burstEmbers } from './embers'
+import { fallbackFocusTarget } from './focusFallback'
 import { PRIORITY_TAG } from './priorityPalette'
 
 const GAP = 8
@@ -70,12 +71,12 @@ export function TaskPopover({ item, anchor, dispatch, onClose, onEdit }: Props) 
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('button')?.focus()
     return () => {
-      // The anchor is gone when its item was deleted or the month changed: land on the grid.
+      // The anchor is gone when its item was deleted or the month changed: land on the open day panel, else the grid.
       if (anchor.isConnected) return anchor.focus()
       // Never steal focus that already sits on another control (e.g. the month arrows).
       const active = document.activeElement
       const isLost = !active || active === document.body || ref.current?.contains(active)
-      if (isLost) document.querySelector<HTMLElement>('[role="grid"]')?.focus()
+      if (isLost) fallbackFocusTarget()?.focus()
     }
   }, [anchor])
 

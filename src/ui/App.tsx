@@ -6,6 +6,7 @@ import type { ItemDraft } from '../state/itemsReducer'
 import { useItems } from '../state/useItems'
 import { createLocalItemStorage } from '../storage/itemStorage'
 import { DayExpanded } from './DayExpanded'
+import { fallbackFocusTarget } from './focusFallback'
 import { ItemForm } from './ItemForm'
 import { MonthGrid } from './MonthGrid'
 import { StorageBanner } from './StorageBanner'
@@ -32,6 +33,21 @@ export function App() {
   const openItem = open ? items.find((i) => i.id === open.id) : undefined
   const openTask = useCallback((id: string, anchor: HTMLElement) => setOpen({ id, anchor }), [])
   const closePopover = useCallback(() => setOpen(null), [])
+  const openRef = useRef(open)
+  openRef.current = open
+  const pressDismissedPopover = useRef(false)
+  useEffect(() => {
+    // Capture phase: runs before the popover's own mousedown handler closes it.
+    const onDown = () => (pressDismissedPopover.current = openRef.current !== null)
+    // A keyboard activation has no preceding press, so a stale flag must not swallow it.
+    const onKey = () => (pressDismissedPopover.current = false)
+    document.addEventListener('mousedown', onDown, true)
+    document.addEventListener('keydown', onKey, true)
+    return () => {
+      document.removeEventListener('mousedown', onDown, true)
+      document.removeEventListener('keydown', onKey, true)
+    }
+  }, [])
   const [day, setDay] = useState<OpenDay | null>(null)
   const dayItems = useMemo(() => (day ? items.filter((i) => i.date === day.key) : []), [items, day])
   const closeDay = useCallback(() => {
@@ -39,6 +55,8 @@ export function App() {
     setDay(null)
   }, [])
   const openDay = useCallback((key: DateKey, opener: HTMLElement) => {
+    // The press that dismissed a popover must not also expand the day under the pointer.
+    if (pressDismissedPopover.current) return
     const cell = opener.closest('[role="gridcell"]') ?? opener
     setOpen(null)
     setDay({ key, opener, rect: cell.getBoundingClientRect() })
@@ -54,7 +72,9 @@ export function App() {
   const openCreate = useCallback((defaultDate: string | null) => openForm({ defaultDate }), [openForm])
   const closeForm = useCallback(() => setForm(null), [])
   const createToday = useCallback(() => openCreate(todayKey()), [openCreate])
-  useCreateHotkey(createToday, !form)
+  // N: the expanded day if there is one, else today.
+  const createForDay = useCallback(() => openCreate(day?.key ?? todayKey()), [openCreate, day])
+  useCreateHotkey(createForDay, !form)
 
   const submitForm = (draft: ItemDraft) => {
     if (form?.initial) dispatch({ type: 'update', id: form.initial.id, patch: { note: undefined, time: undefined, ...draft } })
@@ -73,9 +93,10 @@ export function App() {
     const id = lastFormItemId.current
     lastFormItemId.current = null
     const blocks = id ? Array.from(document.querySelectorAll<HTMLElement>('[data-item-id]')).filter((el) => el.dataset.itemId === id) : []
-    // Prefer the row in the open day panel over the block hidden behind it.
-    const block = blocks.find((el) => el.closest('.day-panel')) ?? blocks[0]
-    ;(block ?? document.querySelector<HTMLElement>('.day-panel') ?? document.querySelector<HTMLElement>('[role="grid"]'))?.focus()
+    // With a day open only its rows qualify: the grid blocks sit behind the modal backdrop.
+    const hasPanel = document.querySelector('.day-panel') !== null
+    const block = hasPanel ? blocks.find((el) => el.closest('.day-panel')) : blocks[0]
+    ;(block ?? fallbackFocusTarget())?.focus()
   }, [form])
 
   // Never keep a stale `open` around once its item is gone.
@@ -100,7 +121,7 @@ export function App() {
           dispatch={dispatch}
           originRect={day.rect}
           opener={day.opener}
-          escapeEnabled={!open && !form}
+          isTopLayer={!open && !form}
           onClose={closeDay}
           onOpenTask={openTask}
           onCreate={openCreate}

@@ -5,10 +5,10 @@ import { validateTitle } from '../domain/validateTitle'
 import type { DateKey, Item, Priority } from '../domain/types'
 import type { ItemDraft } from '../state/itemsReducer'
 import { PRIORITY_TAG, UNPRESSED_BUTTON } from './priorityPalette'
+import { trapTab } from './useFocusTrap'
 
 const PRIORITY_ORDER: Priority[] = ['high', 'medium', 'low']
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
-const FOCUSABLE = 'input, textarea, select, button:not([disabled])'
 
 type Errors = Partial<Record<'title' | 'date' | 'time', string>>
 
@@ -21,22 +21,6 @@ interface Props {
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? <p id={id} role="alert" className="form-error">{message}</p> : null
-}
-
-/** Keeps Tab and Shift+Tab inside the dialog. */
-function trapTab(e: KeyboardEvent<HTMLElement>) {
-  const nodes = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE))
-  if (nodes.length === 0) return
-  const first = nodes[0]
-  const last = nodes[nodes.length - 1]
-  const active = document.activeElement
-  if (e.shiftKey && active === first) {
-    e.preventDefault()
-    last.focus()
-  } else if (!e.shiftKey && active === last) {
-    e.preventDefault()
-    first.focus()
-  }
 }
 
 export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {

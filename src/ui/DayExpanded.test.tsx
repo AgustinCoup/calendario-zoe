@@ -23,9 +23,10 @@ const ITEMS: Item[] = [
 
 const rect = new DOMRect(10, 10, 100, 80)
 
-function setup(over: { items?: Item[]; escapeEnabled?: boolean } = {}) {
+function setup(over: { items?: Item[]; isTopLayer?: boolean } = {}) {
   const opener = document.createElement('div')
   opener.tabIndex = -1
+  opener.dataset.testExtra = ''
   document.body.appendChild(opener)
   opener.focus()
   const props = { dispatch: vi.fn(), onClose: vi.fn(), onOpenTask: vi.fn(), onCreate: vi.fn() }
@@ -35,7 +36,7 @@ function setup(over: { items?: Item[]; escapeEnabled?: boolean } = {}) {
       items={over.items ?? ITEMS}
       originRect={rect}
       opener={opener}
-      escapeEnabled={over.escapeEnabled ?? true}
+      isTopLayer={over.isTopLayer ?? true}
       {...props}
     />,
   )
@@ -44,7 +45,8 @@ function setup(over: { items?: Item[]; escapeEnabled?: boolean } = {}) {
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  document.body.innerHTML = ''
+  // Testing Library unmounts the portal itself; only remove what the tests added by hand.
+  document.querySelectorAll('body > [data-test-extra]').forEach((el) => el.remove())
 })
 
 const section = (p: string) => document.querySelector<HTMLElement>(`[data-priority="${p}"]`)!
@@ -98,7 +100,7 @@ test('Esc and the close button call onClose', async () => {
 })
 
 test('Esc does nothing while a layer above is open', async () => {
-  const { onClose } = setup({ escapeEnabled: false })
+  const { onClose } = setup({ isTopLayer: false })
   await userEvent.keyboard('{Escape}')
   expect(onClose).not.toHaveBeenCalled()
 })
@@ -127,6 +129,7 @@ test('focus moves into the panel and returns to the opener on unmount', () => {
 test('focus is not stolen from another control on unmount', () => {
   const { unmount } = setup()
   const other = document.createElement('button')
+  other.dataset.testExtra = ''
   document.body.appendChild(other)
   other.focus()
   unmount()

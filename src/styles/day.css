@@ -15,6 +15,7 @@
   flex-direction: column;
   width: min(560px, calc(100vw - 16px));
   max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
   color: var(--ink);
   background: linear-gradient(165deg, #f6ebc6, #dfcf9f);
   border: 1px solid #8a6d35;
@@ -23,6 +24,7 @@
   font-family: var(--font-text);
   outline: none;
 }
+.day-content { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .day-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; border-bottom: 1px solid #8a6d3566; }
 .day-head h2 { flex: 1; margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 400; }
 .day-head button {
