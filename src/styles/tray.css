@@ -24,11 +24,10 @@
   overflow-x: auto;
   overflow-y: hidden;
   white-space: nowrap;
-  /* Thin brass scrollbar: a cue that the strip scrolls, within the spare 5px. */
-  scrollbar-width: thin;
-  scrollbar-color: var(--brass) transparent;
 }
+/* Scroll cue, one mechanism per engine. Chromium/WebKit: a 4px brass bar (chip 20px + 4px fits the 25px content box). */
 .tray-scroll::-webkit-scrollbar { height: 4px; }
+.tray-scroll::-webkit-scrollbar-track { background: transparent; }
 .tray-scroll::-webkit-scrollbar-thumb { background: var(--brass); border-radius: 2px; }
 .tray-scroll:focus-visible { outline: 2px solid var(--brass2); outline-offset: -2px; }
 .tray-list { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -52,3 +51,9 @@
 .tray-chip.done { text-decoration: line-through; }
 .tray-chip:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
 .tray-empty { color: var(--brass2); opacity: 0.7; font-size: 13px; }
+
+/* Firefox: its thin bar is about 8px, so the chips shrink to 16px to stay unclipped. */
+@supports not selector(::-webkit-scrollbar) {
+  .tray-scroll { scrollbar-width: thin; scrollbar-color: var(--brass) transparent; }
+  .tray-chip { height: 16px; line-height: 16px; font-size: 12px; }
+}

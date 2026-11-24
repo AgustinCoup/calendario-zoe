@@ -124,6 +124,27 @@ describe('wheel scrolling', () => {
     expect(ev.defaultPrevented).toBe(true)
   })
 
+  test('line-mode and page-mode deltas are scaled', () => {
+    const el = setup(true)
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY: 2, deltaMode: 1, cancelable: true }))
+    expect(el.scrollLeft).toBe(32)
+    el.scrollLeft = 0
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY: 1, deltaMode: 2, cancelable: true }))
+    expect(el.scrollLeft).toBe(100)
+  })
+
+  test('at either end the default is left alone', () => {
+    const el = setup(true)
+    const up = new WheelEvent('wheel', { deltaY: -40, cancelable: true })
+    el.dispatchEvent(up)
+    expect(up.defaultPrevented).toBe(false)
+    el.scrollLeft = 700
+    const down = new WheelEvent('wheel', { deltaY: 40, cancelable: true })
+    el.dispatchEvent(down)
+    expect(down.defaultPrevented).toBe(false)
+    expect(el.scrollLeft).toBe(700)
+  })
+
   test('does nothing when nothing overflows', () => {
     const el = setup(false)
     const ev = new WheelEvent('wheel', { deltaY: 40, cancelable: true, bubbles: true })
@@ -135,5 +156,30 @@ describe('wheel scrolling', () => {
   test('the scrollbar is thin and visible', () => {
     expect(trayCss).toMatch(/scrollbar-width: thin/)
     expect(trayCss).not.toMatch(/scrollbar-width: none/)
+  })
+})
+
+describe('chips are never clipped by the scrollbar', () => {
+  const FIREFOX_THIN_BAR_PX = 8
+  const px = (css: string, re: RegExp): number => {
+    const m = re.exec(css)
+    if (!m) throw new Error(`no match for ${re}`)
+    return Number(m[1])
+  }
+  const [mainCss, firefoxCss] = trayCss.split('@supports')
+  const trayBlock = /\.tray\s*{[^}]*}/.exec(baseCss)![0]
+  const contentBox = px(themeCss, /--tray-h:\s*(\d+)px/) - px(trayBlock, /border-top:\s*(\d+)px/)
+  const chipHeight = (css: string) => px(css, /\.tray-chip\s*{[^}]*?\bheight:\s*(\d+)px/)
+
+  test('Chromium: chip plus the 4px bar fits the content box', () => {
+    const bar = px(mainCss, /::-webkit-scrollbar\s*{\s*height:\s*(\d+)px/)
+    expect(chipHeight(mainCss) + bar).toBeLessThanOrEqual(contentBox)
+    expect(mainCss).not.toMatch(/scrollbar-width|scrollbar-color/)
+  })
+
+  test('Firefox: the shrunken chip plus its thin bar fits the content box', () => {
+    expect(firefoxCss).toMatch(/scrollbar-width:\s*thin/)
+    expect(chipHeight(firefoxCss)).toBeLessThan(chipHeight(mainCss))
+    expect(chipHeight(firefoxCss) + FIREFOX_THIN_BAR_PX).toBeLessThanOrEqual(contentBox)
   })
 })
