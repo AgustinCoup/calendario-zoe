@@ -12,18 +12,28 @@ export type SaveResult = { ok: true } | { ok: false; reason: 'quota' | 'unavaila
 export interface ItemStorage {
   load(): LoadResult
   save(items: Item[]): SaveResult
-  backupCorrupt(raw: string): void
+  backupCorrupt(raw: string): boolean
 }
 
 export const DEFAULT_STORAGE_KEY = 'calendario-zoe:items:v1'
 const BACKUP_SUFFIX = ':corrupt-backup'
 
-const itemSchema = z.object({
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
+
+function isRealDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (!match) return false
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
+const itemSchema = z.looseObject({
   id: z.string(),
   title: z.string(),
   note: z.string().optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
-  time: z.string().optional(),
+  date: z.string().refine(isRealDate).nullable(),
+  time: z.string().regex(TIME_PATTERN).optional(),
   priority: z.enum(['high', 'medium', 'low']),
   done: z.boolean(),
   createdAt: z.number(),
@@ -31,7 +41,9 @@ const itemSchema = z.object({
 
 const documentSchema = z.object({
   version: z.literal(1),
-  items: z.array(itemSchema),
+  items: z
+    .array(itemSchema)
+    .refine((list) => new Set(list.map((i) => i.id)).size === list.length),
 })
 
 function isQuotaError(error: unknown): boolean {
@@ -44,21 +56,39 @@ function isQuotaError(error: unknown): boolean {
 function parseDocument(raw: string): LoadResult {
   try {
     const parsed = documentSchema.safeParse(JSON.parse(raw))
-    return parsed.success ? { status: 'ok', items: parsed.data.items } : { status: 'corrupt', raw }
+    return parsed.success ? { status: 'ok', items: parsed.data.items as Item[] } : { status: 'corrupt', raw }
   } catch {
     return { status: 'corrupt', raw }
   }
 }
 
+function hasBackupOf(storage: Storage, backupKey: string, raw: string): boolean {
+  for (let i = 0; i < storage.length; i++) {
+    const name = storage.key(i)
+    if (name !== null && name.startsWith(backupKey) && storage.getItem(name) === raw) return true
+  }
+  return false
+}
+
+function writeBackup(storage: Storage, key: string, raw: string): boolean {
+  const backupKey = key + BACKUP_SUFFIX
+  if (hasBackupOf(storage, backupKey, raw)) return true
+  const target = storage.getItem(backupKey) === null ? backupKey : `${backupKey}:${Date.now()}`
+  storage.setItem(target, raw)
+  return true
+}
+
 export function createLocalItemStorage(
-  storage: Storage = localStorage,
+  storage?: Storage,
   key: string = DEFAULT_STORAGE_KEY,
 ): ItemStorage {
+  // Resolved lazily: merely reading window.localStorage can throw (blocked site data).
+  const resolve = (): Storage => storage ?? window.localStorage
   return {
     load() {
       let raw: string | null
       try {
-        raw = storage.getItem(key)
+        raw = resolve().getItem(key)
       } catch {
         return { status: 'unavailable' }
       }
@@ -66,7 +96,7 @@ export function createLocalItemStorage(
     },
     save(items) {
       try {
-        storage.setItem(key, JSON.stringify({ version: 1, items }))
+        resolve().setItem(key, JSON.stringify({ version: 1, items }))
         return { ok: true }
       } catch (error) {
         return { ok: false, reason: isQuotaError(error) ? 'quota' : 'unavailable' }
@@ -74,9 +104,9 @@ export function createLocalItemStorage(
     },
     backupCorrupt(raw) {
       try {
-        storage.setItem(key + BACKUP_SUFFIX, raw)
+        return writeBackup(resolve(), key, raw)
       } catch {
-        // Best effort: the original corrupt value is never overwritten anyway.
+        return false
       }
     },
   }

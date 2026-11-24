@@ -35,19 +35,35 @@ describe('useItems', () => {
 
     act(() => result.current.startFresh())
     expect(result.current.storageIssue).toBeNull()
-    expect(result.current.items).toEqual([])
-    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ version: 1, items: [] })
+    expect(result.current.items).toHaveLength(1)
+    expect(JSON.parse(localStorage.getItem(KEY)!).items[0].id).toBe('a')
 
     act(() => result.current.dispatch({ type: 'add', item: createItem(draft, 'b', 2) }))
-    expect(JSON.parse(localStorage.getItem(KEY)!).items).toHaveLength(1)
+    expect(JSON.parse(localStorage.getItem(KEY)!).items).toHaveLength(2)
     expect(localStorage.getItem(`${KEY}:corrupt-backup`)).toBe('{broken')
+  })
+
+  it('startFresh is a no-op when there is no corrupt issue', () => {
+    const { result } = renderHook(() => useItems(createLocalItemStorage()))
+    act(() => result.current.startFresh())
+    expect(localStorage.getItem(KEY)).toBeNull()
+  })
+
+  it('exposes backupOk=false when the backup could not be stored', () => {
+    const storage = {
+      load: () => ({ status: 'corrupt' as const, raw: 'x' }),
+      save: () => ({ ok: true as const }),
+      backupCorrupt: () => false,
+    }
+    const { result } = renderHook(() => useItems(storage))
+    expect(result.current.backupOk).toBe(false)
   })
 
   it('reports unavailable storage', () => {
     const storage = {
       load: () => ({ status: 'unavailable' as const }),
       save: () => ({ ok: false as const, reason: 'unavailable' as const }),
-      backupCorrupt: () => {},
+      backupCorrupt: () => true,
     }
     const { result } = renderHook(() => useItems(storage))
     expect(result.current.storageIssue).toBe('unavailable')
@@ -58,7 +74,7 @@ describe('useItems', () => {
     const storage = {
       load: () => ({ status: 'empty' as const }),
       save: () => (ok ? { ok: true as const } : { ok: false as const, reason: 'quota' as const }),
-      backupCorrupt: () => {},
+      backupCorrupt: () => true,
     }
     const { result } = renderHook(() => useItems(storage))
     act(() => result.current.dispatch({ type: 'add', item: createItem(draft, 'a', 1) }))

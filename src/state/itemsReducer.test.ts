@@ -63,8 +63,12 @@ describe('itemsReducer', () => {
     expect(next[0].priority).toBe('high')
   })
 
-  it('ignores unknown ids', () => {
+  it('returns the same state reference for unknown ids', () => {
     const state = frozen()
-    expect(itemsReducer(state, { type: 'toggleDone', id: 'zzz' })).toEqual(state)
+    expect(itemsReducer(state, { type: 'toggleDone', id: 'zzz' })).toBe(state)
+    expect(itemsReducer(state, { type: 'update', id: 'zzz', patch: { title: 'x' } })).toBe(state)
+    expect(itemsReducer(state, { type: 'moveTo', id: 'zzz', date: null })).toBe(state)
+    expect(itemsReducer(state, { type: 'setPriority', id: 'zzz', priority: 'low' })).toBe(state)
+    expect(itemsReducer(state, { type: 'remove', id: 'zzz' })).toBe(state)
   })
 })

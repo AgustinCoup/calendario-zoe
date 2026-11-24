@@ -5,12 +5,6 @@ import { itemsReducer, type Action } from './itemsReducer'
 
 export type StorageIssue = null | 'corrupt' | 'unavailable' | 'quota'
 
-type HookAction = Action | { type: 'reset' }
-
-function hookReducer(state: Item[], action: HookAction): Item[] {
-  return action.type === 'reset' ? [] : itemsReducer(state, action)
-}
-
 function issueFromLoad(result: LoadResult): StorageIssue {
   if (result.status === 'corrupt') return 'corrupt'
   if (result.status === 'unavailable') return 'unavailable'
@@ -20,15 +14,15 @@ function issueFromLoad(result: LoadResult): StorageIssue {
 export function useItems(storage: ItemStorage) {
   const [initial] = useState(() => {
     const result = storage.load()
-    if (result.status === 'corrupt') storage.backupCorrupt(result.raw)
-    return result
+    const backupOk = result.status === 'corrupt' ? storage.backupCorrupt(result.raw) : true
+    return { result, backupOk }
   })
   const [items, dispatch] = useReducer(
-    hookReducer,
-    initial,
+    itemsReducer,
+    initial.result,
     (result): Item[] => (result.status === 'ok' ? result.items : []),
   )
-  const [storageIssue, setStorageIssue] = useState<StorageIssue>(() => issueFromLoad(initial))
+  const [storageIssue, setStorageIssue] = useState<StorageIssue>(() => issueFromLoad(initial.result))
   const lastSaved = useRef<Item[] | null>(null)
   const isFirstRun = useRef(true)
 
@@ -44,11 +38,13 @@ export function useItems(storage: ItemStorage) {
     setStorageIssue(result.ok ? null : result.reason)
   }, [items, storageIssue, storage])
 
+  // Keeps the in-memory items (the unreadable data is already backed up) and saves them.
   const startFresh = useCallback(() => {
+    if (storageIssue !== 'corrupt') return
     lastSaved.current = null
-    dispatch({ type: 'reset' })
     setStorageIssue(null)
-  }, [])
+  }, [storageIssue])
 
-  return { items, dispatch: dispatch as (a: Action) => void, storageIssue, startFresh }
+  const dispatchAction: (a: Action) => void = dispatch
+  return { items, dispatch: dispatchAction, storageIssue, startFresh, backupOk: initial.backupOk }
 }

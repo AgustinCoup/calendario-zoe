@@ -20,4 +20,19 @@ describe('StorageBanner', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Empezar de cero' }))
     expect(onStartFresh).toHaveBeenCalledOnce()
   })
+
+  it('warns about unsaved changes when corrupt', () => {
+    render(<StorageBanner issue="corrupt" onStartFresh={() => {}} />)
+    expect(screen.getByRole('alert')).toHaveTextContent(/no se guardan/)
+  })
+
+  it('requires a two-step confirm when no backup exists', async () => {
+    const onStartFresh = vi.fn()
+    render(<StorageBanner issue="corrupt" backupOk={false} onStartFresh={onStartFresh} />)
+    expect(screen.getByRole('alert')).toHaveTextContent(/no se pudo hacer una copia/)
+    await userEvent.click(screen.getByRole('button', { name: 'Empezar de cero' }))
+    expect(onStartFresh).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: /Sí, borrar/ }))
+    expect(onStartFresh).toHaveBeenCalledOnce()
+  })
 })

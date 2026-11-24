@@ -19,6 +19,7 @@ export function createItem(
 }
 
 function mapItem(state: Item[], id: string, change: (item: Item) => Item): Item[] {
+  if (!state.some((item) => item.id === id)) return state
   return state.map((item) => (item.id === id ? change(item) : item))
 }
 
@@ -29,6 +30,7 @@ export function itemsReducer(state: Item[], action: Action): Item[] {
     case 'update':
       return mapItem(state, action.id, (item) => ({ ...item, ...action.patch }))
     case 'remove':
+      if (!state.some((item) => item.id === action.id)) return state
       return state.filter((item) => item.id !== action.id)
     case 'toggleDone':
       return mapItem(state, action.id, (item) => ({ ...item, done: !item.done }))

@@ -77,4 +77,76 @@ describe('createLocalItemStorage', () => {
     const s = fakeStorage({ setItem: () => { throw new Error('x') } })
     expect(() => createLocalItemStorage(s).backupCorrupt('raw')).not.toThrow()
   })
+
+  it('returns unavailable/false instead of throwing when the global storage is blocked', () => {
+    const spy = vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    try {
+      const st = createLocalItemStorage()
+      expect(st.load()).toEqual({ status: 'unavailable' })
+      expect(st.save([item])).toEqual({ ok: false, reason: 'unavailable' })
+      expect(st.backupCorrupt('x')).toBe(false)
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('backupCorrupt returns true when stored and false when it fails', () => {
+    expect(createLocalItemStorage(fakeStorage()).backupCorrupt('raw')).toBe(true)
+    const full = fakeStorage({ setItem: () => { throw new Error('x') } })
+    expect(createLocalItemStorage(full).backupCorrupt('raw')).toBe(false)
+  })
+
+  it('keeps both copies for two different corruption events', () => {
+    const s = fakeStorage()
+    const st = createLocalItemStorage(s)
+    st.backupCorrupt('first')
+    st.backupCorrupt('second')
+    const copies = [...Array(s.length).keys()].map((i) => s.getItem(s.key(i)!))
+    expect(copies.sort()).toEqual(['first', 'second'])
+  })
+
+  it('keeps a single copy for the same corruption seen twice', () => {
+    const s = fakeStorage()
+    const st = createLocalItemStorage(s)
+    st.backupCorrupt('same')
+    st.backupCorrupt('same')
+    expect(s.length).toBe(1)
+    st.backupCorrupt('other')
+    st.backupCorrupt('other')
+    expect(s.length).toBe(2)
+  })
+
+  const loadWith = (items: unknown[]) => {
+    const s = fakeStorage()
+    s.setItem(KEY, JSON.stringify({ version: 1, items }))
+    return createLocalItemStorage(s).load()
+  }
+
+  it.each([
+    ['impossible date', { ...item, date: '2026-13-45' }],
+    ['non-existent day', { ...item, date: '2026-02-30' }],
+    ['bad time', { ...item, time: '25:99' }],
+  ])('flags %s as corrupt', (_n, bad) => {
+    expect(loadWith([bad]).status).toBe('corrupt')
+  })
+
+  it('accepts a valid HH:mm time', () => {
+    expect(loadWith([{ ...item, time: '09:30' }]).status).toBe('ok')
+  })
+
+  it('flags duplicate ids as corrupt', () => {
+    expect(loadWith([item, { ...item }]).status).toBe('corrupt')
+  })
+
+  it('preserves unknown fields through a load/save round-trip', () => {
+    const s = fakeStorage()
+    s.setItem(KEY, JSON.stringify({ version: 1, items: [{ ...item, extra: 42 }] }))
+    const st = createLocalItemStorage(s)
+    const loaded = st.load()
+    if (loaded.status !== 'ok') throw new Error('expected ok')
+    st.save(loaded.items)
+    expect(JSON.parse(s.getItem(KEY)!).items[0].extra).toBe(42)
+  })
 })
