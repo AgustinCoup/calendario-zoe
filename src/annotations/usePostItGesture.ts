@@ -1,12 +1,10 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import { clampPostIt, dragPostIt, geometryOf, resizePostIt, sameGeometry, type Geometry } from './postItGeometry'
+import { clampPostIt, dragPostIt, floorFraction, geometryOf, resizePostIt, roundGeometry, sameGeometry, type Geometry } from './postItGeometry'
 import type { Size } from './strokePath'
 import type { PostIt } from './types'
 
 const PRIMARY_BUTTON = 0
-const GEOMETRY_DECIMALS = 4
-const GEOMETRY_SCALE = 10 ** GEOMETRY_DECIMALS
 
 type Kind = 'move' | 'resize'
 interface Gesture { kind: Kind; pointerId: number; startX: number; startY: number; origin: PostIt; size: Size; last: PostIt }
@@ -18,11 +16,6 @@ interface Options {
   size: Size
   /** Called ONCE per gesture, on release, with the final geometry. */
   onCommit: (geometry: Geometry) => void
-}
-
-const roundGeometry = ({ x, y, w, h }: Geometry): Geometry => {
-  const r = (v: number) => Math.round(v * GEOMETRY_SCALE) / GEOMETRY_SCALE
-  return { x: r(x), y: r(y), w: r(w), h: r(h) }
 }
 
 /** Mouse moves with no button down belong to no gesture (the release happened out of our sight). */
@@ -72,7 +65,7 @@ export function usePostItGesture({ postit, size, onCommit }: Options) {
     setLive(null)
     const next = roundGeometry(geometryOf(final))
     // Against the CLAMPED origin: a click on an oversized stored note must not rewrite it.
-    if (!sameGeometry(next, roundGeometry(geometryOf(clampPostIt(g.origin))))) onCommit(next)
+    if (!sameGeometry(next, roundGeometry(geometryOf(clampPostIt(g.origin, floorFraction(g.size)))))) onCommit(next)
   }
 
   const cancel = (e: PointerEv) => {

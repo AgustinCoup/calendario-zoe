@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
 import type { AnnotationAction, PostIt } from './types'
 import { MAX_POSTIT_TEXT, trimText } from './validation'
 
@@ -10,6 +11,8 @@ interface Options {
   dispatch: (action: AnnotationAction) => void
   /** Pending text is committed whenever this changes (e.g. annotate mode on/off). */
   flushKey?: unknown
+  /** The text area, to put the caret back where the paste ended when the limit trimmed the text. */
+  areaRef?: RefObject<HTMLTextAreaElement | null>
 }
 
 /**
@@ -18,7 +21,7 @@ interface Options {
  * once at `compositionend`), on `flushKey` change and on unmount. Text longer than the limit is trimmed at once
  * (surrogate-safe), so a paste shows its final 500 characters immediately.
  */
-export function usePostItText({ postit, dispatch, flushKey }: Options) {
+export function usePostItText({ postit, dispatch, flushKey, areaRef }: Options) {
   const [draft, setDraft] = useState<string | null>(null)
   const pending = useRef<string | null>(null)
   const isComposing = useRef(false)
@@ -36,14 +39,20 @@ export function usePostItText({ postit, dispatch, flushKey }: Options) {
     if (text !== current.text) send({ type: 'updatePostIt', id: current.id, patch: { text } })
   }, [])
 
-  const change = useCallback((value: string) => {
+  const change = useCallback((value: string, caret: number | null = null) => {
     const text = trimText(value, MAX_POSTIT_TEXT)
+    if (text !== value && caret !== null) {
+      // React rewrites the trimmed value and the browser drops the caret at the end: once that is done, put it
+      // back where the paste ended (clamped to the trimmed text) so typing goes on from there.
+      const at = Math.min(caret, text.length)
+      queueMicrotask(() => areaRef?.current?.setSelectionRange(at, at))
+    }
     pending.current = text
     setDraft(text)
     clearTimeout(timer.current)
     // Mid-composition the text is provisional: wait for compositionend (or blur).
     if (!isComposing.current) timer.current = setTimeout(flush, TEXT_IDLE_MS)
-  }, [flush])
+  }, [flush, areaRef])
 
   const compositionStart = useCallback(() => {
     isComposing.current = true

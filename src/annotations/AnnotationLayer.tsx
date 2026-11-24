@@ -2,7 +2,7 @@ import { memo, useLayoutEffect, useMemo, useRef, useState, type RefObject } from
 import { COLOR_VARS, ERASER_CURSOR, strokeWidthPx, type Tool } from './brush'
 import { strokeToPath, type Size } from './strokePath'
 import type { AnnotationAction, BrushColor, BrushWidth, MonthAnnotations, Point, Stroke } from './types'
-import { PostItNote } from './PostItNote'
+import { POSTIT_HINT, POSTIT_HINT_ID, PostItNote } from './PostItNote'
 import { useDrawing } from './useDrawing'
 
 interface Props {
@@ -102,6 +102,7 @@ export function AnnotationLayer({
       )}
     </svg>
     <div className="postit-layer" data-testid="postit-layer">
+      <span id={POSTIT_HINT_ID} className="postit-hint">{POSTIT_HINT}</span>
       {annotations.postits.map((p, i) => (
         <PostItNote
           // Keyed by month too: a post-it never survives a month change (its drag is dropped, its text flushed).
@@ -115,6 +116,7 @@ export function AnnotationLayer({
           onFocused={onPostItFocused}
           flushKey={mode}
           label={`Texto del post-it ${i + 1} de ${annotations.postits.length}`}
+          position={{ index: i + 1, total: annotations.postits.length }}
         />
       ))}
     </div>

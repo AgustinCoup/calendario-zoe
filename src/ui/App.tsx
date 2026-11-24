@@ -40,8 +40,10 @@ export function App() {
   const { items, dispatch, storageIssue, startFresh, backupOk } = useItems(storage)
   const [month, setMonth] = useState(currentMonth)
   const monthKey = `${month.year}-${String(month.monthIndex + 1).padStart(2, '0')}`
-  // Storage problems keep the layer usable in memory; the warning banner for them is a later task.
-  const { annotations, dispatch: annotate, undo, redo, canUndo, canRedo } = useAnnotations(annotationStorage, monthKey)
+  const {
+    annotations, dispatch: annotate, undo, redo, canUndo, canRedo,
+    storageIssue: annotationIssue, startFresh: startAnnotationsFresh, backupOk: annotationBackupOk,
+  } = useAnnotations(annotationStorage, monthKey)
   const postIts = usePostIts(annotations, annotate, monthKey)
   const [isAnnotating, setIsAnnotating] = useState(false)
   const [tool, setTool] = useState<Tool>(DEFAULT_TOOL)
@@ -175,6 +177,16 @@ export function App() {
         <div className="sr-only" role="status" aria-live="polite" aria-label="Estado del modo anotar">{announcement}</div>
         {storageIssue && (
           <StorageBanner issue={storageIssue} onStartFresh={startFresh} backupOk={backupOk} />
+        )}
+        {annotationIssue && (
+          // Keyed by month: the pending "are you sure?" of one month never carries over to the next.
+          <StorageBanner
+            key={monthKey}
+            subject="anotaciones"
+            issue={annotationIssue}
+            onStartFresh={startAnnotationsFresh}
+            backupOk={annotationBackupOk}
+          />
         )}
         <TopBar
           month={month}

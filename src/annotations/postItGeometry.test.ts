@@ -1,6 +1,6 @@
 import { makePostIt } from './fixtures'
 import {
-  clampPostIt, dragPostIt, pointerDeltaToNormalized, resizePostIt,
+  clampPostIt, dragPostIt, floorFraction, growPostIt, nudgePostIt, pointerDeltaToNormalized, postItFloorPx, resizePostIt,
   POSTIT_MAX_SIZE, POSTIT_MIN_SIZE,
 } from './postItGeometry'
 
@@ -120,5 +120,53 @@ describe('resizePostIt', () => {
 
   it('does not resize on a zero-size layer', () => {
     expect(resizePostIt(origin, 40, 40, { w: 0, h: 0 })).toEqual(origin)
+  })
+})
+
+describe('pixel floor (a small note is rendered at 8.5rem x 4.5rem)', () => {
+  const SMALL_LAYER = { w: 680, h: 360 } // the floor is 136 x 72 px at 16px/rem: 20% x 20%
+  const tiny = makePostIt('a', { x: 0.95, y: 0.95, w: 0.08, h: 0.08 })
+
+  it('reads the floor from the root font size', () => {
+    expect(postItFloorPx()).toEqual({ w: 136, h: 72 })
+    expect(floorFraction(SMALL_LAYER)).toEqual({ w: 0.2, h: 0.2 })
+    expect(floorFraction({ w: 0, h: 0 })).toEqual({ w: 0, h: 0 })
+  })
+
+  it('keeps the rendered note inside the layer: the position leaves room for the floor', () => {
+    const p = clampPostIt(tiny, floorFraction(SMALL_LAYER))
+    expect(p.x).toBeCloseTo(0.8)
+    expect(p.y).toBeCloseTo(0.8)
+    expect(p.w).toBe(0.08) // the stored size is untouched
+  })
+
+  it('does not change a note that is bigger than the floor, nor an unmeasured layer', () => {
+    const big = makePostIt('a', { x: 0.7, y: 0.7, w: 0.3, h: 0.3 })
+    expect(clampPostIt(big, floorFraction(SMALL_LAYER))).toEqual(big)
+    expect(clampPostIt(tiny, floorFraction({ w: 0, h: 0 })).x).toBeCloseTo(0.92)
+  })
+
+  it('a drag stops where the floor-sized note meets the edge', () => {
+    const p = dragPostIt(makePostIt('a', { x: 0.5, y: 0.5, w: 0.08, h: 0.08 }), 9000, 9000, SMALL_LAYER)
+    expect(p.x).toBeCloseTo(0.8)
+    expect(p.y).toBeCloseTo(0.8)
+  })
+})
+
+describe('keyboard steps', () => {
+  const p = makePostIt('a', { x: 0.2, y: 0.3, w: 0.2, h: 0.2 })
+  const near = (actual: object, expected: Record<string, number>) => {
+    for (const [k, v] of Object.entries(expected)) expect((actual as Record<string, number>)[k], k).toBeCloseTo(v, 9)
+  }
+
+  it('nudges by a fraction of the layer and stays inside it', () => {
+    near(nudgePostIt(p, 0.01, -0.05, WIDE), { x: 0.21, y: 0.25 })
+    near(nudgePostIt(p, -5, 5, WIDE), { x: 0, y: 0.8 })
+  })
+
+  it('grows within the minimum, the maximum and the room to the edge', () => {
+    near(growPostIt(p, 0.01, 0.05, WIDE), { x: 0.2, y: 0.3, w: 0.21, h: 0.25 })
+    near(growPostIt(p, -1, -1, WIDE), { w: POSTIT_MIN_SIZE, h: POSTIT_MIN_SIZE })
+    near(growPostIt(p, 1, 1, WIDE), { w: POSTIT_MAX_SIZE, h: POSTIT_MAX_SIZE })
   })
 })

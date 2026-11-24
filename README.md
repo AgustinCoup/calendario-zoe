@@ -4,8 +4,7 @@ Un calendario mensual a pantalla completa para planificar el día a día: tareas
 con prioridad, una bandeja de pendientes y anotaciones a mano alzada. Estética sobria de
 bosque y pergamino. Todo se guarda en tu navegador; no hay cuentas ni servidor.
 
-> **Estado:** en desarrollo por fases. Las secciones marcadas con 🚧 describen cómo
-> funcionará la función y todavía no están disponibles. El diseño completo está en
+> **Estado:** todas las funciones descritas aquí están construidas. El diseño completo está en
 > [`docs/superpowers/specs/`](docs/superpowers/specs/2026-11-24-calendario-design.md) y el
 > plan de trabajo en [`docs/superpowers/plans/`](docs/superpowers/plans/2026-11-24-calendario-zoe.md).
 
@@ -31,7 +30,7 @@ npm run e2e        # pruebas de extremo a extremo (antes: npx playwright install
 - Si un día tiene más tareas de las que caben, aparece **"+N más"**; tócalo para abrir el día.
 - Cuanto más cargado está un día, más se tiñe de **rojo terroso**.
 
-### Tareas y eventos 🚧
+### Tareas y eventos
 - **Crear:** botón **+** de la barra superior, tecla **`N`**, o el **+** dentro de un día
   expandido. Se rellenan título (obligatorio, hasta 120 caracteres), nota, fecha, hora y
   prioridad. Sin fecha, la tarea va a la bandeja de pendientes.
@@ -43,11 +42,11 @@ npm run e2e        # pruebas de extremo a extremo (antes: npx playwright install
   contar para el color del día. Se puede **deshacer** con el mismo botón.
 - **Editar o borrar:** desde el mismo globo. Cierra con **`Esc`** o haciendo clic fuera.
 
-### Un día en detalle 🚧
+### Un día en detalle
 - Toca un día (su número o su celda) y **se expande al centro** con todo lo de ese día,
   agrupado por prioridad. Desde ahí también puedes añadir tareas. Cierra con **`Esc`**.
 
-### Mover tareas y bandeja de pendientes 🚧
+### Mover tareas y bandeja de pendientes
 - **Arrastra** una tarea a otro día para cambiarle la fecha, o a la **bandeja inferior**
   para dejarla sin fecha. Arrastra un chip de la bandeja a un día para agendarlo.
 - En un día expandido, arrastrar una tarea entre los grupos de prioridad le **cambia la
@@ -79,16 +78,29 @@ Un modo aparte para dibujar sin molestar al resto.
   con los botones de su pie. Texto de hasta **500 caracteres** (al llegar al límite se avisa con
   "500 máx."); hasta 100 por mes. Fuera del modo anotar siguen visibles y se editan con un clic
   en ellos, sin tapar el resto del calendario. Un arrastre o redimensionado es un solo paso de
-  deshacer. 🚧 Los atajos de teclado para moverlos y redimensionarlos llegan en la siguiente
-  tarea; por ahora se manejan con el ratón o el dedo.
+  deshacer.
+- **Post-its con teclado** (dentro y fuera del modo anotar): `Tab` recorre primero las
+  herramientas de la tira y después cada post-it por orden (el propio post-it, su texto, sus
+  tres colores y "Borrar"). El post-it enfocado queda seleccionado y se anuncia como "Post-it 2
+  de 5". Con el foco **en el post-it** (no dentro del texto): **flechas** lo mueven un 1 % del
+  calendario (`Mayús` un 5 %), **`Alt`+flechas** lo redimensionan un 1 % (`Mayús+Alt` un 5 %) y
+  **`Supr`** lo borra; nunca se sale del calendario. Una ráfaga de pulsaciones cuenta como un
+  solo paso de deshacer. Dentro del texto las flechas y `Supr` editan el texto, como siempre.
+  `Esc` sale del modo anotar desde el post-it, la tira o el texto (no durante una composición
+  de teclado IME).
 
 ## Tus datos
 - Se guardan solo en el **almacenamiento local de tu navegador**. Borrar los datos del
-  sitio los elimina.
+  sitio los elimina. Las anotaciones se guardan aparte, **un documento por mes**.
 - Si los datos guardados resultan ilegibles, la app **no los sobrescribe**: guarda una
-  copia de respaldo, te lo avisa y te deja elegir **"Empezar de cero"**.
+  copia de respaldo, te lo avisa y te deja elegir **"Empezar de cero"**. Lo mismo vale para
+  las anotaciones: un aviso propio ("Las anotaciones de este mes están dañadas…") afecta solo a
+  ese mes, no se sobrescribe nada mientras dure y "Empezar de cero" recupera únicamente ese
+  mes. Si no se pudo hacer la copia, pide una segunda confirmación antes de borrar lo ilegible.
 - Si el navegador no permite guardar (modo privado, almacenamiento lleno), verás un aviso
-  y lo que hagas no se conservará al recargar.
+  (uno para las tareas y otro para las anotaciones, si ambos aplican) y lo que hagas no se
+  conservará al recargar: "El almacenamiento está lleno. Tus últimas anotaciones no se
+  guardaron."
 
 ## Si no ves animaciones
 La app respeta la preferencia del sistema **"reducir movimiento"** (`prefers-reduced-motion`).
@@ -108,9 +120,13 @@ No hay un interruptor propio dentro de la app: se sigue la preferencia del siste
 ## Teclado
 | Tecla | Acción |
 |---|---|
-| `N` | Nueva tarea 🚧 |
-| `A` | Entrar o salir del modo anotar 🚧 |
-| `Esc` | Cerrar globo, día expandido o modo anotar 🚧 |
+| `N` | Nueva tarea |
+| `A` | Entrar o salir del modo anotar |
+| `Esc` | Cerrar globo, día expandido o modo anotar (también desde un post-it o su texto) |
 | `M` | Levantar la tarea enfocada para moverla; flechas para elegir destino, `Espacio`/`Intro` para soltar, `Esc` para cancelar |
-| Flechas / `Enter` | Moverse entre días y abrir el seleccionado 🚧 |
-| `Ctrl+Z` / `Ctrl+Shift+Z` | Deshacer / rehacer un trazo 🚧 |
+| Flechas / `Enter` | Moverse entre días y abrir el seleccionado |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | Deshacer / rehacer un trazo |
+| `Tab` / `Mayús+Tab` | En modo anotar: herramientas, luego post-its (post-it, texto, colores, "Borrar") |
+| Flechas (en un post-it) | Mover un 1 % del calendario; con `Mayús`, un 5 % |
+| `Alt`+flechas (en un post-it) | Redimensionar un 1 %; con `Mayús`, un 5 % |
+| `Supr` (en un post-it) | Borrar el post-it enfocado (dentro del texto, `Supr` edita el texto) |

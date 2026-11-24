@@ -15,6 +15,11 @@ interface Options {
   onRedo: () => void
 }
 
+/** keyCode of a key event owned by an IME; Safari reports isComposing=false on the Esc that cancels one. */
+const IME_KEY_CODE = 229
+/** An Esc this close after `compositionend` still belongs to the composition (Safari orders them that way). */
+export const COMPOSITION_GRACE_MS = 100
+
 const isPlain = (e: KeyboardEvent) => !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey
 
 /**
@@ -24,12 +29,14 @@ const isPlain = (e: KeyboardEvent) => !e.ctrlKey && !e.metaKey && !e.altKey && !
 export function useAnnotateHotkeys(options: Options) {
   const latest = useRef(options)
   latest.current = options
+  const compositionEndedAt = useRef(Number.NEGATIVE_INFINITY)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const o = latest.current
-      if (e.defaultPrevented || e.isComposing) return
+      if (e.defaultPrevented || e.isComposing || e.keyCode === IME_KEY_CODE) return
       const key = e.key.toLowerCase()
+      if (key === 'escape' && Date.now() - compositionEndedAt.current < COMPOSITION_GRACE_MS) return
       // Esc always leaves the mode, also from a post-it text area (the form is the only exception).
       const isPostItText = e.target instanceof Element && e.target.closest('.postit-text') !== null
       if (isTextTarget(e.target) && !(key === 'escape' && isPostItText)) return
@@ -52,7 +59,12 @@ export function useAnnotateHotkeys(options: Options) {
         }
       }
     }
+    const onCompositionEnd = () => (compositionEndedAt.current = Date.now())
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    document.addEventListener('compositionend', onCompositionEnd, true)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('compositionend', onCompositionEnd, true)
+    }
   }, [])
 }

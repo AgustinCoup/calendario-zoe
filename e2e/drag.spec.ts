@@ -96,9 +96,16 @@ const announcement = (page: Page) => page.locator('[role="status"]').last()
  * Presses `key` until the screen-reader live region says the lifted task is over `text`.
  * Each step waits for the live region to change: the lift first says "recogida" and only then reports
  * the starting target, and keys pressed before that (or before the previous move rendered) are lost.
+ *
+ * The live region alone is not proof that the sensor listens: dnd-kit's KeyboardSensor attaches its keydown
+ * listener in a `setTimeout(0)` after the lift, and React can render (and announce "sobre ...") before that timer
+ * fires. An arrow dispatched in that gap is lost (seen as 1 flake in ~15: the probe logged the ArrowDown with
+ * `defaultPrevented: false` in the same millisecond as the M). A timer queued from the page now runs after the
+ * sensor's, so awaiting it makes sure the listener is attached.
  */
 async function arrowUntil(page: Page, key: string, text: RegExp) {
   await expect(announcement(page)).toContainText('sobre')
+  await page.evaluate(() => new Promise<void>((done) => setTimeout(done, 0)))
   for (let i = 0; i < MAX_ARROW_PRESSES; i++) {
     const before = (await announcement(page).textContent()) ?? ''
     await page.keyboard.press(key)

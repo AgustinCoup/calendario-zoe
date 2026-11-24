@@ -39,6 +39,20 @@ describe('layout', () => {
     }
   })
 
+  it('renders a note smaller than the pixel floor without sticking out of the layer', () => {
+    // 1000x500 layer: the floor (136 x 72 px) is 13.6% x 14.4%
+    const { note } = setup({ x: 0.95, y: 0.95, w: 0.08, h: 0.08 })
+    expect(parseFloat(note.style.left)).toBeCloseTo(86.4, 5)
+    expect(parseFloat(note.style.top)).toBeCloseTo(85.6, 5)
+    expect(note.style.width).toBe('8%') // the CSS floor (min-width) does the widening
+  })
+
+  it('is a focusable group named by its place among the notes', () => {
+    setup({}, { position: { index: 2, total: 5 } })
+    const frame = screen.getByRole('group', { name: 'Post-it 2 de 5' })
+    expect(frame).toHaveAttribute('tabindex', '0')
+  })
+
   it('clamps a stored post-it that does not fit the layer', () => {
     const { note } = setup({ x: 0.95, y: 0.95, w: 0.9, h: 0.9 })
     expect(note).toHaveStyle({ left: '40%', top: '40%', width: '60%', height: '60%' })
@@ -281,6 +295,32 @@ describe('text', () => {
   it('uses the label it is given, so several notes can be told apart', () => {
     setup({}, { label: 'Texto del post-it 2 de 5' })
     expect(screen.getByRole('textbox', { name: 'Texto del post-it 2 de 5' })).toBeInTheDocument()
+  })
+
+  it('keeps the caret where a paste ended when the limit trims the text after it', async () => {
+    vi.useRealTimers()
+    setup({ text: 'x'.repeat(450) })
+    // 100 characters pasted at position 10 of a 450-character text: 550 in all, the caret right after the paste.
+    const pasted = 'x'.repeat(10) + 'P'.repeat(100) + 'x'.repeat(440)
+    const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
+    setValue.call(area(), pasted)
+    area().setSelectionRange(110, 110)
+    fireEvent.input(area())
+    await act(async () => {})
+    expect(area().value).toHaveLength(500)
+    expect(area().selectionStart).toBe(110)
+    expect(area().selectionEnd).toBe(110)
+  })
+
+  it('puts the caret at the end of the trimmed text when the paste ran past the limit', async () => {
+    vi.useRealTimers()
+    setup({ text: '' })
+    const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
+    setValue.call(area(), 'y'.repeat(5000))
+    area().setSelectionRange(5000, 5000)
+    fireEvent.input(area())
+    await act(async () => {})
+    expect(area().selectionStart).toBe(500)
   })
 
   it('does not split a surrogate pair at the limit', () => {

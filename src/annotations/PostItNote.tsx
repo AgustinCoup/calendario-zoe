@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { fallbackFocusTarget } from '../ui/focusFallback'
 import { PostItColors } from './PostItColors'
-import { clampPostIt } from './postItGeometry'
+import { clampPostIt, floorFraction, postItFloorPx } from './postItGeometry'
 import type { Size } from './strokePath'
 import type { AnnotationAction, PostIt } from './types'
 import { usePostItGesture } from './usePostItGesture'
+import { usePostItKeys } from './usePostItKeys'
 import { usePostItText } from './usePostItText'
 import { MAX_POSTIT_TEXT } from './validation'
 
@@ -22,7 +23,14 @@ interface Props {
   flushKey?: unknown
   /** Accessible name of the text area; several notes need distinct ones. */
   label?: string
+  /** Place among the notes of the month, for the frame's name ("Post-it 2 de 5"). */
+  position?: { index: number; total: number }
 }
+
+/** The frame's keyboard help, read after its name (`aria-describedby`); rendered once by the layer. */
+export const POSTIT_HINT_ID = 'postit-keys-hint'
+export const POSTIT_HINT =
+  'Flechas para mover, Mayús+flechas para mover más, Alt+flechas para redimensionar, Mayús+Alt+flechas para redimensionar más, Supr para borrar'
 
 const pct = (v: number) => `${v * 100}%`
 const ADD_BUTTON = '[data-add-postit]:not(:disabled)'
@@ -46,7 +54,7 @@ function focusAfterDelete(neighbour: HTMLElement | null) {
   })
 }
 
-export function PostItNote({ postit, selected, dispatch, bounds, onSelect, autoFocus, onFocused, flushKey, label = 'Texto del post-it' }: Props) {
+export function PostItNote({ postit, selected, dispatch, bounds, onSelect, autoFocus, onFocused, flushKey, label = 'Texto del post-it', position }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const { shown, isGesturing, move, resize } = usePostItGesture({
@@ -54,8 +62,16 @@ export function PostItNote({ postit, selected, dispatch, bounds, onSelect, autoF
     size: bounds,
     onCommit: (geometry) => dispatch({ type: 'updatePostIt', id: postit.id, patch: geometry }),
   })
-  const { text, change, blur, compositionStart, compositionEnd } = usePostItText({ postit, dispatch, flushKey })
-  const geometry = clampPostIt(shown)
+  const { text, change, blur, compositionStart, compositionEnd } = usePostItText({ postit, dispatch, flushKey, areaRef: area })
+  const keys = usePostItKeys({
+    postit,
+    size: bounds,
+    onCommit: (geometry) => dispatch({ type: 'updatePostIt', id: postit.id, patch: geometry }),
+    onRemove: () => remove(),
+  })
+  // A note rendered at its pixel floor needs more room than its fractions say: the position leaves it.
+  const floor = useMemo(() => floorFraction(bounds, postItFloorPx()), [bounds])
+  const geometry = clampPostIt(isGesturing ? shown : (keys.pending ?? shown), floor)
 
   useEffect(() => {
     if (!autoFocus) return
@@ -77,6 +93,12 @@ export function PostItNote({ postit, selected, dispatch, bounds, onSelect, autoF
       data-testid="postit"
       data-postit-id={postit.id}
       data-color={postit.color}
+      role="group"
+      tabIndex={0}
+      aria-label={position ? `Post-it ${position.index} de ${position.total}` : 'Post-it'}
+      aria-describedby={POSTIT_HINT_ID}
+      onKeyDown={keys.onKeyDown}
+      onBlur={keys.onBlur}
       style={{ left: pct(geometry.x), top: pct(geometry.y), width: pct(geometry.w), height: pct(geometry.h) }}
       onPointerDownCapture={() => onSelect?.(postit.id)}
       onFocusCapture={() => onSelect?.(postit.id)}
@@ -87,7 +109,7 @@ export function PostItNote({ postit, selected, dispatch, bounds, onSelect, autoF
         className="postit-text"
         aria-label={label}
         value={text}
-        onChange={(e) => change(e.target.value)}
+        onChange={(e) => change(e.target.value, e.target.selectionStart)}
         onCompositionStart={compositionStart}
         onCompositionEnd={compositionEnd}
         onBlur={blur}

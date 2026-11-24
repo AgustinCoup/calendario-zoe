@@ -34,6 +34,16 @@
 }
 .postit[data-color="moss"] { --fill: var(--postit-moss); }
 .postit[data-color="clay"] { --fill: var(--postit-clay); }
+/* The keyboard hint the frames are described by: read by screen readers, never seen. */
+.postit-hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .postit.is-selected { z-index: 2; box-shadow: 0 4px 12px #000a; }
 .postit.is-gesturing { user-select: none; }
 
@@ -110,6 +120,7 @@
 }
 
 /* Inset rings: the note clips its overflow, so nothing may be drawn outside a control. */
+.postit:focus-visible,
 .postit button:focus-visible,
 .postit-text:focus-visible {
   outline: 2px solid var(--ink);

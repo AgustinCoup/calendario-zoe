@@ -129,8 +129,15 @@ describe('Esc and selection', () => {
     await userEvent.click(addButton())
     await userEvent.click(screen.getByRole('button', { name: 'Borrar post-it' }))
     expect(notes()).toHaveLength(0)
+    // Undo brings back the SAME id: a stale selection or pending focus would select / focus it again.
+    await userEvent.keyboard('{Control>}z{/Control}')
+    expect(notes()).toHaveLength(1)
+    expect(notes()[0]).not.toHaveClass('is-selected')
+    expect(screen.getByRole('textbox')).not.toHaveFocus()
+    // And a new note is the only selected one.
     await userEvent.click(addButton())
     expect(notes().filter((n) => n.classList.contains('is-selected'))).toHaveLength(1)
+    expect(notes()[1]).toHaveClass('is-selected')
   })
 
   it('after deleting at the limit of 100 the focus lands on the re-enabled add button', async () => {
@@ -251,5 +258,41 @@ describe('months', () => {
     expect(values()).toEqual(['el siguiente', 'otro'])
     await userEvent.click(screen.getByRole('button', { name: 'Mes anterior' }))
     expect(values()).toEqual(['este mes'])
+  })
+})
+
+describe('keyboard on the post-it frame', () => {
+  const frame = () => screen.getByRole('group', { name: 'Post-it 1 de 1' })
+
+  it('moves with the arrows, saves once the burst ends and survives a remount', async () => {
+    seed(monthKey, [makePostIt('p1', { x: 0.2, y: 0.3, w: 0.2, h: 0.2 })])
+    const { unmount } = render(<App />)
+    frame().focus()
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{Shift>}{ArrowDown}{/Shift}')
+    await userEvent.tab() // leaving the frame commits the burst
+    expect(stored(monthKey)!.postits[0]).toMatchObject({ x: 0.22, y: 0.35, w: 0.2, h: 0.2 })
+    unmount()
+    render(<App />)
+    expect(frame()).toHaveStyle({ left: '22%', top: '35%' })
+  })
+
+  it('Delete on the frame removes it for good and focus does not fall to the page', async () => {
+    seed(monthKey, [makePostIt('p1'), makePostIt('p2', { x: 0.6 })])
+    render(<App />)
+    screen.getByRole('group', { name: 'Post-it 1 de 2' }).focus()
+    await userEvent.keyboard('{Delete}')
+    expect(notes()).toHaveLength(1)
+    expect(stored(monthKey)!.postits.map((p) => p.id)).toEqual(['p2'])
+    expect(document.activeElement).not.toBe(document.body)
+  })
+
+  it('works outside annotate mode too, and Esc is then left alone', async () => {
+    seed(monthKey, [makePostIt('p1', { x: 0.2, w: 0.2 })])
+    render(<App />)
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false')
+    frame().focus()
+    await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}')
+    await userEvent.tab()
+    expect(stored(monthKey)!.postits[0].x).toBeCloseTo(0.25)
   })
 })
