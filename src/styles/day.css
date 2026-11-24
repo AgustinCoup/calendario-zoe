@@ -1,0 +1,50 @@
+/* Expanded day: parchment panel grown from its cell over a dim backdrop (above the grid, under popover and form). */
+.day-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0007;
+  animation: day-dim 0.2s ease-out both;
+}
+@keyframes day-dim { from { opacity: 0; } to { opacity: 1; } }
+.day-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  color: var(--ink);
+  background: linear-gradient(165deg, #f6ebc6, #dfcf9f);
+  border: 1px solid #8a6d35;
+  border-radius: 6px;
+  box-shadow: 0 18px 40px #000a, 0 4px 10px #0006, inset 0 0 22px #5b441e30;
+  font-family: var(--font-text);
+  outline: none;
+}
+.day-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; border-bottom: 1px solid #8a6d3566; }
+.day-head h2 { flex: 1; margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 400; }
+.day-head button {
+  width: 30px; height: 30px; padding: 0; line-height: 1; font-size: 20px; font-weight: 700;
+  color: var(--ink); background: var(--cream); border: 1px solid #8a6d35; border-radius: 50%; cursor: pointer;
+}
+.day-head button:hover { filter: brightness(1.06); }
+.day-head button:focus-visible, .day-item:focus-visible { outline: 2px solid #2b2114; outline-offset: 2px; }
+.day-body { overflow-y: auto; padding: 6px 14px 14px; }
+.day-group { margin-top: 10px; }
+.day-group h3 { margin: 0 0 4px; padding-bottom: 2px; font-size: 16px; font-weight: 700; border-bottom: 3px solid; }
+.day-empty { margin: 4px 0 0; font-size: 16px; font-style: italic; color: #5a4a33; }
+.day-item {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; margin-top: 4px; padding: 6px 9px; text-align: left;
+  font: inherit; color: var(--ink); background: #f6ecd0cc; border: 1px solid #8a6d3566; border-radius: 4px; cursor: pointer;
+}
+.day-item:hover { background: var(--cream); }
+.day-item-title { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.day-item-title em { margin-right: 6px; font-style: normal; font-weight: 700; }
+.day-item-note { font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.day-item.done { color: #5a4a33; background: #e8dcb8aa; }
+.day-item.done .day-item-title { text-decoration: line-through; }
+@media (prefers-reduced-motion: reduce) {
+  .day-backdrop { animation: none; }
+}

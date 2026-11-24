@@ -23,6 +23,15 @@ export function toDateKey(d: Date): DateKey {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+/** Local-midnight Date for a YYYY-MM-DD key (never parsed as UTC). */
+export function parseDateKey(key: DateKey): Date {
+  const [y, m, d] = key.split('-').map(Number)
+  const date = new Date(0)
+  date.setFullYear(y, m - 1, d)
+  date.setHours(0, 0, 0, 0)
+  return date
+}
+
 export function todayKey(now: Date = new Date()): DateKey {
   return toDateKey(now)
 }

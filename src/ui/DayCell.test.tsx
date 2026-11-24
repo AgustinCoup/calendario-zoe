@@ -39,7 +39,7 @@ describe('DayCell', () => {
     const { onOpenDay } = setup(items, 3)
     expect(screen.getAllByTestId('task-block')).toHaveLength(3)
     await userEvent.click(screen.getByRole('button', { name: '+17 más' }))
-    expect(onOpenDay).toHaveBeenCalledWith('2026-11-10')
+    expect(onOpenDay).toHaveBeenCalledWith('2026-11-10', expect.any(HTMLElement))
     expect(onOpenDay).toHaveBeenCalledTimes(1)
   })
 
@@ -51,7 +51,7 @@ describe('DayCell', () => {
   it('clicking the cell opens the day', async () => {
     const { onOpenDay } = setup([makeItem(1)], 5)
     await userEvent.click(screen.getByRole('gridcell'))
-    expect(onOpenDay).toHaveBeenCalledWith('2026-11-10')
+    expect(onOpenDay).toHaveBeenCalledWith('2026-11-10', expect.any(HTMLElement))
   })
 
   it('clicking a task opens the task and not the day', async () => {

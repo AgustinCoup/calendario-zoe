@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { shiftMonth, todayKey } from '../domain/dates'
-import type { Item } from '../domain/types'
+import type { DateKey, Item } from '../domain/types'
 import { createItem } from '../state/itemsReducer'
 import type { ItemDraft } from '../state/itemsReducer'
 import { useItems } from '../state/useItems'
 import { createLocalItemStorage } from '../storage/itemStorage'
+import { DayExpanded } from './DayExpanded'
 import { ItemForm } from './ItemForm'
 import { MonthGrid } from './MonthGrid'
 import { StorageBanner } from './StorageBanner'
@@ -21,8 +22,7 @@ const currentMonth = () => {
   return { year: now.getFullYear(), monthIndex: now.getMonth() }
 }
 
-const noop = () => {}
-
+type OpenDay = { key: DateKey; opener: HTMLElement; rect: DOMRect }
 type FormState = { key: string; initial?: Item; defaultDate: string | null }
 
 export function App() {
@@ -30,7 +30,19 @@ export function App() {
   const [month, setMonth] = useState(currentMonth)
   const [open, setOpen] = useState<{ id: string; anchor: HTMLElement } | null>(null)
   const openItem = open ? items.find((i) => i.id === open.id) : undefined
+  const openTask = useCallback((id: string, anchor: HTMLElement) => setOpen({ id, anchor }), [])
   const closePopover = useCallback(() => setOpen(null), [])
+  const [day, setDay] = useState<OpenDay | null>(null)
+  const dayItems = useMemo(() => (day ? items.filter((i) => i.date === day.key) : []), [items, day])
+  const closeDay = useCallback(() => {
+    setOpen(null)
+    setDay(null)
+  }, [])
+  const openDay = useCallback((key: DateKey, opener: HTMLElement) => {
+    const cell = opener.closest('[role="gridcell"]') ?? opener
+    setOpen(null)
+    setDay({ key, opener, rect: cell.getBoundingClientRect() })
+  }, [])
   const [form, setForm] = useState<FormState | null>(null)
   const formCount = useRef(0)
   const lastFormItemId = useRef<string | null>(null)
@@ -60,8 +72,10 @@ export function App() {
     if (active && active !== document.body) return
     const id = lastFormItemId.current
     lastFormItemId.current = null
-    const block = id ? Array.from(document.querySelectorAll<HTMLElement>('[data-item-id]')).find((el) => el.dataset.itemId === id) : null
-    ;(block ?? document.querySelector<HTMLElement>('[role="grid"]'))?.focus()
+    const blocks = id ? Array.from(document.querySelectorAll<HTMLElement>('[data-item-id]')).filter((el) => el.dataset.itemId === id) : []
+    // Prefer the row in the open day panel over the block hidden behind it.
+    const block = blocks.find((el) => el.closest('.day-panel')) ?? blocks[0]
+    ;(block ?? document.querySelector<HTMLElement>('.day-panel') ?? document.querySelector<HTMLElement>('[role="grid"]'))?.focus()
   }, [form])
 
   // Never keep a stale `open` around once its item is gone.
@@ -75,10 +89,23 @@ export function App() {
         <StorageBanner issue={storageIssue} onStartFresh={startFresh} backupOk={backupOk} />
       )}
       <TopBar month={month} onShift={(d) => {
-          setOpen(null)
+          closeDay()
           setMonth((m) => shiftMonth(m, d))
         }} onCreate={createToday} />
-      <MonthGrid month={month} items={items} onOpenDay={noop} onOpenTask={(id, anchor) => setOpen({ id, anchor })} />
+      <MonthGrid month={month} items={items} onOpenDay={openDay} onOpenTask={openTask} />
+      {day && (
+        <DayExpanded
+          dateKey={day.key}
+          items={dayItems}
+          dispatch={dispatch}
+          originRect={day.rect}
+          opener={day.opener}
+          escapeEnabled={!open && !form}
+          onClose={closeDay}
+          onOpenTask={openTask}
+          onCreate={openCreate}
+        />
+      )}
       {open && openItem && (
         <TaskPopover
           item={openItem}

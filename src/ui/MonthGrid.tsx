@@ -12,7 +12,7 @@ interface Props {
   month: { year: number; monthIndex: number }
   items: Item[]
   today?: DateKey
-  onOpenDay: (key: DateKey) => void
+  onOpenDay: (key: DateKey, opener: HTMLElement) => void
   onOpenTask: (id: string, anchor: HTMLElement) => void
 }
 

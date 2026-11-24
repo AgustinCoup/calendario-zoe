@@ -14,7 +14,8 @@ interface Props {
   heat: number
   /** Injected in tests; measured with ResizeObserver when omitted. */
   fitCount?: number
-  onOpenDay: (key: DateKey) => void
+  /** `opener` is the element that was clicked; the day's focus returns to it. */
+  onOpenDay: (key: DateKey, opener: HTMLElement) => void
   onOpenTask: (id: string, anchor: HTMLElement) => void
 }
 
@@ -54,7 +55,8 @@ export function DayCell(props: Props) {
       data-date={dateKey}
       className={classes}
       style={style}
-      onClick={() => onOpenDay(dateKey)}
+      tabIndex={-1}
+      onClick={(e) => onOpenDay(dateKey, e.currentTarget)}
     >
       <span className="day-num">
         {Number(dateKey.slice(8))}
@@ -76,7 +78,7 @@ export function DayCell(props: Props) {
             aria-hidden={hiddenCount > 0 ? undefined : true}
             onClick={(e) => {
               e.stopPropagation()
-              onOpenDay(dateKey)
+              onOpenDay(dateKey, e.currentTarget)
             }}
           >
             {`+${hiddenCount} más`}
