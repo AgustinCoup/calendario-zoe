@@ -41,7 +41,7 @@ export function App() {
   useCreateHotkey(createToday, !form)
 
   const submitForm = (draft: ItemDraft) => {
-    if (form?.initial) dispatch({ type: 'update', id: form.initial.id, patch: draft })
+    if (form?.initial) dispatch({ type: 'update', id: form.initial.id, patch: { note: undefined, time: undefined, ...draft } })
     else dispatch({ type: 'add', item: createItem(draft) })
     setForm(null)
   }
