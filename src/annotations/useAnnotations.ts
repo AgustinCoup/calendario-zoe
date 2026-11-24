@@ -4,6 +4,7 @@ import type { AnnotationStorage } from './annotationStorage'
 import { annotationsReducer, createEmptyAnnotations } from './annotationsReducer'
 import { createHistory, type History } from './history'
 import type { AnnotationAction, MonthAnnotations, MonthKey } from './types'
+import { MONTH_PATTERN } from './validation'
 
 interface MonthEntry {
   annotations: MonthAnnotations
@@ -12,6 +13,14 @@ interface MonthEntry {
 }
 
 type MonthMap = Readonly<Record<MonthKey, MonthEntry>>
+
+// A malformed month key never reaches the storage: it is shown empty, flagged
+// 'unavailable' and read-only (dispatch/undo/redo do nothing).
+const INVALID_MONTH_ENTRY: MonthEntry = {
+  annotations: createEmptyAnnotations(),
+  issue: 'unavailable',
+  backupOk: true,
+}
 
 function loadMonth(storage: AnnotationStorage, month: MonthKey): MonthEntry {
   const result = storage.load(month)
@@ -36,10 +45,11 @@ export function useAnnotations(storage: AnnotationStorage, month: MonthKey) {
   const [, setRevision] = useState(0)
   const rerender = useCallback(() => setRevision((n) => n + 1), [])
 
-  if (!(month in months.current)) {
+  const isValidMonth = MONTH_PATTERN.test(month)
+  if (isValidMonth && !Object.hasOwn(months.current, month)) {
     months.current = { ...months.current, [month]: loadMonth(storage, month) }
   }
-  const entry = months.current[month]
+  const entry = isValidMonth ? months.current[month] : INVALID_MONTH_ENTRY
 
   const historyOf = useCallback((key: MonthKey) => {
     const existing = histories.current.get(key)
@@ -63,34 +73,38 @@ export function useAnnotations(storage: AnnotationStorage, month: MonthKey) {
       if (current.issue === 'corrupt' || saved.current.get(key) === current.annotations) continue
       saved.current.set(key, current.annotations)
       const result = storage.save(key, current.annotations)
-      replace(key, { issue: result.ok ? null : result.reason })
+      const issue = result.ok ? null : result.reason
+      if (issue !== current.issue) replace(key, { issue })
     }
   })
 
   const dispatch = useCallback((action: AnnotationAction) => {
+    if (!isValidMonth) return
     const current = months.current[month].annotations
     const next = annotationsReducer(current, action)
     if (next === current) return
     historyOf(month).push(current)
     replace(month, { annotations: next })
-  }, [month, historyOf, replace])
+  }, [month, isValidMonth, historyOf, replace])
 
   const undo = useCallback(() => {
+    if (!isValidMonth) return
     const restored = historyOf(month).undo(months.current[month].annotations)
     if (restored) replace(month, { annotations: restored })
-  }, [month, historyOf, replace])
+  }, [month, isValidMonth, historyOf, replace])
 
   const redo = useCallback(() => {
+    if (!isValidMonth) return
     const restored = historyOf(month).redo(months.current[month].annotations)
     if (restored) replace(month, { annotations: restored })
-  }, [month, historyOf, replace])
+  }, [month, isValidMonth, historyOf, replace])
 
   // Keeps the in-memory annotations (the unreadable data is already backed up) and saves them.
   const startFresh = useCallback(() => {
-    if (months.current[month].issue !== 'corrupt') return
+    if (!isValidMonth || months.current[month].issue !== 'corrupt') return
     saved.current.set(month, null)
     replace(month, { issue: null })
-  }, [month, replace])
+  }, [month, isValidMonth, replace])
 
   const history = historyOf(month)
   return {

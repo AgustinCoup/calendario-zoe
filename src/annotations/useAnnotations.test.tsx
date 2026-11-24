@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { act, renderHook } from '@testing-library/react'
 import { createLocalAnnotationStorage, type AnnotationStorage } from './annotationStorage'
 import { makePostIt, makeStroke } from './fixtures'
@@ -197,5 +198,55 @@ describe('useAnnotations', () => {
     act(() => result.current.dispatch({ type: 'addStroke', stroke: makeStroke('b') }))
     expect(result.current.storageIssue).toBeNull()
     expect(stored('2026-11').strokes).toHaveLength(2)
+  })
+
+  it('undo and redo write nothing while the month is corrupt', () => {
+    localStorage.setItem(keyOf('2026-11'), '{broken')
+    const { result } = setup()
+    act(() => result.current.dispatch({ type: 'addStroke', stroke: makeStroke('a') }))
+    act(() => result.current.undo())
+    act(() => result.current.redo())
+    expect(localStorage.getItem(keyOf('2026-11'))).toBe('{broken')
+  })
+
+  it('treats a malformed month as unavailable, read-only and never touches storage', () => {
+    const storage: AnnotationStorage = {
+      load: vi.fn(() => ({ status: 'empty' as const })),
+      save: vi.fn(() => ({ ok: true as const })),
+      backupCorrupt: vi.fn(() => true),
+    }
+    for (const bad of ['constructor', '__proto__', '2026-13', '']) {
+      const { result } = setup(bad, storage)
+      expect(result.current.storageIssue).toBe('unavailable')
+      act(() => result.current.dispatch({ type: 'addStroke', stroke: makeStroke('a') }))
+      act(() => result.current.undo())
+      act(() => result.current.redo())
+      act(() => result.current.startFresh())
+      expect(result.current.annotations).toEqual({ strokes: [], postits: [] })
+    }
+    expect(storage.load).not.toHaveBeenCalled()
+    expect(storage.save).not.toHaveBeenCalled()
+  })
+
+  it('does not re-render after a save that leaves the issue unchanged', () => {
+    let renders = 0
+    const storage = createLocalAnnotationStorage()
+    const { result } = renderHook(() => {
+      renders++
+      return useAnnotations(storage, '2026-11')
+    })
+    const before = renders
+    act(() => result.current.dispatch({ type: 'addStroke', stroke: makeStroke('a') }))
+    expect(renders - before).toBe(1)
+  })
+
+  it('saves once per change under StrictMode', () => {
+    const inner = createLocalAnnotationStorage()
+    const save = vi.fn(inner.save)
+    const storage: AnnotationStorage = { ...inner, save }
+    const { result } = renderHook(() => useAnnotations(storage, '2026-11'), { wrapper: StrictMode })
+    expect(save).not.toHaveBeenCalled()
+    act(() => result.current.dispatch({ type: 'addStroke', stroke: makeStroke('a') }))
+    expect(save).toHaveBeenCalledTimes(1)
   })
 })

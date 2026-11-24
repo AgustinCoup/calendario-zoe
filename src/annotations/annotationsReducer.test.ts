@@ -1,4 +1,4 @@
-import { deepFreeze } from '../test-utils/fakeStorage'
+import { deepFreeze } from '../test-utils/deepFreeze'
 import { annotationsReducer, createEmptyAnnotations } from './annotationsReducer'
 import { makePostIt, makeStroke } from './fixtures'
 import {
@@ -163,5 +163,25 @@ describe('annotationsReducer post-its', () => {
   it('clamps an out-of-range but finite post-it on add', () => {
     const next = annotationsReducer(empty(), { type: 'addPostIt', postit: makePostIt('p', { x: 4, w: 0.0001 }) })
     expect(next.postits[0]).toMatchObject({ x: 1, w: MIN_POSTIT_SIZE })
+  })
+
+  it('rejects a string coordinate in a patch (no coercion)', () => {
+    const state = withPostIt()
+    expect(annotationsReducer(state, { type: 'updatePostIt', id: 'p', patch: { x: '0.5' as never } })).toBe(state)
+  })
+})
+
+describe('annotationsReducer point precision', () => {
+  it('rounds stroke points to POINT_DECIMALS decimals', () => {
+    const stroke = { ...makeStroke('a', 1), points: [{ x: 0.123456789, y: 0.99999 }] }
+    const next = annotationsReducer(empty(), { type: 'addStroke', stroke })
+    expect(next.strokes[0].points[0]).toEqual({ x: 0.1235, y: 1 })
+  })
+
+  it('keeps unknown extra keys but never lets them override validated fields', () => {
+    const stroke = { ...makeStroke('a'), extra: 7 } as Stroke
+    const next = annotationsReducer(empty(), { type: 'addStroke', stroke })
+    expect((next.strokes[0] as unknown as { extra: number }).extra).toBe(7)
+    expect(next.strokes[0].id).toBe('a')
   })
 })

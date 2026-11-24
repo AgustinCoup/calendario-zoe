@@ -11,11 +11,11 @@ export type LoadResult<Ok extends { status: 'ok' }> =
 
 export type StorageIssue = null | 'corrupt' | 'unavailable' | 'quota'
 
-export type RawRead = { status: 'raw'; raw: string } | { status: 'empty' } | { status: 'unavailable' }
+type RawRead = { status: 'raw'; raw: string } | { status: 'empty' } | { status: 'unavailable' }
 
-export const BACKUP_SUFFIX = ':corrupt-backup'
+const BACKUP_SUFFIX = ':corrupt-backup'
 
-export function issueFromLoad(result: { status: string }): StorageIssue {
+export function issueFromLoad(result: { status: 'ok' | 'empty' | 'corrupt' | 'unavailable' }): StorageIssue {
   if (result.status === 'corrupt') return 'corrupt'
   if (result.status === 'unavailable') return 'unavailable'
   return null
@@ -29,7 +29,7 @@ export function lazyStorage(storage?: Storage): () => Storage {
   return () => storage ?? window.localStorage
 }
 
-export function isQuotaError(error: unknown): boolean {
+function isQuotaError(error: unknown): boolean {
   return (
     error instanceof DOMException &&
     (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED')

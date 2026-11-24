@@ -14,7 +14,7 @@ export interface AnnotationStorage {
   backupCorrupt(raw: string, month?: MonthKey): boolean
 }
 
-export const DEFAULT_ANNOTATIONS_PREFIX = 'calendario-zoe:notes:v1:'
+const DEFAULT_ANNOTATIONS_PREFIX = 'calendario-zoe:notes:v1:'
 const DOCUMENT_VERSION = 1
 const UNKNOWN_MONTH_SEGMENT = 'unknown'
 
@@ -41,7 +41,7 @@ export function createLocalAnnotationStorage(
     },
     save(month, a) {
       if (!MONTH_PATTERN.test(month)) return { ok: false, reason: 'unavailable' }
-      return writeRaw(resolve, keyOf(month), JSON.stringify({ version: DOCUMENT_VERSION, ...a }))
+      return writeRaw(resolve, keyOf(month), JSON.stringify({ ...a, version: DOCUMENT_VERSION }))
     },
     backupCorrupt(raw, month) {
       const valid = month !== undefined && MONTH_PATTERN.test(month)

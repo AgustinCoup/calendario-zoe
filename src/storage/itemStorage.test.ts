@@ -1,22 +1,10 @@
 import { createLocalItemStorage } from './itemStorage'
 import type { Item } from '../domain/types'
+import { fakeStorage } from '../test-utils/fakeStorage'
 
 const KEY = 'calendario-zoe:items:v1'
 const item: Item = {
   id: 'a', title: 'Comprar pan', date: '2026-11-24', priority: 'high', done: false, createdAt: 1,
-}
-
-function fakeStorage(overrides: Partial<Storage> = {}): Storage {
-  const data = new Map<string, string>()
-  return {
-    get length() { return data.size },
-    clear: () => data.clear(),
-    getItem: (k: string) => data.get(k) ?? null,
-    key: (i: number) => [...data.keys()][i] ?? null,
-    removeItem: (k: string) => { data.delete(k) },
-    setItem: (k: string, v: string) => { data.set(k, v) },
-    ...overrides,
-  }
 }
 
 describe('createLocalItemStorage', () => {

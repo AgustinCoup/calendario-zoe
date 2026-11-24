@@ -1,7 +1,9 @@
 import { fakeStorage } from '../test-utils/fakeStorage'
 import { createLocalAnnotationStorage } from './annotationStorage'
 import { makePostIt, makeStroke } from './fixtures'
-import { MAX_POINTS_PER_STROKE, MAX_POSTIT_TEXT } from './validation'
+import { MAX_POINTS_PER_STROKE, MAX_POSTIT_TEXT, POINT_DECIMALS } from './validation'
+
+const STROKE_SIZE_BUDGET_CHARS = 130_000 // ~26 chars per point at 4 decimals
 import type { MonthAnnotations } from './types'
 
 const MONTH = '2026-11'
@@ -141,5 +143,37 @@ describe('createLocalAnnotationStorage', () => {
     const st = createLocalAnnotationStorage(fakeStorage())
     expect(st.load('../evil')).toEqual({ status: 'unavailable' })
     expect(st.save('2026-13', doc)).toEqual({ ok: false, reason: 'unavailable' })
+  })
+
+  it('rounds and keeps a realistic 5000-point stroke within the size budget', () => {
+    let seed = 42
+    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
+    const raw = { ...makeStroke('r', 0), points: Array.from({ length: MAX_POINTS_PER_STROKE }, () => ({ x: random(), y: random() })) }
+    const s = fakeStorage()
+    const st = createLocalAnnotationStorage(s)
+    s.setItem(KEY, JSON.stringify({ version: 1, strokes: [raw], postits: [] }))
+    const loaded = st.load(MONTH)
+    if (loaded.status !== 'ok') throw new Error('expected ok')
+    const round = (v: number) => Math.round(v * 10 ** POINT_DECIMALS) / 10 ** POINT_DECIMALS
+    expect(loaded.data.strokes[0].points).toEqual(raw.points.map((p) => ({ x: round(p.x), y: round(p.y) })))
+    st.save(MONTH, loaded.data)
+    expect(s.getItem(KEY)!.length).toBeLessThan(STROKE_SIZE_BUDGET_CHARS)
+    expect(st.load(MONTH)).toEqual(loaded)
+  })
+
+  it('keeps unknown fields on the document, a stroke and a post-it through load and save', () => {
+    const document = {
+      version: 1,
+      futureDoc: { a: 1 },
+      strokes: [{ ...makeStroke('s', 2), pressure: [1, 2] }],
+      postits: [{ ...makePostIt('p'), rotation: 12 }],
+    }
+    const s = fakeStorage()
+    s.setItem(KEY, JSON.stringify(document))
+    const st = createLocalAnnotationStorage(s)
+    const loaded = st.load(MONTH)
+    if (loaded.status !== 'ok') throw new Error('expected ok')
+    st.save(MONTH, loaded.data)
+    expect(JSON.parse(s.getItem(KEY)!)).toEqual(document)
   })
 })

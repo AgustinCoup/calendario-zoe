@@ -4,6 +4,13 @@ import {
   clampPostItPatch, validatePostIt, validateStroke,
 } from './validation'
 
+/*
+ * Usage contracts for the UI tasks:
+ *  - Task 14 (brush) must clamp pointer coordinates to 0-1 itself: a stroke with an
+ *    out-of-range point is rejected as a whole by design.
+ *  - Task 15 (post-its) must dispatch `updatePostIt` once on pointer-up, not on every
+ *    pointer move, so one drag/resize is one undo step.
+ */
 export function createEmptyAnnotations(): MonthAnnotations {
   return { strokes: [], postits: [] }
 }

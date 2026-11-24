@@ -12,7 +12,11 @@ import {
  *    duplicate ids, too many strokes/post-its) are INVALID: the reducer rejects the
  *    action; a stored document is treated as corrupt (backed up, never overwritten);
  *  - recoverable values are normalised: post-it text over MAX_POSTIT_TEXT is trimmed and
- *    finite post-it x/y/w/h are clamped (x,y in 0..1, w,h in MIN_POSTIT_SIZE..1).
+ *    finite post-it x/y/w/h are clamped (x,y in 0..1, w,h in MIN_POSTIT_SIZE..1), and
+ *    stroke points are rounded to POINT_DECIMALS decimals to bound the stored size.
+ *  - unknown extra keys are kept (loose objects, like the items schema) so a newer
+ *    build's fields survive a load/save by an older one; they can never override a
+ *    validated field.
  */
 
 export const MAX_POINTS_PER_STROKE = 5_000
@@ -22,6 +26,8 @@ export const MAX_POSTIT_TEXT = 500
 export const MIN_POSTIT_SIZE = 0.05
 export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
 
+export const POINT_DECIMALS = 4
+const POINT_SCALE = 10 ** POINT_DECIMALS
 const MAX_UNIT = 1
 const MIN_UNIT = 0
 const HIGH_SURROGATE_MIN = 0xd800
@@ -39,16 +45,20 @@ function trimText(text: string, max: number): string {
 
 const idSchema = z.string().min(1)
 const unit = z.number().min(MIN_UNIT).max(MAX_UNIT)
+const roundPoint = (v: number) => Math.round(v * POINT_SCALE) / POINT_SCALE
+const pointSchema = z
+  .looseObject({ x: unit, y: unit })
+  .transform((p) => ({ ...p, x: roundPoint(p.x), y: roundPoint(p.y) }))
 
-const strokeSchema = z.object({
+const strokeSchema = z.looseObject({
   id: idSchema,
   color: z.enum(BRUSH_COLORS),
   width: z.enum(BRUSH_WIDTHS),
-  points: z.array(z.object({ x: unit, y: unit })).min(1).max(MAX_POINTS_PER_STROKE),
+  points: z.array(pointSchema).min(1).max(MAX_POINTS_PER_STROKE),
 })
 
 const postItSchema = z
-  .object({
+  .looseObject({
     id: idSchema,
     x: z.number(),
     y: z.number(),
@@ -70,7 +80,7 @@ const postItSchema = z
 
 const hasUniqueIds = (list: { id: string }[]) => new Set(list.map((e) => e.id)).size === list.length
 
-export const annotationsDocumentSchema = z.object({
+const documentSchema = z.looseObject({
   version: z.literal(1),
   strokes: z.array(strokeSchema).max(MAX_STROKES_PER_MONTH).refine(hasUniqueIds),
   postits: z.array(postItSchema).max(MAX_POSTITS_PER_MONTH).refine(hasUniqueIds),
@@ -78,7 +88,7 @@ export const annotationsDocumentSchema = z.object({
 
 export function validateStroke(value: unknown): Stroke | null {
   const parsed = strokeSchema.safeParse(value)
-  return parsed.success ? parsed.data : null
+  return parsed.success ? (parsed.data as Stroke) : null
 }
 
 export function validatePostIt(value: unknown): PostIt | null {
@@ -87,8 +97,10 @@ export function validatePostIt(value: unknown): PostIt | null {
 }
 
 export function parseAnnotationsDocument(value: unknown): MonthAnnotations | null {
-  const parsed = annotationsDocumentSchema.safeParse(value)
-  return parsed.success ? { strokes: parsed.data.strokes, postits: parsed.data.postits } : null
+  const parsed = documentSchema.safeParse(value)
+  if (!parsed.success) return null
+  const { version: _version, ...rest } = parsed.data
+  return rest as MonthAnnotations
 }
 
 /** Clamps the numeric geometry of a patch; null when any geometry value is not finite. */
