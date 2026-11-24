@@ -1,0 +1,86 @@
+# Calendario Zoe
+
+Un calendario mensual a pantalla completa para planificar el día a día: tareas y eventos
+con prioridad, una bandeja de pendientes y anotaciones a mano alzada. Estética sobria de
+bosque y pergamino. Todo se guarda en tu navegador; no hay cuentas ni servidor.
+
+> **Estado:** en desarrollo por fases. Las secciones marcadas con 🚧 describen cómo
+> funcionará la función y todavía no están disponibles. El diseño completo está en
+> [`docs/superpowers/specs/`](docs/superpowers/specs/2026-11-24-calendario-design.md) y el
+> plan de trabajo en [`docs/superpowers/plans/`](docs/superpowers/plans/2026-11-24-calendario-zoe.md).
+
+## Ponerlo en marcha
+
+```bash
+npm install
+npm run dev        # servidor de desarrollo
+npm run build      # versión de producción (carpeta dist/)
+npm test           # pruebas unitarias
+npm run e2e        # pruebas de extremo a extremo (antes: npx playwright install)
+```
+
+## Cómo se usa
+
+### El calendario
+- Ocupa **toda la pantalla**. Arriba, una barra mínima con las flechas **‹ ›** para cambiar
+  de mes; abajo, la bandeja de pendientes.
+- La semana empieza en **lunes**. El día de hoy se marca en ámbar y con la etiqueta "hoy".
+- Los **días con tareas crecen** y muestran hora, título y descripción directamente en la
+  vista general; los **días vacíos se encogen**. Si una descripción es larga, el día se
+  extiende sobre los días vacíos que tiene a la derecha, sin tapar nunca uno con tareas.
+- Si un día tiene más tareas de las que caben, aparece **"+N más"**; tócalo para abrir el día.
+- Cuanto más cargado está un día, más se tiñe de **rojo terroso**.
+
+### Tareas y eventos 🚧
+- **Crear:** botón **+** de la barra superior, tecla **`N`**, o el **+** dentro de un día
+  expandido. Se rellenan título (obligatorio, hasta 120 caracteres), nota, fecha, hora y
+  prioridad. Sin fecha, la tarea va a la bandeja de pendientes.
+- **Prioridad:** cada tarea se pinta con el color de su prioridad: **rojo** (alta),
+  **ámbar** (media) o **verde** (baja). Dentro de un día se ordenan por prioridad, luego
+  por hora.
+- **Ver el detalle:** toca una tarea y se abre un globo con su información completa.
+- **Finalizar:** en el globo, **"Dar por cumplida"**. La tarea se tacha, se atenúa y deja de
+  contar para el color del día. Se puede **deshacer** con el mismo botón.
+- **Editar o borrar:** desde el mismo globo. Cierra con **`Esc`** o haciendo clic fuera.
+
+### Un día en detalle 🚧
+- Toca un día (su número o su celda) y **se expande al centro** con todo lo de ese día,
+  agrupado por prioridad. Desde ahí también puedes añadir tareas. Cierra con **`Esc`**.
+
+### Mover tareas y bandeja de pendientes 🚧
+- **Arrastra** una tarea a otro día para cambiarle la fecha, o a la **bandeja inferior**
+  para dejarla sin fecha. Arrastra un chip de la bandeja a un día para agendarlo.
+- En un día expandido, arrastrar una tarea entre los grupos de prioridad le **cambia la
+  prioridad**.
+- Alternativa con teclado: edita la tarea desde su globo y cambia la fecha.
+
+### Anotar encima del calendario 🚧
+Un modo aparte para dibujar y poner notas sin molestar al resto.
+- **Entrar y salir:** botón de la barra superior o tecla **`A`**. **`Esc`** siempre sale.
+  Mientras estás anotando no se abren días ni tareas.
+- **Pincel:** elige color (tinta, rojo, verde, latón) y grosor (fino, medio, grueso).
+- **Goma:** borra el trazo completo sobre el que pases.
+- **Deshacer / rehacer:** **`Ctrl+Z`** y **`Ctrl+Shift+Z`**.
+- **Post-its:** añade uno desde la barra de herramientas, escribe en él (hasta 500
+  caracteres), **arrástralo** por la cabecera, **redimensiónalo** desde la esquina
+  inferior derecha y cambia su color (ámbar, musgo, arcilla). Se borra con el botón del
+  propio post-it o con **`Delete`**; con las flechas lo mueves poco a poco.
+- Las anotaciones pertenecen al **mes**: cada mes tiene las suyas, y al volver a él las
+  encuentras donde las dejaste, incluso si cambias el tamaño de la ventana.
+
+## Tus datos
+- Se guardan solo en el **almacenamiento local de tu navegador**. Borrar los datos del
+  sitio los elimina.
+- Si los datos guardados resultan ilegibles, la app **no los sobrescribe**: guarda una
+  copia de respaldo, te lo avisa y te deja elegir **"Empezar de cero"**.
+- Si el navegador no permite guardar (modo privado, almacenamiento lleno), verás un aviso
+  y lo que hagas no se conservará al recargar.
+
+## Teclado
+| Tecla | Acción |
+|---|---|
+| `N` | Nueva tarea 🚧 |
+| `A` | Entrar o salir del modo anotar 🚧 |
+| `Esc` | Cerrar globo, día expandido o modo anotar 🚧 |
+| Flechas / `Enter` | Moverse entre días y abrir el seleccionado 🚧 |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | Deshacer / rehacer un trazo 🚧 |
