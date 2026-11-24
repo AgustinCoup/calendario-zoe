@@ -299,22 +299,6 @@ button { font: inherit; color: inherit; }
   .popover { animation: none; }
 }
 
-/* Tray "+" button. */
-.tray span { flex: 1; }
-.tray-create {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  line-height: 1;
-  font-size: 16px;
-  color: var(--brass2);
-  background: transparent;
-  border: 1px solid var(--brass);
-  border-radius: 50%;
-  cursor: pointer;
-}
-.tray-create:hover { background: #c9a85c44; }
-
 /* Item form: the popover look, centered over a dim backdrop. */
 .form-backdrop {
   position: fixed;

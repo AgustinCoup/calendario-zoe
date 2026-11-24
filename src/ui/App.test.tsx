@@ -63,3 +63,43 @@ test('deleting the item closes the popover and focus lands on the grid', async (
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByRole('grid')).toHaveFocus()
 })
+
+async function seedTray() {
+  const { default: userEvent } = await import('@testing-library/user-event')
+  localStorage.setItem(
+    DEFAULT_STORAGE_KEY,
+    JSON.stringify({ version: 1, items: [{ id: 'p', title: 'Sin fecha', date: null, priority: 'high', done: false, createdAt: 1 }] }),
+  )
+  render(<App />)
+  await userEvent.click(await screen.findByTestId('tray-chip'))
+  return userEvent
+}
+
+test('a tray chip opens the popover anchored to it, flipped above', async () => {
+  const rect = { left: 10, right: 90, top: 700, bottom: 726, width: 80, height: 26, x: 10, y: 700, toJSON: () => ({}) }
+  const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains('tray-chip')
+      ? (rect as DOMRect)
+      : ({ left: 0, right: 320, top: 0, bottom: 200, width: 320, height: 200, x: 0, y: 0, toJSON: () => ({}) } as DOMRect)
+  })
+  Object.defineProperty(window, 'innerHeight', { value: 728, configurable: true })
+  try {
+    await seedTray()
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveTextContent('Sin fecha')
+    expect(parseFloat(dialog.style.top)).toBeLessThan(rect.top)
+  } finally {
+    spy.mockRestore()
+  }
+})
+
+test('finishing or deleting from the tray popover updates the tray', async () => {
+  const userEvent = await seedTray()
+  await userEvent.click(screen.getByRole('button', { name: 'Dar por cumplida' }))
+  expect(screen.getByTestId('tray-chip')).toHaveClass('done')
+  await userEvent.click(screen.getByTestId('tray-chip'))
+  await userEvent.click(screen.getByRole('button', { name: 'Borrar' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Sí, borrar' }))
+  expect(screen.queryByTestId('tray-chip')).toBeNull()
+  expect(screen.getByText('Sin pendientes')).toBeInTheDocument()
+})

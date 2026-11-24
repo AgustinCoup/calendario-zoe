@@ -1,0 +1,102 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { Item, Priority } from '../domain/types'
+import { PRIORITY_TAG } from './priorityPalette'
+import { contrastRatio } from './heatColors'
+import { Tray } from './Tray'
+
+// Stylesheets as plain text: vitest blanks regular CSS imports.
+const sheets = import.meta.glob('../styles/*.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+const baseCss = sheets['../styles/base.css']
+const themeCss = sheets['../styles/theme.css']
+const trayCss = sheets['../styles/tray.css']
+
+const makeItem = (n: number, over: Partial<Item> = {}): Item => ({
+  id: `i${n}`,
+  title: `Pendiente ${n}`,
+  date: null,
+  priority: 'medium',
+  done: false,
+  createdAt: n,
+  ...over,
+})
+
+const renderTray = (items: Item[], handlers: { onOpenTask?: () => void; onCreate?: () => void } = {}) =>
+  render(<Tray items={items} onOpenTask={handlers.onOpenTask ?? vi.fn()} onCreate={handlers.onCreate ?? vi.fn()} />)
+
+const chips = () => screen.queryAllByTestId('tray-chip')
+
+test('shows only the undated items', () => {
+  renderTray([makeItem(1), makeItem(2, { date: '2026-11-10' }), makeItem(3)])
+  expect(chips().map((c) => c.textContent)).toEqual(['Pendiente 1', 'Pendiente 3'])
+})
+
+test('finished items go last', () => {
+  renderTray([makeItem(1, { done: true, priority: 'high' }), makeItem(2, { priority: 'low' })])
+  expect(chips().map((c) => c.textContent)).toEqual(['Pendiente 2', 'Pendiente 1'])
+  expect(chips()[1]).toHaveClass('done')
+})
+
+test.each(['high', 'medium', 'low'] as Priority[])('a %s chip carries the priority colour with AA text', (priority) => {
+  renderTray([makeItem(1, { priority })])
+  const chip = chips()[0]
+  const { background, color } = PRIORITY_TAG[priority]
+  expect(chip).toHaveStyle({ background, color })
+  expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5)
+})
+
+test('a chip click reports the item and the chip element', async () => {
+  const onOpenTask = vi.fn()
+  renderTray([makeItem(1)], { onOpenTask })
+  await userEvent.click(chips()[0])
+  expect(onOpenTask).toHaveBeenCalledWith('i1', chips()[0])
+})
+
+test('the plus button calls onCreate', async () => {
+  const onCreate = vi.fn()
+  renderTray([], { onCreate })
+  await userEvent.click(screen.getByRole('button', { name: 'Nueva tarea en la bandeja' }))
+  expect(onCreate).toHaveBeenCalledTimes(1)
+})
+
+test('shows a muted hint when there are no undated items', () => {
+  renderTray([makeItem(1, { date: '2026-11-10' })])
+  expect(screen.getByText('Sin pendientes')).toBeInTheDocument()
+  expect(chips()).toHaveLength(0)
+})
+
+test('hostile titles render as text and keep the full title accessible', () => {
+  const title = '<img src=x onerror=alert(1)> & "q"'
+  const { container } = renderTray([makeItem(1, { title })])
+  expect(container.querySelector('img')).toBeNull()
+  expect(chips()[0]).toHaveTextContent(title)
+  expect(screen.getByRole('button', { name: title })).toHaveAttribute('title', title)
+})
+
+describe('layout', () => {
+  beforeEach(() => {
+    const style = document.createElement('style')
+    style.textContent = `${themeCss}\n${trayCss}`
+    document.head.append(style)
+  })
+  afterEach(() => document.head.querySelectorAll('style').forEach((s) => s.remove()))
+
+  test('with 40 items the scroller scrolls horizontally and the tray stays 26px', () => {
+    const { container } = renderTray(Array.from({ length: 40 }, (_, i) => makeItem(i)))
+    const tray = container.querySelector('.tray') as HTMLElement
+    const scroller = within(tray).getByRole('list').parentElement as HTMLElement
+    expect(getComputedStyle(scroller).overflowX).toBe('auto')
+    expect(getComputedStyle(scroller).whiteSpace).toBe('nowrap')
+    expect(tray).toBeInTheDocument()
+    expect(baseCss).toMatch(/\.tray\s*{[^}]*height:\s*var\(--tray-h\)/)
+    expect(themeCss).toMatch(/--tray-h:\s*26px/)
+    expect(chips()).toHaveLength(40)
+  })
+
+  test('the scroller is keyboard-focusable and chips use an inset focus outline', () => {
+    const { container } = renderTray([makeItem(1)])
+    const scroller = container.querySelector('.tray-scroll') as HTMLElement
+    expect(scroller).toHaveAttribute('tabindex', '0')
+    expect(trayCss).toMatch(/\.tray-chip:focus-visible\s*{[^}]*outline-offset:\s*-/)
+  })
+})

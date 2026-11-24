@@ -138,7 +138,7 @@ export function App() {
           }}
         />
       )}
-      <Tray onCreate={() => openCreate(null)} />
+      <Tray items={items} onOpenTask={openTask} onCreate={() => openCreate(null)} />
       {form && (
         <ItemForm
           key={form.key}
