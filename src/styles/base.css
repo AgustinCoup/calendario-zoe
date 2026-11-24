@@ -238,3 +238,63 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* Task popover: parchment balloon anchored to its task. */
+.popover {
+  position: fixed;
+  z-index: 20;
+  width: min(320px, calc(100vw - 16px));
+  padding: 14px 16px 12px;
+  color: #2b2114;
+  background: linear-gradient(165deg, #f6ebc6, #dfcf9f);
+  border: 1px solid #8a6d35;
+  border-radius: 6px;
+  box-shadow: 0 18px 40px #000a, 0 4px 10px #0006, inset 0 0 22px #5b441e30;
+  font-family: var(--font-text);
+  transform-origin: top left;
+  animation: pop-in 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.pop-title { margin: 0 0 6px; font-family: var(--font-display); font-size: 22px; font-weight: 400; line-height: 1.15; }
+.pop-meta { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; }
+.pop-tag { padding: 1px 9px; border-radius: 10px; font-size: 14px; font-weight: 700; }
+.pop-note { margin: 10px 0 0; font-size: 17px; line-height: 1.25; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pop-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pop-actions button {
+  padding: 4px 11px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #2b2114;
+  background: #efe2b6;
+  border: 1px solid #8a6d35;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+.pop-actions button:hover { filter: brightness(1.06); }
+.pop-actions button:focus-visible { outline: 2px solid #2b2114; outline-offset: 2px; }
+.pop-actions .pop-finish { color: #f4f9ea; background: #3f6a2c; border-color: #2c4d1e; }
+.pop-actions .pop-delete { color: #fff1dc; background: #9a3329; border-color: #6e211a; }
+
+/* Embers rise from a finished task (added to <body> by burstEmbers). */
+.ember {
+  position: fixed;
+  z-index: 30;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: #ffc36b;
+  box-shadow: 0 0 10px 3px #ffc36bbb;
+  animation: ember-up 1.3s ease-out forwards;
+}
+@keyframes ember-up {
+  from { opacity: 1; transform: translate(0, 0); }
+  to { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popover { animation: none; }
+}

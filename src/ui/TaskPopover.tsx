@@ -1,0 +1,122 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { Item, Priority } from '../domain/types'
+import type { Action } from '../state/itemsReducer'
+import { burstEmbers } from './embers'
+
+const GAP = 8
+const MARGIN = 8
+
+/** Tag fill and text per priority; each pair reaches AA contrast (tested). */
+export const PRIORITY_TAG: Record<Priority, { label: string; background: string; color: string }> = {
+  high: { label: 'Alta', background: '#9a3329', color: '#fff1dc' },
+  medium: { label: 'Media', background: '#d9a23c', color: '#2b2114' },
+  low: { label: 'Baja', background: '#4d6e3a', color: '#f6f0d8' },
+}
+
+interface Size {
+  w: number
+  h: number
+}
+
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max))
+
+/** Below the anchor, or above when there is no room; always inside the viewport. */
+export function popoverPosition(
+  anchor: DOMRect,
+  popover: Size,
+  viewport: Size,
+): { left: number; top: number } {
+  const left = clamp(anchor.left, MARGIN, Math.max(MARGIN, viewport.w - popover.w - MARGIN))
+  const below = anchor.bottom + GAP
+  const above = anchor.top - GAP - popover.h
+  const fitsBelow = below + popover.h <= viewport.h - MARGIN
+  const top = fitsBelow || above < MARGIN ? below : above
+  return { left, top: clamp(top, MARGIN, Math.max(MARGIN, viewport.h - popover.h - MARGIN)) }
+}
+
+interface Props {
+  item: Item
+  anchor: HTMLElement
+  dispatch: (action: Action) => void
+  onClose: () => void
+  onEdit: (item: Item) => void
+}
+
+export function TaskPopover({ item, anchor, dispatch, onClose, onEdit }: Props) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  const [isConfirming, setIsConfirming] = useState(false)
+  const tag = PRIORITY_TAG[item.priority]
+
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const { offsetWidth: w, offsetHeight: h } = el
+    setPos(
+      popoverPosition(anchor.getBoundingClientRect(), { w, h }, { w: window.innerWidth, h: window.innerHeight }),
+    )
+  }, [anchor, isConfirming])
+
+  useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('button')?.focus()
+    return () => {
+      if (anchor.isConnected) anchor.focus()
+    }
+  }, [anchor])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Node
+      if (!ref.current?.contains(target) && !anchor.contains(target)) onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onDown)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('mousedown', onDown)
+    }
+  }, [anchor, onClose])
+
+  const handleFinish = () => {
+    if (!item.done) burstEmbers(anchor.getBoundingClientRect())
+    dispatch({ type: 'toggleDone', id: item.id })
+    onClose()
+  }
+
+  const handleDelete = () => {
+    if (!isConfirming) return setIsConfirming(true)
+    dispatch({ type: 'remove', id: item.id })
+    onClose()
+  }
+
+  return (
+    <div
+      ref={ref}
+      className="popover"
+      role="dialog"
+      aria-label={item.title}
+      style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
+    >
+      <h2 className="pop-title">{item.title}</h2>
+      <div className="pop-meta">
+        {item.time && <span>{item.time}</span>}
+        <span className="pop-tag" style={{ background: tag.background, color: tag.color }}>
+          {tag.label}
+        </span>
+      </div>
+      {item.note && <p className="pop-note">{item.note}</p>}
+      <div className="pop-actions">
+        <button type="button" className="pop-finish" onClick={handleFinish}>
+          {item.done ? 'Deshacer' : 'Dar por cumplida'}
+        </button>
+        <button type="button" onClick={() => onEdit(item)}>
+          Editar
+        </button>
+        <button type="button" className="pop-delete" onClick={handleDelete}>
+          {isConfirming ? 'Sí, borrar' : 'Borrar'}
+        </button>
+      </div>
+    </div>
+  )
+}
