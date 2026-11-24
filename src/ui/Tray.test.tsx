@@ -1,15 +1,16 @@
+// @ts-expect-error @types/node is not installed; vitest runs in Node so the module exists.
+import { readFileSync } from 'node:fs'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Item, Priority } from '../domain/types'
 import { PRIORITY_TAG } from './priorityPalette'
 import { contrastRatio } from './heatColors'
-import { Tray } from './Tray'
+import { DONE_CHIP, Tray } from './Tray'
 
-// Stylesheets as plain text: vitest blanks regular CSS imports.
-const sheets = import.meta.glob('../styles/*.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
-const baseCss = sheets['../styles/base.css']
-const themeCss = sheets['../styles/theme.css']
-const trayCss = sheets['../styles/tray.css']
+const readCss = (name: string): string => readFileSync(`src/styles/${name}`, 'utf8')
+const baseCss = readCss('base.css')
+const themeCss = readCss('theme.css')
+const trayCss = readCss('tray.css')
 
 const makeItem = (n: number, over: Partial<Item> = {}): Item => ({
   id: `i${n}`,
@@ -35,6 +36,7 @@ test('finished items go last', () => {
   renderTray([makeItem(1, { done: true, priority: 'high' }), makeItem(2, { priority: 'low' })])
   expect(chips().map((c) => c.textContent)).toEqual(['Pendiente 2', 'Pendiente 1'])
   expect(chips()[1]).toHaveClass('done')
+  expect(chips()[1]).toHaveStyle({ background: DONE_CHIP.background, color: DONE_CHIP.color })
 })
 
 test.each(['high', 'medium', 'low'] as Priority[])('a %s chip carries the priority colour with AA text', (priority) => {
@@ -87,7 +89,6 @@ describe('layout', () => {
     const scroller = within(tray).getByRole('list').parentElement as HTMLElement
     expect(getComputedStyle(scroller).overflowX).toBe('auto')
     expect(getComputedStyle(scroller).whiteSpace).toBe('nowrap')
-    expect(tray).toBeInTheDocument()
     expect(baseCss).toMatch(/\.tray\s*{[^}]*height:\s*var\(--tray-h\)/)
     expect(themeCss).toMatch(/--tray-h:\s*26px/)
     expect(chips()).toHaveLength(40)
@@ -98,5 +99,41 @@ describe('layout', () => {
     const scroller = container.querySelector('.tray-scroll') as HTMLElement
     expect(scroller).toHaveAttribute('tabindex', '0')
     expect(trayCss).toMatch(/\.tray-chip:focus-visible\s*{[^}]*outline-offset:\s*-/)
+  })
+})
+
+test('finished chips keep their title text at AA contrast', () => {
+  expect(contrastRatio(DONE_CHIP.color, DONE_CHIP.background)).toBeGreaterThanOrEqual(4.5)
+  expect(trayCss).not.toMatch(/.tray-chip.dones*{[^}]*opacity/)
+})
+
+describe('wheel scrolling', () => {
+  const setup = (overflow: boolean) => {
+    const { container } = renderTray([makeItem(1)])
+    const el = container.querySelector('.tray-scroll') as HTMLElement
+    Object.defineProperty(el, 'scrollWidth', { value: overflow ? 800 : 100, configurable: true })
+    Object.defineProperty(el, 'clientWidth', { value: 100, configurable: true })
+    return el
+  }
+
+  test('a vertical wheel scrolls the strip sideways when it overflows', () => {
+    const el = setup(true)
+    const ev = new WheelEvent('wheel', { deltaY: 40, cancelable: true, bubbles: true })
+    el.dispatchEvent(ev)
+    expect(el.scrollLeft).toBe(40)
+    expect(ev.defaultPrevented).toBe(true)
+  })
+
+  test('does nothing when nothing overflows', () => {
+    const el = setup(false)
+    const ev = new WheelEvent('wheel', { deltaY: 40, cancelable: true, bubbles: true })
+    el.dispatchEvent(ev)
+    expect(el.scrollLeft).toBe(0)
+    expect(ev.defaultPrevented).toBe(false)
+  })
+
+  test('the scrollbar is thin and visible', () => {
+    expect(trayCss).toMatch(/scrollbar-width: thin/)
+    expect(trayCss).not.toMatch(/scrollbar-width: none/)
   })
 })

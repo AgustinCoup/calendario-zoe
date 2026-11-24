@@ -164,7 +164,8 @@ test('after saving an edit that moves the task out of view focus lands on the gr
   const { fireEvent } = await import('@testing-library/react')
   seed()
   await openEdit()
-  fireEvent.change(within(dialog()).getByLabelText('Fecha'), { target: { value: '' } })
+  // Another month: the task leaves the visible grid without becoming undated.
+  fireEvent.change(within(dialog()).getByLabelText('Fecha'), { target: { value: '2000-01-15' } })
   await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
   expect(screen.getByRole('grid')).toHaveFocus()
 })
@@ -178,4 +179,13 @@ test('cancelling an edit with Esc or Cancelar focuses the task block', async () 
   await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
   await userEvent.click(within(dialog()).getByRole('button', { name: 'Cancelar' }))
   expect(screen.getByTestId('task-block')).toHaveFocus()
+})
+
+test('editing an undated tray chip returns focus to that chip', async () => {
+  seed({ date: null })
+  render(<App />)
+  await userEvent.click(await screen.findByTestId('tray-chip'))
+  await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+  await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
+  expect(screen.getByTestId('tray-chip')).toHaveFocus()
 })

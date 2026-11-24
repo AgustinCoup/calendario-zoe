@@ -92,7 +92,7 @@ export function App() {
     if (active && active !== document.body) return
     const id = lastFormItemId.current
     lastFormItemId.current = null
-    const blocks = id ? Array.from(document.querySelectorAll<HTMLElement>('[data-item-id]')).filter((el) => el.dataset.itemId === id) : []
+    const blocks = id ? Array.from(document.querySelectorAll<HTMLElement>('[data-item-id], [data-tray-id]')).filter((el) => (el.dataset.itemId ?? el.dataset.trayId) === id) : []
     // With a day open only its rows qualify: the grid blocks sit behind the modal backdrop.
     const hasPanel = document.querySelector('.day-panel') !== null
     const block = hasPanel ? blocks.find((el) => el.closest('.day-panel')) : blocks[0]
