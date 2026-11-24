@@ -50,8 +50,10 @@ test('changing the month by keyboard closes the popover', async () => {
   const userEvent = await openSeededTask()
   expect(screen.getByRole('dialog')).toBeInTheDocument()
   screen.getByRole('button', { name: 'Mes siguiente' }).focus()
+  const next = screen.getByRole('button', { name: 'Mes siguiente' })
   await userEvent.keyboard('{Enter}')
   expect(screen.queryByRole('dialog')).toBeNull()
+  expect(next).toHaveFocus()
 })
 
 test('deleting the item closes the popover and focus lands on the grid', async () => {

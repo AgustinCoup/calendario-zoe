@@ -77,8 +77,11 @@ export function TaskPopover({ item, anchor, dispatch, onClose, onEdit }: Props) 
     ref.current?.querySelector<HTMLElement>('button')?.focus()
     return () => {
       // The anchor is gone when its item was deleted or the month changed: land on the grid.
-      const target = anchor.isConnected ? anchor : document.querySelector<HTMLElement>('[role="grid"]')
-      target?.focus()
+      if (anchor.isConnected) return anchor.focus()
+      // Never steal focus that already sits on another control (e.g. the month arrows).
+      const active = document.activeElement
+      const isLost = !active || active === document.body || ref.current?.contains(active)
+      if (isLost) document.querySelector<HTMLElement>('[role="grid"]')?.focus()
     }
   }, [anchor])
 
