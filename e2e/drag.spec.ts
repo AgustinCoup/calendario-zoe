@@ -92,10 +92,17 @@ test('Escape while dragging cancels without moving anything', async ({ page }) =
 const MAX_ARROW_PRESSES = 12
 const announcement = (page: Page) => page.locator('[role="status"]').last()
 
-/** Presses `key` until the screen-reader live region says the lifted task is over `text`. */
+/**
+ * Presses `key` until the screen-reader live region says the lifted task is over `text`.
+ * Each step waits for the live region to change: the lift first says "recogida" and only then reports
+ * the starting target, and keys pressed before that (or before the previous move rendered) are lost.
+ */
 async function arrowUntil(page: Page, key: string, text: RegExp) {
+  await expect(announcement(page)).toContainText('sobre')
   for (let i = 0; i < MAX_ARROW_PRESSES; i++) {
+    const before = (await announcement(page).textContent()) ?? ''
     await page.keyboard.press(key)
+    await expect(announcement(page)).not.toHaveText(before)
     if (text.test((await announcement(page).textContent()) ?? '')) return
   }
   throw new Error(`never announced ${text} after ${MAX_ARROW_PRESSES} presses of ${key}`)

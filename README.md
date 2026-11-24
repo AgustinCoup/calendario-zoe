@@ -81,6 +81,21 @@ Un modo aparte para dibujar y poner notas sin molestar al resto.
 - Si el navegador no permite guardar (modo privado, almacenamiento lleno), verás un aviso
   y lo que hagas no se conservará al recargar.
 
+## Si no ves animaciones
+La app respeta la preferencia del sistema **"reducir movimiento"** (`prefers-reduced-motion`).
+Si está activada, se apagan **todas** las animaciones a propósito: el crecimiento de los días,
+el globo al abrirse, las brasas al finalizar una tarea, el cambio de tamaño de filas y
+columnas y los efectos al pasar el ratón. El día expandido solo aparece con un fundido breve.
+
+En Windows 10/11 esa preferencia se activa cuando **"Mostrar animaciones en Windows"** está
+desactivado:
+- Windows 11: *Configuración > Accesibilidad > Efectos visuales > Efectos de animación*.
+- Windows 10: *Configuración > Accesibilidad > Pantalla > Mostrar animaciones en Windows*.
+
+Actívalo y recarga la página. En macOS es *Ajustes del Sistema > Accesibilidad > Pantalla >
+Reducir movimiento* (debe estar desactivado), y en Linux depende del entorno de escritorio.
+No hay un interruptor propio dentro de la app: se sigue la preferencia del sistema.
+
 ## Teclado
 | Tecla | Acción |
 |---|---|

@@ -24,6 +24,11 @@ export async function open(page: Page, seeds: Seed[]) {
     [STORAGE_KEY, doc],
   )
   await page.goto('/')
+  await settled(page)
 }
+
+/** Waits until the grid's weight transition (0.5 s) is over, so cells are not measured or hit while moving. */
+export const settled = (page: Page) =>
+  page.waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition))
 
 export const cell = (page: Page, date: string) => page.locator(`[role="gridcell"][data-date="${date}"]`)
