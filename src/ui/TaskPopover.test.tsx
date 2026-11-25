@@ -196,3 +196,43 @@ test('unmounting with focus still inside the popover returns it to the anchor', 
   unmount()
   expect(anchor).toHaveFocus()
 })
+
+describe('the task date under the title', () => {
+  test('names the date in Spanish', () => {
+    setup()
+    expect(screen.getByTestId('pop-date')).toHaveTextContent('martes 24 de noviembre de 2026')
+  })
+
+  test('says "Sin fecha" for a task in the tray', () => {
+    setup({ date: null })
+    expect(screen.getByTestId('pop-date')).toHaveTextContent('Sin fecha')
+  })
+
+  test('sits between the title and the priority line', () => {
+    setup()
+    const order = Array.from(screen.getByRole('dialog').children).map((el) => el.className)
+    expect(order.indexOf('pop-title')).toBeLessThan(order.indexOf('pop-date'))
+    expect(order.indexOf('pop-date')).toBeLessThan(order.indexOf('pop-meta'))
+  })
+})
+
+describe('the delete confirmation', () => {
+  test('shows a visible Cancelar next to "Sí, borrar", and Cancelar goes back without deleting', async () => {
+    const { dispatch, onClose } = setup()
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar' }))
+    expect(screen.getByRole('button', { name: 'Sí, borrar' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Borrar' })).toHaveFocus()
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  test('Esc still closes the balloon', async () => {
+    const { onClose } = setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar' }))
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalled()
+  })
+})

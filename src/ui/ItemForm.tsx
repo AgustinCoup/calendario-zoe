@@ -27,6 +27,8 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
   const uid = useId()
   const titleRef = useRef<HTMLInputElement>(null)
   const noteRef = useRef<HTMLTextAreaElement>(null)
+  const dateRef = useRef<HTMLInputElement>(null)
+  const timeRef = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(initial?.title ?? '')
   const [note, setNote] = useState(initial?.note ?? '')
   const [date, setDate] = useState((initial ? initial.date : defaultDate) ?? '')
@@ -65,7 +67,10 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
     if (date && !isRealDateKey(date)) next.date = 'La fecha no es válida (desde 1900).'
     if (time && !TIME_RE.test(time)) next.time = 'La hora no es válida.'
     setErrors(next)
-    if (!result.ok || next.date || next.time) return
+    // The first invalid field, in form order, takes the focus (and its error is announced by aria-describedby).
+    const firstInvalid = next.title ? titleRef : next.date ? dateRef : next.time ? timeRef : null
+    if (firstInvalid) return firstInvalid.current?.focus()
+    if (!result.ok) return
     const cleanNote = note.trim()
     onSubmit({
       title: result.title,
@@ -130,6 +135,7 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
             <label htmlFor={`${uid}-d`}>Fecha</label>
             <input
               id={`${uid}-d`}
+              ref={dateRef}
               type="date"
               min={MIN_DATE_KEY}
               max={MAX_DATE_KEY}
@@ -145,6 +151,7 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
             <label htmlFor={`${uid}-h2`}>Hora</label>
             <input
               id={`${uid}-h2`}
+              ref={timeRef}
               type="time"
               value={time}
               {...invalid('time')}

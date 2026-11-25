@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { DEFAULT_STORAGE_KEY } from '../storage/itemStorage'
 import { App } from './App'
 
@@ -103,4 +103,28 @@ test('finishing or deleting from the tray popover updates the tray', async () =>
   await userEvent.click(screen.getByRole('button', { name: 'Sí, borrar' }))
   expect(screen.queryByTestId('tray-chip')).toBeNull()
   expect(screen.getByText('Sin pendientes')).toBeInTheDocument()
+})
+
+describe('today moves on at midnight', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    vi.setSystemTime(new Date('2026-11-24T23:59:50'))
+  })
+  afterEach(() => vi.useRealTimers())
+
+  const todayCell = () => document.querySelector('[role="gridcell"][aria-current="date"]')?.getAttribute('data-date')
+
+  test('the highlighted day and the N shortcut follow the new date without a reload', async () => {
+    render(<App />)
+    expect(todayCell()).toBe('2026-11-24')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(11_000)
+    })
+    expect(todayCell()).toBe('2026-11-25')
+    expect(document.querySelectorAll('.today-label')).toHaveLength(1)
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: 'n' })
+    })
+    expect(screen.getByLabelText('Fecha')).toHaveValue('2026-11-25')
+  })
 })

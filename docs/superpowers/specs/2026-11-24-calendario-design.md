@@ -131,7 +131,11 @@ Item { id, title, note?, date: 'YYYY-MM-DD' | null, time?: 'HH:mm',
   contador "N/1000" y corta de inmediato lo que se pega de más; crear y editar (reductor)
   también la cortan. Lo ya guardado se conserva tal cual al cargar: solo editar la recorta.
 - Tocar una tarea → **globo** anclado a ella: título, hora, prioridad, nota completa,
-  "Finalizar", editar, borrar. Se cierra al hacer clic fuera o con `Esc`.
+  "Finalizar", editar, borrar. Se cierra al hacer clic fuera o con `Esc`. **[mi decisión]**
+  Bajo el título muestra la fecha completa de la tarea o "Sin fecha"; el borrado pide
+  confirmación con "Sí, borrar" y un botón "Cancelar" visible (además de `Esc`, que cierra
+  el globo sin borrar). Al fallar la validación del formulario, el foco va al primer campo
+  inválido. "Hoy" se refresca solo a medianoche y al volver a una pestaña dormida.
 - Finalizar → la tarea se tacha, se atenúa y salen brasas; deja de contar para el calor.
 - Mover: arrastrar entre días y desde/hacia la bandeja. Cambiar prioridad: en el globo
   y arrastrando entre grupos de prioridad dentro del día expandido **[mi decisión]**.

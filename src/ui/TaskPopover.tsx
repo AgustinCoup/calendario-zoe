@@ -1,4 +1,7 @@
+import { format } from 'date-fns'
+import { es } from 'date-fns/locale'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { parseDateKey } from '../domain/dates'
 import type { Item } from '../domain/types'
 import type { Action } from '../state/itemsReducer'
 import { burstEmbers } from './embers'
@@ -41,6 +44,7 @@ export function TaskPopover({ item, anchor, dispatch, onClose, onEdit }: Props) 
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
   const [isConfirming, setIsConfirming] = useState(false)
+  const deleteRef = useRef<HTMLButtonElement>(null)
   const tag = PRIORITY_TAG[item.priority]
 
   const place = useCallback(() => {
@@ -107,6 +111,11 @@ export function TaskPopover({ item, anchor, dispatch, onClose, onEdit }: Props) 
     onClose()
   }
 
+  const cancelDelete = () => {
+    setIsConfirming(false)
+    deleteRef.current?.focus() // the Cancelar button that had focus is about to leave
+  }
+
   return (
     <div
       ref={ref}
@@ -116,6 +125,9 @@ export function TaskPopover({ item, anchor, dispatch, onClose, onEdit }: Props) 
       style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
     >
       <h2 className="pop-title">{item.title}</h2>
+      <p className="pop-date" data-testid="pop-date">
+        {item.date ? format(parseDateKey(item.date), "EEEE d 'de' MMMM 'de' yyyy", { locale: es }) : 'Sin fecha'}
+      </p>
       <div className="pop-meta">
         {item.time && <span>{item.time}</span>}
         <span className="pop-tag" style={{ background: tag.background, color: tag.color }}>
@@ -130,9 +142,14 @@ export function TaskPopover({ item, anchor, dispatch, onClose, onEdit }: Props) 
         <button type="button" onClick={() => onEdit(item)}>
           Editar
         </button>
-        <button type="button" className="pop-delete" onClick={handleDelete}>
+        <button ref={deleteRef} type="button" className="pop-delete" onClick={handleDelete}>
           {isConfirming ? 'Sí, borrar' : 'Borrar'}
         </button>
+        {isConfirming && (
+          <button type="button" onClick={cancelDelete}>
+            Cancelar
+          </button>
+        )}
       </div>
     </div>
   )

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { shiftMonth, todayKey } from '../domain/dates'
+import { shiftMonth } from '../domain/dates'
 import type { DateKey, Item } from '../domain/types'
 import { createItem } from '../state/itemsReducer'
 import type { ItemDraft } from '../state/itemsReducer'
@@ -23,6 +23,7 @@ import { TaskPopover } from './TaskPopover'
 import { Tray } from './Tray'
 import { TopBar } from './TopBar'
 import { useCreateHotkey } from './useCreateHotkey'
+import { useToday } from './useToday'
 
 // One instance for the whole app: useItems keys its save effect on it.
 const storage = createLocalItemStorage()
@@ -38,6 +39,7 @@ type FormState = { key: string; initial?: Item; defaultDate: string | null }
 
 export function App() {
   const { items, dispatch, storageIssue, startFresh, backupOk } = useItems(storage)
+  const today = useToday()
   const [month, setMonth] = useState(currentMonth)
   const monthKey = `${month.year}-${String(month.monthIndex + 1).padStart(2, '0')}`
   const {
@@ -113,9 +115,9 @@ export function App() {
     [openForm],
   )
   const closeForm = useCallback(() => setForm(null), [])
-  const createToday = useCallback(() => openCreate(todayKey()), [openCreate])
+  const createToday = useCallback(() => openCreate(today), [openCreate, today])
   // N: the expanded day if there is one, else today.
-  const createForDay = useCallback(() => openCreate(day?.key ?? todayKey()), [openCreate, day])
+  const createForDay = useCallback(() => openCreate(day?.key ?? today), [openCreate, day, today])
   useCreateHotkey(createForDay, !form && !dragActive && !isAnnotating)
 
   const { announcement, rememberFocus } = useAnnotateFocus(isAnnotating)
@@ -211,6 +213,7 @@ export function App() {
         <MonthGrid
           month={month}
           items={items}
+          today={today}
           onOpenDay={openDay}
           onOpenTask={openTask}
           onShiftMonth={shift}

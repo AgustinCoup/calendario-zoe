@@ -31,6 +31,40 @@ describe('validateTitle', () => {
   })
 })
 
+describe('ItemForm invalid field focus', () => {
+  it('focuses the title when it is the invalid one', async () => {
+    setup()
+    screen.getByLabelText('Fecha').focus()
+    await submit()
+    expect(titleField()).toHaveFocus()
+  })
+
+  it('focuses the date when only the date is invalid', async () => {
+    setup()
+    await userEvent.type(titleField(), 'Tarea')
+    fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '1800-01-01' } })
+    titleField().focus()
+    await submit()
+    expect(screen.getByLabelText('Fecha')).toHaveFocus()
+    expect(screen.getByLabelText('Fecha')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('goes to the first invalid field in form order when several fail', async () => {
+    setup()
+    fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '1800-01-01' } })
+    screen.getByLabelText('Fecha').focus()
+    await submit()
+    expect(titleField()).toHaveFocus()
+  })
+
+  it('moves no focus when everything is valid', async () => {
+    const { onSubmit } = setup()
+    await userEvent.type(titleField(), 'Tarea')
+    await submit()
+    expect(onSubmit).toHaveBeenCalled()
+  })
+})
+
 describe('ItemForm note limit', () => {
   const noteField = () => screen.getByLabelText('Nota') as HTMLTextAreaElement
 

@@ -23,7 +23,8 @@ npm run e2e        # pruebas de extremo a extremo (antes: npx playwright install
 ### El calendario
 - Ocupa **toda la pantalla**. Arriba, una barra mínima con las flechas **‹ ›** para cambiar
   de mes; abajo, la bandeja de pendientes.
-- La semana empieza en **lunes**. El día de hoy se marca en ámbar y con la etiqueta "hoy".
+- La semana empieza en **lunes**. El día de hoy se marca en ámbar y con la etiqueta "hoy"; la marca pasa sola al día siguiente
+  a medianoche (y al volver a una pestaña que estuvo dormida), sin recargar.
 - Los **días con tareas crecen** y muestran hora, título y descripción directamente en la
   vista general; los **días vacíos se encogen**. Si una descripción es larga, el día se
   extiende sobre los días vacíos que tiene a la derecha, sin tapar nunca uno con tareas.
@@ -52,6 +53,10 @@ accesible de la celda dice "vence hoy", "vence mañana", "vence en N días" o "v
 - **Finalizar:** en el globo, **"Dar por cumplida"**. La tarea se tacha, se atenúa y deja de
   contar para el color del día. Se puede **deshacer** con el mismo botón.
 - **Editar o borrar:** desde el mismo globo. Cierra con **`Esc`** o haciendo clic fuera.
+  "Borrar" pide confirmación con **"Sí, borrar"** y un botón **"Cancelar"** (volver atrás sin
+  cerrar el globo); `Esc` cierra el globo sin borrar. Bajo el título, el globo dice la fecha de
+  la tarea ("martes 24 de noviembre de 2026") o "Sin fecha".
+- **Formulario:** si falta algo o es inválido, el foco va al primer campo con error.
 
 ### Un día en detalle
 - Toca un día (su número o su celda) y **se expande al centro** con todo lo de ese día,
