@@ -287,3 +287,27 @@ describe('deleteFolder', () => {
     expect(next.items.every((i) => ids.has(i.folderId))).toBe(true)
   })
 })
+
+describe('reorder', () => {
+  const seed = (): ItemsState => ({
+    folders: [GENERAL_FOLDER],
+    items: [
+      { id: 'a', title: 'a', date: '2026-11-24', folderId: 'general', order: 0, done: false, createdAt: 1 },
+      { id: 'b', title: 'b', date: '2026-11-24', folderId: 'general', order: 1, done: false, createdAt: 2 },
+      { id: 'c', title: 'c', date: '2026-11-25', folderId: 'general', order: 0, done: false, createdAt: 3 },
+    ],
+  })
+  it('assigns dense orders in the given sequence and touches nothing else', () => {
+    const state = deepFreeze(seed())
+    const next = itemsReducer(state, { type: 'reorder', ids: ['b', 'a'] })
+    expect(next.items.map((i) => [i.id, i.order])).toEqual([['a', 1], ['b', 0], ['c', 0]])
+    expect(next.folders).toBe(state.folders)
+  })
+  it('ignores unknown ids and returns the same state when nothing changes', () => {
+    const state = seed()
+    expect(itemsReducer(state, { type: 'reorder', ids: ['a', 'b'] })).toBe(state)
+    expect(itemsReducer(state, { type: 'reorder', ids: [] })).toBe(state)
+    expect(itemsReducer(state, { type: 'reorder', ids: ['zz', 'a'] })).toBe(state)
+    expect(itemsReducer(state, { type: 'reorder', ids: ['zz', 'b', 'a'] }).items.map((i) => i.order)).toEqual([1, 0, 0])
+  })
+})

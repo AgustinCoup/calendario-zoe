@@ -129,3 +129,28 @@ test('a v1 document is migrated to v2 behind a backup and the v1 copy stays', as
   expect(await page.evaluate((k) => localStorage.getItem(k), MIGRATION_BACKUP_KEY)).toBe(v1)
   expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY_V1)).toBe(v1)
 })
+
+test('the form saves folder, start and duration; the month shows HH:MM and the popover the range', async ({ page }) => {
+  await open(page, [], [{ id: 'work', name: 'Trabajo', color: '#35629a', createdAt: 1 }])
+  await page.keyboard.press('n')
+  await page.getByLabel('Título').fill('Reunión')
+  await page.getByLabel('Carpeta').selectOption('work')
+  await page.getByLabel('Hora').fill('09:30')
+  await page.getByLabel('Duración (min)').fill('20')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  // Invalid: the form stays open and the first invalid field has the focus.
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.getByLabel('Duración (min)')).toBeFocused()
+  await expect(page.getByRole('alert')).toContainText('múltiplo de 15')
+  await page.getByLabel('Duración (min)').fill('90')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  const block = cell(page, TODAY).locator('[data-testid="task-block"]')
+  await expect(block).toContainText('09:30Reunión')
+  await expect(block).toHaveCSS('background-color', 'rgb(53, 98, 154)')
+  await block.click()
+  await expect(page.getByTestId('pop-time')).toHaveText('09:30 – 11:00 (1 h 30 min)')
+  await expect(page.getByRole('dialog').getByText('Trabajo')).toBeVisible()
+  await expect.poll(async () => JSON.parse((await stored(page))!).items[0]).toMatchObject({
+    folderId: 'work', start: '09:30', durationMin: 90,
+  })
+})

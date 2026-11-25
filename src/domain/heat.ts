@@ -1,6 +1,6 @@
 import type { Item } from './types'
 
-/** Every pending task weighs the same until folders drive the colour (priorities no longer exist). */
+/** Every pending task weighs the same (the colour of a cell comes from the folders, not from a task weight). */
 const TASK_WEIGHT = 1
 
 const HEAT_SATURATION = 3.4

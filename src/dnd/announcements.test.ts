@@ -1,4 +1,7 @@
-import { announcements, describeTarget } from './announcements'
+import { GENERAL_FOLDER } from '../domain/folders'
+import { createAnnouncements, describeTarget } from './announcements'
+
+const announcements = createAnnouncements()
 
 const active = (title?: string) => ({ id: 'a', data: { current: title === undefined ? undefined : { title } }, rect: { current: { initial: null, translated: null } } })
 const over = (id: string) => ({ id, rect: {} as never, disabled: false, data: { current: undefined } })
@@ -6,12 +9,32 @@ const over = (id: string) => ({ id, rect: {} as never, disabled: false, data: { 
 describe('describeTarget', () => {
   it.each([
     ['tray', 'pendientes'],
-    ['panel:day', 'el panel del día'],
+    ['panel:day', 'el final de la lista del día'],
+    ['dayitem:zz', 'otra tarea del día'],
+    ['folder:zz', 'una carpeta'],
     ['priority:high', 'una zona no válida'],
     ['day:2026-11-24', 'martes 24 de noviembre'],
     ['whatever', 'una zona no válida'],
   ])('%s -> %s', (id, text) => {
     expect(describeTarget(id)).toBe(text)
+  })
+})
+
+describe('describeTarget with names', () => {
+  const names = {
+    folders: [GENERAL_FOLDER, { id: 'work', name: 'Trabajo', color: '#35629a', createdAt: 1 }],
+    items: [{ id: 'b', title: 'Llamar', date: null, folderId: 'general', done: false, createdAt: 1 }],
+  }
+  it('names the folder and the task', () => {
+    expect(describeTarget('folder:work', names)).toBe('la carpeta Trabajo')
+    expect(describeTarget('dayitem:b', names)).toBe('la tarea Llamar')
+  })
+  it('announces a drag over a folder tab by its name', () => {
+    const over = { id: 'folder:work', rect: {} as never, disabled: false, data: { current: undefined } }
+    const a = { id: 'a', data: { current: { title: 'Pintar' } }, rect: { current: { initial: null, translated: null } } }
+    expect(createAnnouncements(names).onDragEnd!({ active: a as never, over: over as never })).toBe(
+      'Tarea Pintar soltada sobre la carpeta Trabajo.',
+    )
   })
 })
 

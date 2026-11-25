@@ -155,7 +155,7 @@ button { font: inherit; color: inherit; }
   color: inherit;
 }
 
-/* Tasks: the whole surface carries the priority colour (inline background). */
+/* Tasks: the whole surface carries the folder colour (inline background). */
 .cell-body {
   flex: 1;
   min-height: 0;
@@ -185,7 +185,7 @@ button { font: inherit; color: inherit; }
   transition: filter 0.2s, transform 0.2s;
 }
 .task:hover { filter: brightness(1.12); transform: translateX(2px); }
-/* The ink edge comes from --done-edge (priorityPalette); focus.css composes it with the focus band. */
+/* The ink edge comes from --done-edge (folderColors.ts); focus.css composes it with the focus band. */
 .task.done { box-shadow: var(--done-edge); }
 .task.done .task-title { text-decoration: line-through; }
 .task-title { display: block; font-size: 15px; font-weight: 700; line-height: 1.1; }

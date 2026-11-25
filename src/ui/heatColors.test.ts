@@ -1,8 +1,6 @@
 import { effectiveHeat } from '../domain/heat'
 import { CREAM_TEXT, GRADIENT_LIGHTEN, INK_TEXT, contrastRatio, dimColors, heatColors } from './heatColors'
 import { mix } from './contrast'
-import { resolveColor } from '../test-utils/tokens'
-import { TASK_COLORS } from './priorityPalette'
 
 const MIN = 4.5
 
@@ -50,11 +48,5 @@ describe('contrastRatio', () => {
   it('is 21 for black on white and symmetric', () => {
     expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 5)
     expect(contrastRatio('#ffffff', '#000000')).toBeCloseTo(21, 5)
-  })
-})
-
-describe('task fill (temporary: every task in the General folder tone)', () => {
-  it('text reaches AA on the fill', () => {
-    expect(contrastRatio(resolveColor(TASK_COLORS.color), TASK_COLORS.background)).toBeGreaterThanOrEqual(MIN)
   })
 })

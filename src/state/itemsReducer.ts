@@ -16,6 +16,8 @@ export type Action =
   | { type: 'remove'; id: string }
   | { type: 'toggleDone'; id: string }
   | { type: 'moveTo'; id: string; date: DateKey | null }
+  /** Manual order: the listed tasks get the dense orders 0, 1, 2... in this sequence (unknown ids are skipped). */
+  | { type: 'reorder'; ids: string[] }
   | FolderAction
 
 /** One past the highest order among the untimed tasks of `date` (the undated group when null); 0 for an empty day. */
@@ -68,6 +70,14 @@ function applyUpdate(state: ItemsState, id: string, patch: Extract<Action, { typ
   })
 }
 
+function reorder(state: ItemsState, ids: readonly string[]): ItemsState {
+  const known = ids.filter((id) => state.items.some((item) => item.id === id))
+  const orderOf = new Map(known.map((id, index) => [id, index]))
+  const isChanged = state.items.some((item) => orderOf.has(item.id) && item.order !== orderOf.get(item.id))
+  if (!isChanged) return state
+  return { ...state, items: state.items.map((item) => (orderOf.has(item.id) ? { ...item, order: orderOf.get(item.id) } : item)) }
+}
+
 export function itemsReducer(state: ItemsState, action: Action): ItemsState {
   switch (action.type) {
     case 'replaceAll':
@@ -83,6 +93,8 @@ export function itemsReducer(state: ItemsState, action: Action): ItemsState {
       return mapItem(state, action.id, (item) => ({ ...item, done: !item.done }))
     case 'moveTo':
       return mapItem(state, action.id, (item, others) => place(item, { ...item, date: action.date }, others))
+    case 'reorder':
+      return reorder(state, action.ids)
     case 'addFolder':
       return addFolder(state, action.folder)
     case 'updateFolder':

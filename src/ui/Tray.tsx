@@ -6,7 +6,8 @@ import { useDropTarget } from '../dnd/useDropTarget'
 import { useItemDraggable } from '../dnd/useItemDraggable'
 import { sortItems } from '../domain/order'
 import type { Item } from '../domain/types'
-import { DONE_STRIPE_WIDTH, DONE_SURFACE, TASK_COLORS } from './priorityPalette'
+import { DONE_SURFACE, taskStyle } from './folderColors'
+import { useFolders } from './FoldersContext'
 
 export const DONE_CHIP = DONE_SURFACE
 
@@ -47,9 +48,7 @@ interface ChipProps {
 
 function TrayChip({ item, tabIndex, onOpen }: ChipProps) {
   const drag = useItemDraggable(item, 'tray')
-  const style = item.done
-    ? { ...DONE_CHIP, borderLeft: `${DONE_STRIPE_WIDTH} solid ${TASK_COLORS.background}` }
-    : TASK_COLORS
+  const style = taskStyle(item, useFolders())
   return (
     <button
       ref={drag.ref}

@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import type { Item } from '../domain/types'
 import { contrastRatio } from './heatColors'
-import { TASK_COLORS } from './priorityPalette'
+import { GENERAL_FOLDER } from '../domain/folders'
+import { textColorOn } from './folderColors'
+import { FoldersContext } from './FoldersContext'
 import { resolveColor, tokens } from '../test-utils/tokens'
 import { popoverPosition, TaskPopover } from './TaskPopover'
 import { burstEmbers } from './embers'
@@ -92,8 +94,33 @@ test('moves focus into the popover and back to the anchor on unmount', () => {
   expect(document.activeElement).toBe(anchor)
 })
 
-test('the folder tag (temporary General tone) reaches AA contrast', () => {
-  expect(contrastRatio(resolveColor(TASK_COLORS.color), resolveColor(TASK_COLORS.background))).toBeGreaterThanOrEqual(4.5)
+test('the folder tag shows the folder name in its colour with AA text', () => {
+  const work = { id: 'work', name: 'Trabajo', color: '#35629a', createdAt: 2 }
+  const anchor = document.createElement('button')
+  document.body.appendChild(anchor)
+  render(
+    <FoldersContext.Provider value={[GENERAL_FOLDER, work]}>
+      <TaskPopover item={{ ...item, folderId: 'work' }} anchor={anchor} dispatch={vi.fn()} onClose={vi.fn()} onEdit={vi.fn()} />
+    </FoldersContext.Provider>,
+  )
+  const tag = screen.getByText('Trabajo')
+  expect(tag).toHaveStyle({ background: work.color, color: textColorOn(work.color) })
+  expect(contrastRatio(resolveColor(textColorOn(work.color)), work.color)).toBeGreaterThanOrEqual(4.5)
+})
+
+test('shows the start with its duration, and just the start when there is none', () => {
+  setup({ durationMin: 90 })
+  expect(screen.getByTestId('pop-time')).toHaveTextContent('09:30 – 11:00 (1 h 30 min)')
+})
+
+test('a start without duration shows only the start', () => {
+  setup()
+  expect(screen.getByTestId('pop-time')).toHaveTextContent(/^09:30$/)
+})
+
+test('an untimed task shows no time line', () => {
+  setup({ start: undefined })
+  expect(screen.queryByTestId('pop-time')).toBeNull()
 })
 
 describe('popoverPosition', () => {

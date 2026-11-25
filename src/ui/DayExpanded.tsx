@@ -1,15 +1,17 @@
 import { useDndContext } from '@dnd-kit/core'
-import { useEffect, useId, useRef } from 'react'
+import { useCallback, useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { MouseEvent } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { PANEL_DROP_ID } from '../dnd/resolveDrop'
+import { dayItemDropId, PANEL_DROP_ID } from '../dnd/resolveDrop'
 import { useDropTarget } from '../dnd/useDropTarget'
 import { useItemDraggable } from '../dnd/useItemDraggable'
 import { parseDateKey } from '../domain/dates'
 import { sortItems } from '../domain/order'
 import type { DateKey, Item } from '../domain/types'
+import { taskStyle } from './folderColors'
+import { useFolders } from './FoldersContext'
 import { trapTab } from './focusTrap'
 import { useGrowFrom } from './useGrowFrom'
 
@@ -28,14 +30,27 @@ interface Props {
 
 function DayItem({ item, onOpen }: { item: Item; onOpen: Props['onOpenTask'] }) {
   const drag = useItemDraggable(item, 'day')
+  // Only pending untimed rows take part in the manual order: they are the drop targets.
+  const drop = useDropTarget(dayItemDropId(item.id), item.done || Boolean(item.start))
+  const { ref: setDragRef } = drag
+  const { ref: setDropRef } = drop
+  const setRef = useCallback(
+    (el: HTMLButtonElement | null) => {
+      setDragRef(el)
+      setDropRef(el)
+    },
+    [setDragRef, setDropRef],
+  )
   return (
     <button
-      ref={drag.ref}
+      ref={setRef}
       {...drag.bind}
+      {...drop.attrs}
       type="button"
       data-testid="day-item"
       data-item-id={item.id}
-      className={`day-item${item.done ? ' done' : ''}${drag.isDragging ? ' dragging' : ''}`}
+      className={`day-item${item.done ? ' done' : ''}${drag.isDragging ? ' dragging' : ''}${drop.isOver ? ' drop-over' : ''}`}
+      style={taskStyle(item, useFolders())}
       onClick={(e) => onOpen(item.id, e.currentTarget)}
     >
       <span className="day-item-title">
@@ -52,11 +67,11 @@ interface ListProps {
   onOpen: Props['onOpenTask']
 }
 
-/** TEMPORARY (Task 21 makes it the single hour-then-manual list): one list instead of the priority groups. */
+/** The day as one list: timed tasks by hour, then the untimed ones in their manual order. */
 function DayList({ items, onOpen }: ListProps) {
   const drop = useDropTarget(PANEL_DROP_ID)
   return (
-    <section ref={drop.ref} {...drop.attrs} className={`day-group${drop.isOver ? ' drop-over' : ''}`}>
+    <section ref={drop.ref} {...drop.attrs} className={`day-list${drop.isOver ? ' drop-over' : ''}`}>
       {items.length === 0 ? (
         <p className="day-empty">Nada por aquí</p>
       ) : (

@@ -1,7 +1,7 @@
 # Calendario Zoe
 
 Un calendario mensual a pantalla completa para planificar el día a día: tareas y eventos
-con prioridad, una bandeja de pendientes y anotaciones a mano alzada. Estética sobria de
+con carpetas de color, una bandeja de pendientes y anotaciones a mano alzada. Estética sobria de
 bosque y pergamino. Todo se guarda en tu navegador; no hay cuentas ni servidor.
 
 > **Estado:** todas las funciones descritas aquí están construidas. El diseño completo está en
@@ -44,11 +44,18 @@ accesible de la celda dice "vence hoy", "vence mañana", "vence en N días" o "v
   contador "N/1000"; lo que se pega de más se corta. Una nota ya guardada más larga se
   conserva: al editarla no se corta nada de lo que tenía (el contador muestra su longitud, p. ej.
   "1500/1500", y un aviso dice que ya no se puede alargar más); solo una nota nueva o corta se
-  limita a 1 000), fecha, hora y
-  prioridad. Sin fecha, la tarea va a la bandeja de pendientes.
-- **Prioridad:** cada tarea se pinta con el color de su prioridad: **rojo** (alta),
-  **ámbar** (media) o **verde** (baja). Dentro de un día se ordenan por prioridad, luego
-  por hora.
+  limita a 1 000), carpeta, fecha, hora de inicio y duración (opcionales). Sin fecha, la tarea
+  va a la bandeja de pendientes.
+- **Carpeta:** cada tarea pertenece a una carpeta ("General" por defecto) y se pinta con el
+  color de su carpeta; el texto es crema o tinta según el contraste (siempre AA). Las
+  prioridades ya no existen.
+- **Hora y duración:** la hora (`HH:MM`) y la duración (minutos, múltiplo de 15, de 15 a
+  1440) son opcionales; una duración necesita hora de inicio y la tarea no puede pasar de las
+  24:00. Si hay hora sin duración se guarda solo la hora. En la rejilla del mes, las tareas con
+  hora muestran `HH:MM` delante del título.
+- **Orden dentro de un día:** primero las tareas con hora (por hora; si empatan, por orden de
+  creación) y después las sin hora en orden manual; las terminadas van al final de su grupo.
+  Una tarea que llega a un día (desde otro día, la bandeja o al crearla) se coloca al final.
 - **Ver el detalle:** toca una tarea y se abre un globo con su información completa. Con
   teclado: enfoca el día en la rejilla, pulsa **`Intro`** (se abre el día) y, dentro del panel,
   `Tab` hasta la tarea y `Intro` o `Espacio` abren su globo.
@@ -62,21 +69,22 @@ accesible de la celda dice "vence hoy", "vence mañana", "vence en N días" o "v
 
 ### Un día en detalle
 - Toca un día (su número o su celda) y **se expande al centro** con todo lo de ese día,
-  agrupado por prioridad. Desde ahí también puedes añadir tareas. Cierra con **`Esc`**.
+  en una sola lista (con hora, luego en orden manual), cada tarea con el color de su
+  carpeta. Desde ahí también puedes añadir tareas. Cierra con **`Esc`**.
 
 ### Mover tareas y bandeja de pendientes
 - **Arrastra** una tarea a otro día para cambiarle la fecha, o a la **bandeja inferior**
   para dejarla sin fecha. Arrastra un chip de la bandeja a un día para agendarlo.
-- En un día expandido, arrastrar una tarea entre los grupos de prioridad le **cambia la
-  prioridad**.
+- En un día expandido, arrastrar una tarea sin hora sobre otra la **reordena** dentro del día
+  (solo las tareas sin hora y sin terminar se reordenan).
 - Con teclado: enfoca una tarea o chip (los chips de la bandeja: `Tab` hasta la bandeja y
   **flechas ← →**, `Inicio` / `Fin` entre ellos; las tareas de la rejilla: `Tab` desde la celda
   enfocada recorre las tareas visibles de ese día) y pulsa **`M`** para levantarla, mueve con las
-  **flechas** entre días, bandeja y prioridades, suelta con **`Espacio`** o **`Intro`** y
+  **flechas** entre días y bandeja (en el panel de un día, entre sus tareas sin hora), suelta con **`Espacio`** o **`Intro`** y
   cancela con **`Esc`** (en un día expandido, `Esc` solo cancela el arrastre). `Intro` o
   `Espacio` sobre una tarea siguen abriéndola. Desde la rejilla, `M` + flechas + `Espacio` mueve
-  la tarea a cualquier día o a la bandeja; desde el panel de un día solo se cambia la
-  prioridad. La **fecha** también se cambia con el globo de la tarea, **Editar** y el campo de fecha.
+  la tarea a cualquier día o a la bandeja; desde el panel de un día `M` + flechas
+  + `Espacio` reordena las tareas sin hora. La **fecha** también se cambia con el globo de la tarea, **Editar** y el campo de fecha.
 - Con el dedo: el arrastre táctil no está optimizado; usa el campo de fecha al editar.
 
 ### Anotar encima del calendario

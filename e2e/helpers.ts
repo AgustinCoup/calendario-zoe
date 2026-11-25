@@ -11,13 +11,18 @@ export interface Seed {
   title: string
   date: string | null
   note?: string
+  folderId?: string
+  order?: number
+  start?: string
+  durationMin?: number
+  done?: boolean
 }
 
 const toItem = (s: Seed, i: number) => ({ folderId: 'general', done: false, createdAt: i + 1, ...s })
 
-export async function open(page: Page, seeds: Seed[]) {
+export async function open(page: Page, seeds: Seed[], extraFolders: object[] = []) {
   await page.clock.setFixedTime(NOW)
-  const doc = JSON.stringify({ version: 2, folders: [GENERAL], items: seeds.map(toItem) })
+  const doc = JSON.stringify({ version: 2, folders: [GENERAL, ...extraFolders], items: seeds.map(toItem) })
   // Seed once: a reload must keep what the drag saved.
   await page.addInitScript(
     ([key, value]) => {

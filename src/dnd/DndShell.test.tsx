@@ -6,6 +6,9 @@ import { DayCell } from '../ui/DayCell'
 import { DayExpanded } from '../ui/DayExpanded'
 import { TaskBlock } from '../ui/TaskBlock'
 import { Tray } from '../ui/Tray'
+import { GENERAL_FOLDER } from '../domain/folders'
+import { textColorOn } from '../ui/folderColors'
+import { FoldersContext } from '../ui/FoldersContext'
 import { collisionDetection, DndShell, handleDragEnd } from './DndShell'
 import { DragPreview } from './DragPreview'
 import { scopeToOpenPanel } from './dropScope'
@@ -38,6 +41,21 @@ describe('handleDragEnd', () => {
     expect(dispatch).toHaveBeenCalledExactlyOnceWith(expected)
   })
 
+  test('dropping on a folder tab changes the folder and keeps the date', () => {
+    const dispatch = vi.fn()
+    const expected = { type: 'update', id: 'a', patch: { folderId: 'work' } }
+    expect(handleDragEnd(dragEvent('a', 'folder:work'), items, dispatch)).toEqual(expected)
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith(expected)
+  })
+
+  test('dropping on another row of the day panel reorders the day (it sees all the items)', () => {
+    const dispatch = vi.fn()
+    const day = [makeItem({ id: 'a', order: 0 }), makeItem({ id: 'b', order: 1 })]
+    const expected = { type: 'reorder', ids: ['b', 'a'] }
+    expect(handleDragEnd(dragEvent('a', 'dayitem:b'), day, dispatch)).toEqual(expected)
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith(expected)
+  })
+
   test.each([
     ['nothing (or a cancelled drag)', 'a', null],
     ['the same day', 'a', 'day:2026-11-24'],
@@ -56,6 +74,11 @@ describe('scopeToOpenPanel', () => {
   test('keeps only the panel list while the panel is open', () => {
     const all = [{ id: 'day:2026-11-24' }, { id: 'tray' }, { id: 'panel:day' }]
     expect(ids(scopeToOpenPanel(all))).toEqual(['panel:day'])
+  })
+
+  test('the rows of the panel are part of the open panel', () => {
+    const all = [{ id: 'day:2026-11-24' }, { id: 'dayitem:a' }, { id: 'panel:day' }]
+    expect(ids(scopeToOpenPanel(all))).toEqual(['dayitem:a', 'panel:day'])
   })
 
   test('keeps everything when no panel is open', () => {
@@ -109,7 +132,7 @@ describe('drop targets', () => {
     expect(dropIds()).toEqual(['tray'])
   })
 
-  test('the day panel list is a target', () => {
+  test('the day panel list and each pending untimed row are targets', () => {
     shell(
       <DayExpanded
         dateKey="2026-11-24"
@@ -120,7 +143,7 @@ describe('drop targets', () => {
         onCreate={vi.fn()}
       />,
     )
-    expect(dropIds()).toEqual(['panel:day'])
+    expect(dropIds()).toEqual(['panel:day', 'dayitem:a'])
   })
 })
 
@@ -289,6 +312,15 @@ describe('pointer collisions', () => {
 })
 
 describe('DragPreview', () => {
+  test('takes the colour of the folder with AA text', () => {
+    render(
+      <FoldersContext.Provider value={[GENERAL_FOLDER, { id: 'work', name: 'Trabajo', color: '#35629a', createdAt: 2 }]}>
+        <DragPreview item={makeItem({ folderId: 'work' })} />
+      </FoldersContext.Provider>,
+    )
+    expect(screen.getByTestId('drag-preview')).toHaveStyle({ background: '#35629a', color: textColorOn('#35629a') })
+  })
+
   test('shows the time before the title only when the item has one', () => {
     const { unmount } = render(<DragPreview item={makeItem({ start: '09:30' })} />)
     expect(screen.getByTestId('drag-preview').querySelector('em')).toHaveTextContent('09:30')

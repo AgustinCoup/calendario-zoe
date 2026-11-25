@@ -1,7 +1,8 @@
 import type { CSSProperties, MouseEvent } from 'react'
 import { useItemDraggable } from '../dnd/useItemDraggable'
 import type { Item } from '../domain/types'
-import { DONE_STRIPE_EDGE, DONE_STRIPE_WIDTH, DONE_SURFACE, TASK_COLORS } from './priorityPalette'
+import { DONE_STRIPE_EDGE, taskStyle } from './folderColors'
+import { useFolders } from './FoldersContext'
 
 interface Props {
   item: Item
@@ -12,17 +13,12 @@ interface Props {
 
 export function TaskBlock({ item, onOpen, isTabStop = false }: Props) {
   const drag = useItemDraggable(item, 'grid')
+  const folders = useFolders()
   const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()
     onOpen(item.id, e.currentTarget)
   }
-  const style: CSSProperties = item.done
-    ? ({
-        ...DONE_SURFACE,
-        '--done-edge': DONE_STRIPE_EDGE,
-        borderLeft: `${DONE_STRIPE_WIDTH} solid ${TASK_COLORS.background}`,
-      } as CSSProperties)
-    : TASK_COLORS
+  const style = (item.done ? { ...taskStyle(item, folders), '--done-edge': DONE_STRIPE_EDGE } : taskStyle(item, folders)) as CSSProperties
   return (
     <button
       ref={drag.ref}

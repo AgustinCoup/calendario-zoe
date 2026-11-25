@@ -18,7 +18,7 @@ El calendario es la pantalla. No hay una "app con un calendario dentro".
 
 **Objetivos**
 - Calendario mensual que ocupa **toda la pantalla**, sin paneles fijos.
-- Crear tareas/eventos, finalizarlos, moverlos entre días y ordenarlos por prioridad.
+- Crear tareas/eventos, finalizarlos, moverlos entre días y ordenarlos por prioridad (reemplazado por carpetas, tanda 2 §3).
 - Ver los detalles importantes (hora, título, descripción) **desde la vista general**
   en los días con contenido.
 - Sensación de calidad: animaciones suaves, respuesta inmediata, estética coherente.
@@ -47,7 +47,7 @@ El calendario es la pantalla. No hay una "app con un calendario dentro".
   centro** con animación y muestra todo lo de ese día.
 - **Pendientes sin fecha:** una **bandeja inferior** mínima, pegada al borde, de
   la que se arrastran tareas a un día.
-- **Prioridad:** cada tarea se pinta **con el color de su prioridad en toda su
+- **Prioridad (reemplazado por carpetas, tanda 2 §3):** cada tarea se pinta **con el color de su prioridad en toda su
   superficie** (alta = rojo ladrillo, media = ámbar, baja = verde musgo).
 - **Días ocupados ganan espacio, los vacíos se encogen**, **sin superponer**.
   Las filas y columnas se reparten el espacio según su contenido.
@@ -97,7 +97,7 @@ Item { id, title, note?, date: 'YYYY-MM-DD' | null, time?: 'HH:mm',
 - `date = null` → vive en la **bandeja de pendientes**.
 - "Evento" = item con `time`; "tarea" = item sin hora. Mismo tratamiento visual y
   mismas acciones. Si más adelante hace falta distinguirlos, se añade `kind`.
-- El orden dentro de un día es: **prioridad (alta primero) → hora → creación**.
+- El orden dentro de un día es: **prioridad (reemplazado por carpetas, tanda 2 §3) (alta primero) → hora → creación**.
 
 ## 7. Comportamiento
 
@@ -120,30 +120,30 @@ Item { id, title, note?, date: 'YYYY-MM-DD' | null, time?: 'HH:mm',
   columnas) son un punto de partida, no un requisito.
 
 **Calor**
-- `carga = Σ peso(prioridad)` con alta 1,4 / media 1 / baja 0,7; `calor = min(1, carga/3,4)`.
+- `carga = Σ peso(prioridad (reemplazado por carpetas, tanda 2 §3))` con alta 1,4 / media 1 / baja 0,7; `calor = min(1, carga/3,4)`.
 - Color de celda = mezcla de pergamino y rojo terroso según `calor`; sobre ~0,55 el
   texto pasa a crema para mantener contraste. Items finalizados **no cuentan**.
 
 **Tareas**
 - Crear: botón "+" en la barra superior, doble clic en un día, y tecla `N`; abre el
-  formulario en el globo/día expandido. Campos: título, nota, fecha, hora, prioridad.
+  formulario en el globo/día expandido. Campos: título, nota, fecha, hora, prioridad (reemplazado por carpetas, tanda 2 §3).
   **[mi decisión]** La nota admite hasta **1 000 puntos de código**: el formulario muestra el
   contador "N/1000" y corta de inmediato lo que se pega de más; crear y editar (reductor)
   también la cortan. Lo ya guardado se conserva tal cual al cargar, y **nunca se corta una nota
   ya larga al guardar**: el límite efectivo de `update` (y del formulario) es el mayor entre
   1 000 y la longitud de la nota guardada, así que editarla no la recorta, solo impide alargarla
   (el contador muestra "N/<esa longitud>" y un aviso lo explica); crear sigue limitando a 1 000.
-- Tocar una tarea → **globo** anclado a ella: título, hora, prioridad, nota completa,
+- Tocar una tarea → **globo** anclado a ella: título, hora, prioridad (reemplazado por carpetas, tanda 2 §3), nota completa,
   "Finalizar", editar, borrar. Se cierra al hacer clic fuera o con `Esc`. **[mi decisión]**
   Bajo el título muestra la fecha completa de la tarea o "Sin fecha"; el borrado pide
   confirmación con "Sí, borrar" y un botón "Cancelar" visible (además de `Esc`, que cierra
   el globo sin borrar). Al fallar la validación del formulario, el foco va al primer campo
   inválido. "Hoy" se refresca solo a medianoche y al volver a una pestaña dormida.
 - Finalizar → la tarea se tacha, se atenúa y salen brasas; deja de contar para el calor.
-- Mover: arrastrar entre días y desde/hacia la bandeja. Cambiar prioridad: en el globo
+- Mover: arrastrar entre días y desde/hacia la bandeja. Cambiar prioridad (reemplazado por carpetas, tanda 2 §3): en el globo
   y arrastrando entre grupos de prioridad dentro del día expandido **[mi decisión]**.
 - Día expandido: la celda crece al centro de la pantalla con animación y lista todo,
-  agrupado/ordenado por prioridad, con alta rápida de nuevas tareas.
+  agrupado/ordenado por prioridad (reemplazado por carpetas, tanda 2 §3), con alta rápida de nuevas tareas.
 
 ## 7b. Reglas de detalle **[mi decisión, tras la revisión del constructor]**
 
@@ -166,7 +166,7 @@ Item { id, title, note?, date: 'YYYY-MM-DD' | null, time?: 'HH:mm',
 - Siempre 6 filas.
 
 **Desbordamiento:** si una celda no puede mostrar todos sus items, muestra los de
-mayor prioridad que quepan y un indicador "+N más". Tocarlo abre el día expandido.
+mayor prioridad (reemplazado por carpetas, tanda 2 §3) que quepan y un indicador "+N más". Tocarlo abre el día expandido.
 No hay scroll dentro de las celdas.
 
 **Gestos**
@@ -178,7 +178,7 @@ No hay scroll dentro de las celdas.
 - Arrastre: se puede soltar sobre cualquier celda visible y sobre la bandeja. Una
   celda extendida cuenta como su propio día; las celdas ocultas por la extensión no
   son destino. No existe orden manual: el orden es siempre calculado (sección 6).
-  Dentro del día expandido, arrastrar entre grupos de prioridad cambia la prioridad.
+  Dentro del día expandido, arrastrar entre grupos de prioridad (reemplazado por carpetas, tanda 2 §3) cambia la prioridad.
   Desde el día expandido no se arrastra a otros días (se cierra y se arrastra en la
   rejilla).
 - Bandeja: se desplaza en horizontal si hay muchos chips.
@@ -191,7 +191,7 @@ y "+N más" de la celda que es la parada (la enfocada) llevan `tabindex=0`, de m
 recorre las tareas visibles de ese día y `M` + flechas + `Espacio` las mueve a cualquier día o
 a la bandeja; los de los demás días llevan `tabindex=-1` (enfocables por clic y por código) y
 no añaden paradas. Dentro del día expandido las tareas también son paradas, `Enter`/`Espacio`
-abren su globo y `M` cambia la prioridad. La bandeja es otra única parada con *roving tabindex* entre sus chips
+abren su globo y `M` cambia la prioridad (reemplazado por carpetas, tanda 2 §3). La bandeja es otra única parada con *roving tabindex* entre sus chips
 (←/→/Inicio/Fin; `Enter` abre el globo). Los marcos de post-it fuera del modo anotar
 conservan una parada cada uno. La alternativa de teclado al arrastre
 (mover item a otro día) se diseña en la implementación.
@@ -216,7 +216,7 @@ para ver el look, el reparto de espacio y las interacciones; no se reutiliza su 
   nunca es menos rojo. El color pasa por `heatColors` como siempre (AA en los dos extremos
   del degradado, también en otros meses). Para no depender solo del color, el nombre
   accesible de la celda añade "vencida", "vence hoy", "vence mañana" o "vence en N días".
-- **Prioridad (relleno de toda la tarea):** alta `#9a3329`, media `#d9a23c`, baja `#4d6e3a`.
+- **Prioridad (reemplazado por carpetas, tanda 2 §3) (relleno de toda la tarea):** alta `#9a3329`, media `#d9a23c`, baja `#4d6e3a`.
 - **Acentos:** latón `#c9a85c`/`#ecd391`; hoy en ámbar `#f0a73a` con brillo.
 - **Tipografía:** *Lora* (400, 500, 600 y cursiva 400; subsets latin y latin-ext por tildes y
   ñ) para todo el texto de lectura y de interfaz menor de 20 px: títulos de tarea, notas,
@@ -229,7 +229,7 @@ para ver el look, el reparto de espacio y las interacciones; no se reutiliza su 
   legible a tamaños de celda.
 - **Globo de detalle:** pergamino claro con sombra profunda; botón verde "Dar por cumplida".
 - **Bandeja inferior:** tira de madera cálida con filo de latón, chips con el color
-  de prioridad.
+  de prioridad (reemplazado por carpetas, tanda 2 §3).
 - **Movimiento:** transiciones de 200–500 ms con easing suave; respetar
   `prefers-reduced-motion`. Un botón de 24 px al final de la barra superior (visible también
   en modo anotar, tras la tira del pincel) cicla "sistema / activadas / desactivadas" y se
@@ -243,7 +243,7 @@ para ver el look, el reparto de espacio y las interacciones; no se reutiliza su 
   a 4,5). Cambios mínimos: (1) los días de otros meses se atenúan mezclando su color de
   fondo un 40 % hacia el verde del bosque (`#4a6a40`) y recalculando el texto con
   `heatColors`, sin `opacity`; (2) las tareas finalizadas en la rejilla usan el mismo
-  pergamino apagado `#cdbd91` con texto tinta que las del cajón, con la prioridad como
+  pergamino apagado `#cdbd91` con texto tinta que las del cajón, con la prioridad (reemplazado por carpetas, tanda 2 §3) como
   franja izquierda de 4 px, sin `opacity`; (3) el foco visible es un anillo de dos tonos
   (línea tinta + banda latón `#ecd391`, interior en celdas, bloques y fichas) para que al
   menos un tono llegue a 3:1 sobre pergamino, oro, rojo y verde; (4) con
@@ -254,11 +254,11 @@ para ver el look, el reparto de espacio y las interacciones; no se reutiliza su 
   aclarada un 14 %, esquina superior izquierda donde van el número y "hoy"); los fondos
   cálidos con texto crema se oscurecen lo mínimo necesario (heat 0,6 a 0,7 y los mismos
   de otros meses). Las tareas finalizadas llevan además un filo de tinta de 1 px junto a
-  la franja, para que la prioridad media (oro sobre pergamino, 1,2:1) se distinga.
+  la franja, para que la prioridad (reemplazado por carpetas, tanda 2 §3) media (oro sobre pergamino, 1,2:1) se distinga.
 
 ## 9. Restricciones de calidad
 
-- Contraste de texto AA en todas las combinaciones de prioridad y calor.
+- Contraste de texto AA en todas las combinaciones de prioridad (reemplazado por carpetas, tanda 2 §3) y calor.
 - Todo utilizable con teclado (navegar días, abrir/cerrar globo, finalizar, mover), con una
   parada de `Tab` para la rejilla (más las tareas de la celda enfocada) y otra para la bandeja
   (no una por tarea de todo el mes).

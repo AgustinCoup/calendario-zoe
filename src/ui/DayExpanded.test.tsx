@@ -2,7 +2,10 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import type { Item } from '../domain/types'
+import { GENERAL_FOLDER } from '../domain/folders'
+import { textColorOn } from './folderColors'
 import { DayExpanded } from './DayExpanded'
+import { FoldersContext } from './FoldersContext'
 
 const KEY = '2026-11-24'
 const mk = (over: Partial<Item> & { id: string }): Item => ({
@@ -149,4 +152,42 @@ test('grows from the cell by default and only fades under prefers-reduced-motion
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q }))
   setup()
   expect(screen.getByRole('dialog')).toHaveAttribute('data-motion', 'fade')
+})
+
+describe('folder colours and drop targets', () => {
+  const WORK = { id: 'work', name: 'Trabajo', color: '#35629a', createdAt: 2 }
+
+  test('a pending row carries its folder colour with AA text; a finished row a stripe of it', () => {
+    render(
+      <FoldersContext.Provider value={[GENERAL_FOLDER, WORK]}>
+        <DayExpanded
+          dateKey={KEY}
+          items={[mk({ id: 'p', folderId: 'work', order: 0 }), mk({ id: 'd', folderId: 'work', done: true, order: 1 })]}
+          originRect={rect}
+          onClose={vi.fn()}
+          onOpenTask={vi.fn()}
+          onCreate={vi.fn()}
+        />
+      </FoldersContext.Provider>,
+    )
+    expect(rows()[0]).toHaveStyle({ background: WORK.color, color: textColorOn(WORK.color) })
+    expect(rows()[1].style.borderLeft).toContain('rgb(53, 98, 154)')
+    expect(rows()[1]).toHaveClass('done')
+  })
+
+  test('only pending untimed rows are drop targets (timed and finished ones are not reorderable)', () => {
+    setup()
+    const ids = rows().map((r) => r.getAttribute('data-drop-id'))
+    expect(ids).toEqual([null, 'dayitem:m1', 'dayitem:b1', null])
+  })
+
+  test('the list itself is the target for the end of the day', () => {
+    setup()
+    expect(document.querySelector('.day-list')).toHaveAttribute('data-drop-id', 'panel:day')
+  })
+
+  test('the panel is one list: no priority headings', () => {
+    setup()
+    expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0)
+  })
 })

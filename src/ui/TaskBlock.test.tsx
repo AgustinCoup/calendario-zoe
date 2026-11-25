@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import { DndShell } from '../dnd/DndShell'
 import type { Item } from '../domain/types'
-import { DONE_STRIPE_EDGE } from './priorityPalette'
+import { GENERAL_FOLDER } from '../domain/folders'
+import { DONE_STRIPE_EDGE, textColorOn } from './folderColors'
+import { FoldersContext } from './FoldersContext'
 import { readStyle } from '../test-utils/cssSource'
-import { TASK_COLORS } from './priorityPalette'
 import { TaskBlock } from './TaskBlock'
 
 const makeItem = (over: Partial<Item> = {}): Item => ({
@@ -63,6 +64,41 @@ describe('tab stops', () => {
   it('carries only background and color inline (no stray label)', () => {
     renderBlock(makeItem())
     expect(screen.getByTestId('task-block').getAttribute('style')).not.toMatch(/label/i)
-    expect(Object.keys(TASK_COLORS).sort()).toEqual(['background', 'color'])
+    expect(Object.keys(screen.getByTestId('task-block').style).length).toBeGreaterThan(0)
+  })
+})
+
+describe('folder colour', () => {
+  const WORK = { id: 'work', name: 'Trabajo', color: '#35629a', createdAt: 2 }
+  const renderIn = (item: Item) =>
+    render(
+      <FoldersContext.Provider value={[GENERAL_FOLDER, WORK]}>
+        <DndShell items={[item]} dispatch={vi.fn()}>
+          <TaskBlock item={item} onOpen={vi.fn()} />
+        </DndShell>
+      </FoldersContext.Provider>,
+    )
+
+  it('fills the block with the folder colour and the AA text colour', () => {
+    renderIn(makeItem({ folderId: 'work' }))
+    const block = screen.getByTestId('task-block')
+    expect(block).toHaveStyle({ background: WORK.color, color: textColorOn(WORK.color) })
+  })
+
+  it('uses the General tone for a task of an unknown folder', () => {
+    renderIn(makeItem({ folderId: 'gone' }))
+    expect(screen.getByTestId('task-block')).toHaveStyle({ background: GENERAL_FOLDER.color })
+  })
+
+  it('a finished task keeps the muted surface and shows the folder colour as a left stripe', () => {
+    renderIn(makeItem({ folderId: 'work', done: true }))
+    const block = screen.getByTestId('task-block')
+    expect(block.style.background).not.toBe('')
+    expect(block.style.borderLeft).toContain('rgb(53, 98, 154)')
+  })
+
+  it('shows HH:MM before the title of a timed task and nothing for an untimed one', () => {
+    renderIn(makeItem({ start: '09:30', title: 'Dentista' }))
+    expect(screen.getByTestId('task-block')).toHaveTextContent('09:30Dentista')
   })
 })

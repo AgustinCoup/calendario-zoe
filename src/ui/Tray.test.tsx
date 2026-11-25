@@ -2,7 +2,9 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Item } from '../domain/types'
 import { readStyle } from '../test-utils/cssSource'
-import { TASK_COLORS } from './priorityPalette'
+import { GENERAL_FOLDER } from '../domain/folders'
+import { textColorOn } from './folderColors'
+import { FoldersContext } from './FoldersContext'
 import { resolveColor } from '../test-utils/tokens'
 import { contrastRatio } from './heatColors'
 import { DONE_CHIP, Tray } from './Tray'
@@ -39,12 +41,16 @@ test('finished items go last', () => {
   expect(chips()[1]).toHaveStyle({ color: DONE_CHIP.color })
 })
 
-test('a chip carries the task colour (temporary General tone) with AA text', () => {
-  renderTray([makeItem(1)])
-  const chip = chips()[0]
-  const { background, color } = TASK_COLORS
-  expect(chip).toHaveStyle({ background, color })
-  expect(contrastRatio(resolveColor(color), resolveColor(background))).toBeGreaterThanOrEqual(4.5)
+test('a chip carries its folder colour with AA text', () => {
+  const work = { id: 'work', name: 'Trabajo', color: '#35629a', createdAt: 2 }
+  render(
+    <FoldersContext.Provider value={[GENERAL_FOLDER, work]}>
+      <Tray items={[makeItem(1, { folderId: 'work' }), makeItem(2)]} onOpenTask={vi.fn()} onCreate={vi.fn()} />
+    </FoldersContext.Provider>,
+  )
+  expect(chips()[0]).toHaveStyle({ background: work.color, color: textColorOn(work.color) })
+  expect(chips()[1]).toHaveStyle({ background: GENERAL_FOLDER.color, color: textColorOn(GENERAL_FOLDER.color) })
+  expect(contrastRatio(resolveColor(textColorOn(work.color)), work.color)).toBeGreaterThanOrEqual(4.5)
 })
 
 test('a chip click reports the item and the chip element', async () => {

@@ -145,3 +145,54 @@ test('keyboard: M, arrows and Space send a task to the tray', async ({ page }) =
   await expect(page.locator('[data-tray-id="t1"]')).toBeVisible()
 })
 
+
+const orderOf = async (page: Page, ids: string[]) =>
+  Promise.all(ids.map(async (id) => (await storedItem(page, id)).order))
+
+const panelIds = (page: Page) =>
+  page.getByRole('dialog').locator('[data-item-id]').evaluateAll((els) => els.map((el) => el.getAttribute('data-item-id')))
+
+const DAY_SEEDS = [
+  { id: 'c', title: 'Tercera', date: '2026-11-24', order: 2 },
+  { id: 'timed', title: 'Con hora', date: '2026-11-24', start: '09:00' },
+  { id: 'a', title: 'Primera', date: '2026-11-24', order: 0 },
+  { id: 'b', title: 'Segunda', date: '2026-11-24', order: 1 },
+]
+
+test('dragging a task over another one in the day panel reorders only the untimed ones', async ({ page }) => {
+  await open(page, DAY_SEEDS)
+  await cell(page, '2026-11-24').click({ position: { x: 4, y: 4 } })
+  const panel = page.getByRole('dialog')
+  expect(await panelIds(page)).toEqual(['timed', 'a', 'b', 'c'])
+  await drag(page, panel.locator('[data-item-id="c"]'), panel.locator('[data-item-id="a"]'), { x: 0.5, y: 0.25 })
+  await expect.poll(() => panelIds(page)).toEqual(['timed', 'c', 'a', 'b'])
+  await expect.poll(() => orderOf(page, ['c', 'a', 'b'])).toEqual([0, 1, 2])
+  await page.reload()
+  await cell(page, '2026-11-24').click({ position: { x: 4, y: 4 } })
+  expect(await panelIds(page)).toEqual(['timed', 'c', 'a', 'b'])
+})
+
+test('keyboard: M, arrows and Space reorder the untimed tasks inside the day panel', async ({ page }) => {
+  await open(page, DAY_SEEDS)
+  await cell(page, '2026-11-24').click({ position: { x: 4, y: 4 } })
+  const row = page.getByRole('dialog').locator('[data-item-id="a"]')
+  await row.focus()
+  await page.keyboard.press('m')
+  await arrowUntil(page, 'ArrowDown', /sobre la tarea Tercera/)
+  await page.keyboard.press('Space')
+  await expect.poll(() => panelIds(page)).toEqual(['timed', 'b', 'c', 'a'])
+  await expect.poll(() => orderOf(page, ['b', 'c', 'a'])).toEqual([0, 1, 2])
+  await expect(page.getByRole('dialog').locator('[data-item-id="a"]')).toBeFocused()
+  expect((await storedItem(page, 'timed')).order).toBeUndefined()
+})
+
+test('a task dropped on another day goes to the end of that day (order = max + 1)', async ({ page }) => {
+  await open(page, [
+    { id: 'm', title: 'Mover', date: '2026-11-24', order: 0 },
+    { id: 'x', title: 'Ya estaba', date: '2026-11-26', order: 0 },
+    { id: 'y', title: 'También', date: '2026-11-26', order: 1 },
+  ])
+  await drag(page, cell(page, '2026-11-24').locator('[data-item-id="m"]'), cell(page, '2026-11-26'))
+  await expect.poll(async () => (await storedItem(page, 'm')).date).toBe('2026-11-26')
+  expect((await storedItem(page, 'm')).order).toBe(2)
+})

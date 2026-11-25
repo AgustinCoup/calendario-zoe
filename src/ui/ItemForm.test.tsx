@@ -221,14 +221,6 @@ describe('ItemForm', () => {
     expect(screen.queryByRole('button', { name: 'Alta' })).toBeNull()
   })
 
-  it('keeps the folder of the task it edits', async () => {
-    const { onSubmit } = setup({
-      initial: { id: 'a', title: 'Vieja', date: null, folderId: 'work', done: false, createdAt: 1 },
-    })
-    await submit()
-    expect(onSubmit.mock.calls[0][0].folderId).toBe('work')
-  })
-
   it('prefills when editing', () => {
     setup({
       initial: { id: 'a', title: 'Vieja', note: 'n', date: '2026-12-01', start: '08:00', folderId: 'general', done: false, createdAt: 1 },

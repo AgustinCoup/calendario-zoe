@@ -16,6 +16,7 @@ import { useAnnotations } from '../annotations/useAnnotations'
 import { usePostIts } from '../annotations/usePostIts'
 import { DayExpanded } from './DayExpanded'
 import { fallbackFocusTarget } from './focusFallback'
+import { FoldersContext } from './FoldersContext'
 import { ItemForm } from './ItemForm'
 import { MonthGrid } from './MonthGrid'
 import { StorageBanner } from './StorageBanner'
@@ -38,7 +39,7 @@ type OpenDay = { key: DateKey; opener: HTMLElement; rect: DOMRect }
 type FormState = { key: string; initial?: Item; defaultDate: string | null }
 
 export function App() {
-  const { items, dispatch, storageIssue, startFresh, backupOk } = useItems(storage)
+  const { items, folders, dispatch, storageIssue, startFresh, backupOk } = useItems(storage)
   const today = useToday()
   const [month, setMonth] = useState(currentMonth)
   const monthKey = `${month.year}-${String(month.monthIndex + 1).padStart(2, '0')}`
@@ -146,7 +147,7 @@ export function App() {
   })
 
   const submitForm = (draft: ItemDraft) => {
-    if (form?.initial) dispatch({ type: 'update', id: form.initial.id, patch: { note: undefined, start: undefined, ...draft } })
+    if (form?.initial) dispatch({ type: 'update', id: form.initial.id, patch: { note: undefined, start: undefined, durationMin: undefined, ...draft } })
     else dispatch({ type: 'add', item: createItem(draft, items) })
     setForm(null)
   }
@@ -174,6 +175,7 @@ export function App() {
   }, [open, openItem])
 
   return (
+    <FoldersContext.Provider value={folders}>
     <DndShell items={items} dispatch={dispatch} onDragActiveChange={changeDragActive} isDisabled={isAnnotating}>
       <div className="app">
         <div className="sr-only" role="status" aria-live="polite" aria-label="Estado del modo anotar">{announcement}</div>
@@ -267,5 +269,6 @@ export function App() {
         )}
       </div>
     </DndShell>
+    </FoldersContext.Provider>
   )
 }

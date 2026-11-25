@@ -8,11 +8,12 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import type { CollisionDetection, DragEndEvent, DragStartEvent } from '@dnd-kit/core'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Item } from '../domain/types'
 import type { Action } from '../state/itemsReducer'
-import { announcements, SCREEN_READER_INSTRUCTIONS } from './announcements'
+import { useFolders } from '../ui/FoldersContext'
+import { createAnnouncements, SCREEN_READER_INSTRUCTIONS } from './announcements'
 import type { DragData } from './dragData'
 import { DragPreview } from './DragPreview'
 import { scopeToOpenPanel } from './dropScope'
@@ -47,7 +48,7 @@ export function handleDragEnd(
   const id = itemIdOf(event)
   const item = items.find((i) => i.id === id)
   if (!item || !event.over) return null
-  const action = resolveDrop(String(event.over.id), item)
+  const action = resolveDrop(String(event.over.id), item, items)
   if (action) dispatch(action)
   return action
 }
@@ -69,6 +70,8 @@ export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = fal
     useSensor(LiftKeyboardSensor, { keyboardCodes: KEYBOARD_CODES, coordinateGetter: jumpToNeighbourTarget }),
   )
   const activeItem = items.find((i) => i.id === activeId)
+  const folders = useFolders()
+  const announcements = useMemo(() => createAnnouncements({ folders, items }), [folders, items])
 
   const start = (event: DragStartEvent) => {
     setActiveId(itemIdOf(event) ?? null)

@@ -3,8 +3,6 @@
   --warm: #b24a38;
   --empty: #d3c59f;
   --hi: #9a3329;
-  --md: #d9a23c;
-  --lo: #4d6e3a;
   --ok: #3f6a2c;
   --brass: #c9a85c;
   --brass2: #ecd391;
@@ -18,9 +16,8 @@
   --ink-soft: #5a4a33;
   --mist: #d3cba7;
   --glow: #ffc36b;
-  /* Text on the priority fills and on the action buttons. */
+  /* Text on the action buttons. */
   --on-hi: #fff1dc;
-  --on-lo: #f6f0d8;
   --on-ok: #f4f9ea;
   /* Finished tasks: muted parchment. */
   --done: #cdbd91;
