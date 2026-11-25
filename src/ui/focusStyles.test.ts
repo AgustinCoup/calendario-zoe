@@ -1,4 +1,4 @@
-import { readStyle } from './cssSource'
+import { readStyle } from '../test-utils/cssSource'
 
 const SHEETS = ['base.css', 'day.css', 'tray.css', 'focus.css'].map(readStyle)
 const ALL = SHEETS.join('\n')

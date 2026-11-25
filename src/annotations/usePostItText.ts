@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { AnnotationAction, PostIt } from './types'
+import { onPageLeave } from './pageLeave'
 import { MAX_POSTIT_TEXT, trimText } from './validation'
 
 /** Typing is committed (one history entry) this long after the last keystroke, and on blur. */
@@ -67,6 +68,7 @@ export function usePostItText({ postit, dispatch, flushKey, areaRef }: Options) 
     flush()
   }, [flush])
 
+  useEffect(() => onPageLeave(flush), [flush]) // closing the tab commits the draft too
   useEffect(() => flush, [flush]) // unmount
   const isFirst = useRef(true)
   useEffect(() => {

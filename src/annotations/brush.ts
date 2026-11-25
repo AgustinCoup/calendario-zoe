@@ -44,9 +44,3 @@ export const ERASER_CURSOR =
   `<circle cx='11' cy='11' r='7' fill='none' stroke='${CURSOR_BRASS}' stroke-width='1'/></svg>") ${CURSOR_SIZE_PX / 2} ${CURSOR_SIZE_PX / 2}, cell`
 
 export const strokeWidthPx = (width: BrushWidth, gridWidth: number) => WIDTH_FRACTION[width] * gridWidth
-
-/** Unique id for a stroke; `crypto.randomUUID` needs a secure context, so keep a fallback. */
-export function newStrokeId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
-  return `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
-}

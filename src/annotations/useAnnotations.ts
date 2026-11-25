@@ -64,7 +64,7 @@ export function useAnnotations(storage: AnnotationStorage, month: MonthKey) {
     rerender()
   }, [rerender])
 
-  useEffect(() => {
+  const persist = useCallback(() => {
     for (const [key, current] of Object.entries(months.current)) {
       if (!saved.current.has(key)) {
         saved.current.set(key, current.annotations) // just loaded: nothing to write
@@ -76,7 +76,41 @@ export function useAnnotations(storage: AnnotationStorage, month: MonthKey) {
       const issue = result.ok ? null : result.reason
       if (issue !== current.issue) replace(key, { issue })
     }
-  })
+  }, [storage, replace])
+
+  useEffect(persist)
+
+  // Closing or hiding the page: what a pending draft just committed is saved now, not on a render that may never come.
+  useEffect(() => {
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') persist()
+    }
+    window.addEventListener('pagehide', persist)
+    document.addEventListener('visibilitychange', onHidden)
+    return () => {
+      window.removeEventListener('pagehide', persist)
+      document.removeEventListener('visibilitychange', onHidden)
+    }
+  }, [persist])
+
+  // Another tab wrote a month this tab has loaded: adopt its data instead of overwriting it later with a stale copy.
+  // It is NOT written back (it counts as saved) and the month's history is dropped, since its snapshots predate it.
+  // Unreadable data goes through the usual banner path (backup, no overwrite).
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      const changed = Object.keys(months.current).filter((m) => e.key === null || storage.keyOf(m) === e.key)
+      if (changed.length === 0) return
+      for (const m of changed) {
+        const reloaded = loadMonth(storage, m)
+        months.current = { ...months.current, [m]: reloaded }
+        saved.current.set(m, reloaded.annotations)
+        histories.current.delete(m)
+      }
+      rerender()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [storage, rerender])
 
   const dispatch = useCallback((action: AnnotationAction) => {
     if (!isValidMonth) return
@@ -114,6 +148,9 @@ export function useAnnotations(storage: AnnotationStorage, month: MonthKey) {
     redo,
     canUndo: history.canUndo(),
     canRedo: history.canRedo(),
+    /** Live (read when called), for key handlers that run before the next render. */
+    canUndoNow: () => historyOf(month).canUndo(),
+    canRedoNow: () => historyOf(month).canRedo(),
     storageIssue: entry.issue,
     startFresh,
     backupOk: entry.backupOk,

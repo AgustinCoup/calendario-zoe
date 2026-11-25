@@ -8,6 +8,8 @@ import { MONTH_PATTERN, parseAnnotationsDocument } from './validation'
 export type LoadResult<T> = BaseLoadResult<{ status: 'ok'; data: T }>
 
 export interface AnnotationStorage {
+  /** Storage key of a month, so a `storage` event from another tab can be matched to it. */
+  keyOf(month: MonthKey): string
   load(month: MonthKey): LoadResult<MonthAnnotations>
   save(month: MonthKey, a: MonthAnnotations): SaveResult
   /** `month` selects the per-month backup key; without it the copy goes to a generic one. */
@@ -34,6 +36,7 @@ export function createLocalAnnotationStorage(
   const resolve = lazyStorage(storage)
   const keyOf = (month: MonthKey) => prefix + month
   return {
+    keyOf,
     load(month) {
       if (!MONTH_PATTERN.test(month)) return { status: 'unavailable' }
       const read = readRaw(resolve, keyOf(month))

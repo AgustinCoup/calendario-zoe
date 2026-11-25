@@ -1,5 +1,5 @@
 import { contrastRatio, mix, overlay } from './contrast'
-import { readStyle } from './cssSource'
+import { readStyle } from '../test-utils/cssSource'
 import { EMPTY_BG, GRADIENT_LIGHTEN, PARCHMENT, dimColors, heatColors } from './heatColors'
 import { DONE_SURFACE, PRIORITY_TAG } from './priorityPalette'
 import { PRIORITY_STYLE } from './TaskBlock'

@@ -1,8 +1,11 @@
+import { newId } from '../domain/id'
 import type { DateKey, Item, Priority } from '../domain/types'
 
 export type ItemDraft = Omit<Item, 'id' | 'createdAt' | 'done'>
 
 export type Action =
+  /** Another tab changed the stored document: adopt it as is (never written back). */
+  | { type: 'replaceAll'; items: Item[] }
   | { type: 'add'; item: Item }
   | { type: 'update'; id: string; patch: Partial<Omit<Item, 'id' | 'createdAt'>> }
   | { type: 'remove'; id: string }
@@ -12,7 +15,7 @@ export type Action =
 
 export function createItem(
   draft: ItemDraft,
-  id: string = crypto.randomUUID(),
+  id: string = newId(),
   now: number = Date.now(),
 ): Item {
   return { ...draft, id, createdAt: now, done: false }
@@ -25,6 +28,8 @@ function mapItem(state: Item[], id: string, change: (item: Item) => Item): Item[
 
 export function itemsReducer(state: Item[], action: Action): Item[] {
   switch (action.type) {
+    case 'replaceAll':
+      return action.items
     case 'add':
       return [...state, action.item]
     case 'update':

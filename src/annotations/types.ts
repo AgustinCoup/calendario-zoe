@@ -27,7 +27,6 @@ export interface MonthAnnotations { strokes: Stroke[]; postits: PostIt[] }
 
 export type AnnotationAction =
   | { type: 'addStroke'; stroke: Stroke }
-  | { type: 'removeStroke'; id: string }
   | { type: 'removeStrokes'; ids: string[] }
   | { type: 'addPostIt'; postit: PostIt }
   | { type: 'updatePostIt'; id: string; patch: Partial<Omit<PostIt, 'id'>> }

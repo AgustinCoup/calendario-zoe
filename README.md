@@ -68,7 +68,10 @@ Un modo aparte para dibujar sin molestar al resto.
 - **Pincel:** la barra superior pasa a mostrar la tira de herramientas: color (tinta, rojo,
   verde, latón) y grosor (fino, medio, grueso). Un clic suelto deja un punto.
 - **Goma:** borra el **trazo completo** sobre el que pases (no píxeles sueltos).
-- **Deshacer / rehacer:** botones de la tira, **`Ctrl+Z`** y **`Ctrl+Shift+Z`** (o `Ctrl+Y`).
+- **Deshacer / rehacer:** botones de la tira, **`Ctrl+Z`** y **`Ctrl+Shift+Z`** (o `Ctrl+Y`). Cubren
+  trazos, borrados con la goma y post-its (crear, mover, redimensionar, color, texto, borrar), y solo
+  funcionan **en modo anotar**; cada mes tiene su propio historial. Las tareas no se deshacen así
+  (cada una tiene su botón "Deshacer" al finalizarla).
 - **Salir:** botón "Salir" de la tira, `A` o `Esc`.
 - Las anotaciones pertenecen al **mes**: cada mes tiene las suyas, y al volver a él las
   encuentras donde las dejaste, incluso si cambias el tamaño de la ventana.
@@ -79,21 +82,34 @@ Un modo aparte para dibujar sin molestar al resto.
   "500 máx."); hasta 100 por mes. Fuera del modo anotar siguen visibles y se editan con un clic
   en ellos, sin tapar el resto del calendario. Un arrastre o redimensionado es un solo paso de
   deshacer.
-- **Post-its con teclado** (dentro y fuera del modo anotar): `Tab` recorre primero las
-  herramientas de la tira y después cada post-it por orden (el propio post-it, su texto, sus
-  tres colores y "Borrar"). El post-it enfocado queda seleccionado y se anuncia como "Post-it 2
-  de 5". Con el foco **en el post-it** (no dentro del texto): **flechas** lo mueven un 1 % del
-  calendario (`Mayús` un 5 %), **`Alt`+flechas** lo redimensionan un 1 % (`Mayús+Alt` un 5 %) y
-  **`Supr`** lo borra; nunca se sale del calendario. Una ráfaga de pulsaciones cuenta como un
+- **Post-its con teclado.** *En modo anotar*, `Tab` recorre primero las herramientas de la tira y
+  después cada post-it por orden (el propio post-it, su texto, sus tres colores y "Borrar").
+  *Fuera del modo anotar* no hay tira: los post-its (con las mismas paradas) vienen al final de la
+  rejilla (antes de la bandeja), así que en un mes cargado suman paradas de `Tab`. El post-it enfocado queda
+  seleccionado y se anuncia como "Post-it 2 de 5". Con el foco **en el post-it** (no dentro del
+  texto): **flechas** lo mueven un 1 % del calendario (`Mayús` un 5 %); **`Alt`+flechas** o
+  **`[` / `]`** lo reducen / agrandan un 1 % (`Mayús` un 5 %; los corchetes existen porque
+  `Alt+←/→` es "atrás/adelante" en algunos navegadores); **`Supr`** o **`Retroceso`** lo borran
+  (una sola pulsación: ni mantenida ni con `Ctrl`/`Mayús`/`Alt`, para no borrar el siguiente);
+  nunca se sale del calendario. Una ráfaga de pulsaciones cuenta como un
   solo paso de deshacer. Dentro del texto las flechas y `Supr` editan el texto, como siempre.
   `Esc` sale del modo anotar desde el post-it, la tira o el texto (no durante una composición
   de teclado IME).
 
 ## Tus datos
+- **Dos pestañas abiertas:** si abres el calendario en dos pestañas del mismo navegador, cada
+  cambio guardado en una aparece en la otra al momento y **nunca se pisan**: la pestaña que recibe
+  el cambio lo adopta sin volver a escribirlo. Si lo recibido es ilegible, esa pestaña muestra el
+  aviso de datos dañados en lugar de sobrescribir. Las anotaciones de un mes que cambian en otra
+  pestaña recargan ese mes y su historial de deshacer.
+- **Cierre de la pestaña:** lo escrito en un post-it o movido con el teclado un instante antes de
+  cerrar se guarda al ocultar o cerrar la página.
 - Se guardan solo en el **almacenamiento local de tu navegador**. Borrar los datos del
   sitio los elimina. Las anotaciones se guardan aparte, **un documento por mes**.
 - Si los datos guardados resultan ilegibles, la app **no los sobrescribe**: guarda una
-  copia de respaldo, te lo avisa y te deja elegir **"Empezar de cero"**. Lo mismo vale para
+  copia de respaldo (en las claves `…:corrupt-backup` del almacenamiento local; para leerla:
+  DevTools > Aplicación/Almacenamiento > Almacenamiento local > clave que termina en
+  `:corrupt-backup`, o `localStorage.getItem(clave)` en la consola), te lo avisa y te deja elegir **"Empezar de cero"**. Lo mismo vale para
   las anotaciones: un aviso propio ("Las anotaciones de este mes están dañadas…") afecta solo a
   ese mes, no se sobrescribe nada mientras dure y "Empezar de cero" recupera únicamente ese
   mes. Si no se pudo hacer la copia, pide una segunda confirmación antes de borrar lo ilegible.
@@ -125,8 +141,9 @@ No hay un interruptor propio dentro de la app: se sigue la preferencia del siste
 | `Esc` | Cerrar globo, día expandido o modo anotar (también desde un post-it o su texto) |
 | `M` | Levantar la tarea enfocada para moverla; flechas para elegir destino, `Espacio`/`Intro` para soltar, `Esc` para cancelar |
 | Flechas / `Enter` | Moverse entre días y abrir el seleccionado |
-| `Ctrl+Z` / `Ctrl+Shift+Z` | Deshacer / rehacer un trazo |
-| `Tab` / `Mayús+Tab` | En modo anotar: herramientas, luego post-its (post-it, texto, colores, "Borrar") |
+| `Re Pág` / `Av Pág` | Con el foco en la rejilla: mes anterior / siguiente |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | Deshacer / rehacer (solo en modo anotar: trazos, goma y post-its) |
+| `Tab` / `Mayús+Tab` | En modo anotar: herramientas, luego post-its. Fuera: rejilla, post-its y bandeja |
 | Flechas (en un post-it) | Mover un 1 % del calendario; con `Mayús`, un 5 % |
-| `Alt`+flechas (en un post-it) | Redimensionar un 1 %; con `Mayús`, un 5 % |
-| `Supr` (en un post-it) | Borrar el post-it enfocado (dentro del texto, `Supr` edita el texto) |
+| `Alt`+flechas o `[` `]` (en un post-it) | Redimensionar un 1 %; con `Mayús`, un 5 % |
+| `Supr` / `Retroceso` (en un post-it) | Borrar el post-it enfocado (una pulsación sin modificadores; dentro del texto editan el texto) |

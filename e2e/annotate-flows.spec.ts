@@ -97,6 +97,38 @@ test.describe('keyboard on the post-it', () => {
     for (const key of ['x', 'y', 'w', 'h'] as const) expect(Math.abs(after[key] - resized[key]), key).toBeLessThan(TOLERANCE * 5)
   })
 
+  test('arrows then an immediate Ctrl+Z as the first action of the month restores the position', async ({ page }) => {
+    // A seeded post-it, so nothing was done in this month before: the undo history starts empty.
+    await seedOnce(page, {
+      [NOTES_KEY(NOV)]: JSON.stringify({ version: 1, strokes: [], postits: [{ id: 'p1', x: 0.3, y: 0.3, w: 0.2, h: 0.2, text: 'fijo', color: 'amber' }] }),
+    })
+    await page.reload()
+    await expect(postit(page)).toHaveCount(1) // the app is mounted: a key pressed earlier would be lost
+    await page.keyboard.press('a')
+    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
+    await frame(page).focus()
+    const start = await relative(page)
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Control+z') // inside the 300 ms: the burst must already be one history step
+    await expect.poll(async () => (await relative(page)).x).toBeCloseTo(start.x, 3)
+    await page.waitForTimeout(500)
+    expect((await relative(page)).x).toBeCloseTo(start.x, 3)
+  })
+
+  test('] and [ resize from the frame, Backspace deletes it', async ({ page }) => {
+    await addPostIt(page)
+    await frame(page).focus()
+    const start = await relative(page)
+    await page.keyboard.press(']')
+    await page.keyboard.press('Shift+]')
+    const grown = await relative(page)
+    expect(grown.w - start.w).toBeGreaterThan(0.05)
+    await page.keyboard.press('[')
+    expect((await relative(page)).w).toBeLessThan(grown.w)
+    await page.keyboard.press('Backspace')
+    await expect(postit(page)).toHaveCount(0)
+  })
+
   test('arrow keys inside the text keep editing the text and never move the note', async ({ page }) => {
     await addPostIt(page)
     await page.keyboard.type('abc')

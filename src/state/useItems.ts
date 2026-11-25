@@ -18,6 +18,7 @@ export function useItems(storage: ItemStorage) {
     (result): Item[] => (result.status === 'ok' ? result.items : []),
   )
   const [storageIssue, setStorageIssue] = useState<StorageIssue>(() => issueFromLoad(initial.result))
+  const [backupOk, setBackupOk] = useState(initial.backupOk)
   const lastSaved = useRef<Item[] | null>(null)
   const isFirstRun = useRef(true)
 
@@ -33,6 +34,25 @@ export function useItems(storage: ItemStorage) {
     setStorageIssue(result.ok ? null : result.reason)
   }, [items, storageIssue, storage])
 
+  // Another tab wrote the items: adopt its data. It is NOT written back (lastSaved is set to the adopted list), so
+  // two open tabs never overwrite each other with a stale copy. Unreadable data goes through the banner path.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== storage.key) return // another key; null means the storage was cleared
+      const result = storage.load()
+      const isOk = result.status === 'ok'
+      const next = isOk ? result.items : result.status === 'empty' ? [] : null
+      if (next !== null) {
+        lastSaved.current = next
+        dispatch({ type: 'replaceAll', items: next })
+      }
+      setBackupOk(result.status === 'corrupt' ? storage.backupCorrupt(result.raw) : true)
+      setStorageIssue(issueFromLoad(result))
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [storage])
+
   // Keeps the in-memory items (the unreadable data is already backed up) and saves them.
   const startFresh = useCallback(() => {
     if (storageIssue !== 'corrupt') return
@@ -41,5 +61,5 @@ export function useItems(storage: ItemStorage) {
   }, [storageIssue])
 
   const dispatchAction: (a: Action) => void = dispatch
-  return { items, dispatch: dispatchAction, storageIssue, startFresh, backupOk: initial.backupOk }
+  return { items, dispatch: dispatchAction, storageIssue, startFresh, backupOk }
 }

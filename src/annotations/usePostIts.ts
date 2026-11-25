@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { newStrokeId } from './brush'
+import { newId } from '../domain/id'
 import { POSTIT_DEFAULT_H, POSTIT_DEFAULT_W } from './postItGeometry'
 import type { AnnotationAction, MonthAnnotations, PostIt } from './types'
 import { MAX_POSTITS_PER_MONTH } from './validation'
@@ -16,7 +16,7 @@ export function usePostIts(annotations: MonthAnnotations, dispatch: (action: Ann
   const add = useCallback(() => {
     if (!canAdd) return
     const postit: PostIt = {
-      id: newStrokeId(),
+      id: newId(),
       x: 0.5 - POSTIT_DEFAULT_W / 2,
       y: 0.5 - POSTIT_DEFAULT_H / 2,
       w: POSTIT_DEFAULT_W,

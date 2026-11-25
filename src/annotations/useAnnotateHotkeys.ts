@@ -7,8 +7,9 @@ interface Options {
   canEnter: boolean
   /** A form is open: Esc then belongs to the form and never leaves annotate mode. */
   isFormOpen: boolean
-  canUndo: boolean
-  canRedo: boolean
+  /** Live answers (not render snapshots): a burst committed by this very key press has not rendered yet. */
+  canUndo: () => boolean
+  canRedo: () => boolean
   onToggle: () => void
   onExit: () => void
   onUndo: () => void
@@ -50,10 +51,10 @@ export function useAnnotateHotkeys(options: Options) {
       } else if (o.isAnnotating && (e.ctrlKey || e.metaKey) && !e.altKey) {
         const wantsRedo = (key === 'z' && e.shiftKey) || (key === 'y' && !e.shiftKey)
         const wantsUndo = key === 'z' && !e.shiftKey
-        if (wantsUndo && o.canUndo) {
+        if (wantsUndo && o.canUndo()) {
           e.preventDefault()
           o.onUndo()
-        } else if (wantsRedo && o.canRedo) {
+        } else if (wantsRedo && o.canRedo()) {
           e.preventDefault()
           o.onRedo()
         }

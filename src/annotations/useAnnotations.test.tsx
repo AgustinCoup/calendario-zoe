@@ -110,7 +110,7 @@ describe('useAnnotations', () => {
 
   it('does not record history for rejected actions', () => {
     const { result } = setup()
-    act(() => result.current.dispatch({ type: 'removeStroke', id: 'nope' }))
+    act(() => result.current.dispatch({ type: 'removeStrokes', ids: ['nope'] }))
     expect(result.current.canUndo).toBe(false)
     act(() => result.current.undo())
     expect(result.current.annotations).toEqual({ strokes: [], postits: [] })
@@ -171,6 +171,7 @@ describe('useAnnotations', () => {
 
   it('exposes backupOk=false when the backup could not be stored', () => {
     const storage: AnnotationStorage = {
+      keyOf,
       load: () => ({ status: 'corrupt', raw: 'x' }),
       save: () => ({ ok: true }),
       backupCorrupt: () => false,
@@ -181,6 +182,7 @@ describe('useAnnotations', () => {
 
   it('reports unavailable when the storage cannot be read, and keeps working in memory', () => {
     const storage: AnnotationStorage = {
+      keyOf,
       load: () => ({ status: 'unavailable' }),
       save: () => ({ ok: false, reason: 'unavailable' }),
       backupCorrupt: () => true,
@@ -222,6 +224,7 @@ describe('useAnnotations', () => {
 
   it('treats a malformed month as unavailable, read-only and never touches storage', () => {
     const storage: AnnotationStorage = {
+      keyOf,
       load: vi.fn(() => ({ status: 'empty' as const })),
       save: vi.fn(() => ({ ok: true as const })),
       backupCorrupt: vi.fn(() => true),
@@ -259,5 +262,49 @@ describe('useAnnotations', () => {
     expect(save).not.toHaveBeenCalled()
     act(() => result.current.dispatch({ type: 'addStroke', stroke: makeStroke('a') }))
     expect(save).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useAnnotations with another tab open (storage event)', () => {
+  const fire = (key: string | null) => act(() => { window.dispatchEvent(new StorageEvent('storage', { key })) })
+  const write = (month: string, strokes: unknown[]) =>
+    localStorage.setItem(keyOf(month), JSON.stringify({ version: 1, strokes, postits: [] }))
+
+  it('reloads the displayed month, drops its history, and writes nothing back', () => {
+    const { result } = setup()
+    act(() => result.current.dispatch({ type: 'addStroke', stroke: makeStroke('mine') }))
+    expect(result.current.canUndo).toBe(true)
+    write('2026-11', [makeStroke('mine'), makeStroke('theirs')])
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    fire(keyOf('2026-11'))
+    expect(result.current.annotations.strokes.map((s) => s.id)).toEqual(['mine', 'theirs'])
+    expect(result.current.canUndo).toBe(false)
+    expect(setItem).not.toHaveBeenCalled()
+    act(() => result.current.dispatch({ type: 'addStroke', stroke: makeStroke('later') }))
+    expect(stored('2026-11').strokes.map((s: { id: string }) => s.id)).toEqual(['mine', 'theirs', 'later'])
+    setItem.mockRestore()
+  })
+
+  it('unreadable incoming data shows the corrupt issue and is never overwritten', () => {
+    const { result } = setup()
+    localStorage.setItem(keyOf('2026-11'), '{broken')
+    fire(keyOf('2026-11'))
+    expect(result.current.storageIssue).toBe('corrupt')
+    act(() => result.current.dispatch({ type: 'addStroke', stroke: makeStroke('a') }))
+    expect(localStorage.getItem(keyOf('2026-11'))).toBe('{broken')
+    expect(localStorage.getItem(keyOf('2026-11') + ':corrupt-backup')).toBe('{broken')
+  })
+
+  it('ignores keys of other months and unrelated keys, and unmount removes the listener', () => {
+    const { result, unmount } = setup()
+    write('2026-12', [makeStroke('x')])
+    fire(keyOf('2026-12')) // not loaded in this tab: nothing to refresh
+    fire('unrelated')
+    expect(result.current.annotations.strokes).toEqual([])
+    unmount()
+    const read = vi.spyOn(Storage.prototype, 'getItem')
+    fire(null)
+    expect(read).not.toHaveBeenCalled()
+    read.mockRestore()
   })
 })

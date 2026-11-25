@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Item, Priority } from '../domain/types'
-import { readStyle } from './cssSource'
+import { readStyle } from '../test-utils/cssSource'
 import { PRIORITY_TAG } from './priorityPalette'
 import { contrastRatio } from './heatColors'
 import { DONE_CHIP, Tray } from './Tray'

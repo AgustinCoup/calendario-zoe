@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import { newStrokeId, type Tool } from './brush'
+import { newId } from '../domain/id'
+import type { Tool } from './brush'
 import { findStrokeIdsAlong } from './eraser'
 import { toNormalized, type Size } from './strokePath'
 import type { AnnotationAction, Point, Stroke } from './types'
@@ -130,7 +131,7 @@ export function useDrawing({ mode, tool, strokes, size, dispatch, resetKey }: Op
       if (isRelease) addPoints(g, [end])
       const points = [...g.points]
       if (points.length > 0) {
-        dispatch({ type: 'addStroke', stroke: { id: newStrokeId(), color: g.tool.color, width: g.tool.width, points } })
+        dispatch({ type: 'addStroke', stroke: { id: newId(), color: g.tool.color, width: g.tool.width, points } })
       }
     }
     redraw()

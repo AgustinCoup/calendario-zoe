@@ -11,7 +11,7 @@ import { parseDateKey } from '../domain/dates'
 import { sortItems } from '../domain/order'
 import type { DateKey, Item, Priority } from '../domain/types'
 import { PRIORITY_TAG } from './priorityPalette'
-import { trapTab } from './useFocusTrap'
+import { trapTab } from './focusTrap'
 import { useGrowFrom } from './useGrowFrom'
 
 const GROUPS: Priority[] = ['high', 'medium', 'low']

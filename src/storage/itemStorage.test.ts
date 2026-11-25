@@ -137,4 +137,20 @@ describe('createLocalItemStorage', () => {
     st.save(loaded.items)
     expect(JSON.parse(s.getItem(KEY)!).items[0].extra).toBe(42)
   })
+
+  it('preserves unknown TOP-LEVEL fields through a load/save round-trip', () => {
+    const s = fakeStorage()
+    s.setItem(KEY, JSON.stringify({ version: 1, items: [item], settings: { theme: 'x' } }))
+    const st = createLocalItemStorage(s)
+    const loaded = st.load()
+    if (loaded.status !== 'ok') throw new Error('expected ok')
+    st.save(loaded.items)
+    expect(JSON.parse(s.getItem(KEY)!)).toEqual({ version: 1, items: [item], settings: { theme: 'x' } })
+  })
+
+  it('still flags a newer version as corrupt with extra top-level fields', () => {
+    const s = fakeStorage()
+    s.setItem(KEY, JSON.stringify({ version: 2, items: [], settings: 1 }))
+    expect(createLocalItemStorage(s).load().status).toBe('corrupt')
+  })
 })

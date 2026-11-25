@@ -1,9 +1,12 @@
-import { findStrokeIdsAlong, findStrokeIdsAt } from './eraser'
+import { findStrokeIdsAlong } from './eraser'
 
 const WORST_CASE_BOUND_MS = 50 // measured under 8 ms; generous for coverage runs (budget ~16 ms per move)
 import { makeStroke } from './fixtures'
 
 const SIZE = { w: 1000, h: 500 }
+/** A point is a zero-length swipe. */
+const findStrokeIdsAt = (strokes: Parameters<typeof findStrokeIdsAlong>[0], p: { x: number; y: number }, size: typeof SIZE) =>
+  findStrokeIdsAlong(strokes, p, p, size)
 const line = (id: string, y: number) =>
   makeStroke(id, 0, { points: [{ x: 0.1, y }, { x: 0.9, y }] })
 

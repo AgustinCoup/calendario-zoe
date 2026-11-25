@@ -103,8 +103,3 @@ export function findStrokeIdsAlong(strokes: readonly Stroke[], from: Point, to: 
   const path = { x1: from.x * size.w, y1: from.y * size.h, x2: to.x * size.w, y2: to.y * size.h }
   return strokes.filter((s) => touches(s, path, size)).map((s) => s.id)
 }
-
-/** Ids of the strokes whose polyline lies under the (normalised) point. */
-export function findStrokeIdsAt(strokes: readonly Stroke[], p: Point, size: Size): string[] {
-  return findStrokeIdsAlong(strokes, p, p, size)
-}

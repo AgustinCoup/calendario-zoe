@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { readStyle } from '../ui/cssSource'
+import { readStyle } from '../test-utils/cssSource'
 import { AnnotationLayer } from './AnnotationLayer'
 import { DEFAULT_TOOL, type Tool } from './brush'
 import { makeStroke } from './fixtures'

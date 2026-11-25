@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { DndShell } from '../dnd/DndShell'
 import type { Item } from '../domain/types'
 import { DONE_STRIPE_EDGE } from './priorityPalette'
-import { readStyle } from './cssSource'
+import { readStyle } from '../test-utils/cssSource'
 import { TaskBlock } from './TaskBlock'
 
 const makeItem = (over: Partial<Item> = {}): Item => ({

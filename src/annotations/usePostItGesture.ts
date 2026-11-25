@@ -16,6 +16,8 @@ interface Options {
   size: Size
   /** Called ONCE per gesture, on release, with the final geometry. */
   onCommit: (geometry: Geometry) => void
+  /** Where a gesture starts from when that is not the stored note (a keyboard move not committed yet). */
+  getOrigin?: () => PostIt | null
 }
 
 /** Mouse moves with no button down belong to no gesture (the release happened out of our sight). */
@@ -26,7 +28,7 @@ const isStale = (e: PointerEv) => e.pointerType === 'mouse' && e.buttons === 0
  * pointer moves and is committed once: on release or when capture is lost; a cancel drops it. Unmounting
  * (e.g. a month change) drops it too, since nothing is committed outside `finish`.
  */
-export function usePostItGesture({ postit, size, onCommit }: Options) {
+export function usePostItGesture({ postit, size, onCommit, getOrigin }: Options) {
   const gesture = useRef<Gesture | null>(null)
   const [live, setLive] = useState<PostIt | null>(null)
 
@@ -41,9 +43,10 @@ export function usePostItGesture({ postit, size, onCommit }: Options) {
     e.preventDefault()
     const target = e.currentTarget
     if (typeof target.setPointerCapture === 'function') target.setPointerCapture(e.pointerId)
-    const g: Gesture = { kind, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, origin: postit, size, last: postit }
+    const origin = getOrigin?.() ?? postit
+    const g: Gesture = { kind, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, origin, size, last: origin }
     gesture.current = g
-    setLive(postit)
+    setLive(origin)
   }
 
   const move = (e: PointerEv) => {

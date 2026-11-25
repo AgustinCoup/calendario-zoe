@@ -258,3 +258,17 @@ hacer dibujos y con **post-its**. Se ejecuta después del MVP (Tasks 13–16 del
 - Las anotaciones se pintan por encima de la rejilla y por debajo del globo de tarea y del
   día expandido; fuera del modo anotar los post-its siguen visibles y editables.
 - Pantalla táctil: soportada mediante *pointer events*.
+
+## 12. Preguntas abiertas (sin cambio de comportamiento)
+Pendientes de decisión o de revisión humana; no se implementan hasta resolverlas.
+- **Fechas que se enrojecen al acercarse** *(función NUEVA, falta decisión de diseño)*: "las
+  fechas con tareas se enrojecen al acercarse la fecha". Mecánicas posibles: (a) los días que
+  faltan se mezclan con el color de calor que ya existe; (b) una insignia en la esquina de la
+  celda; (c) un borde fino. Hay que elegir una y definir cómo convive con el calor por carga.
+- **Cuatro aspectos visuales nunca revisados a ojo:** las celdas de otro mes atenuadas, las
+  tareas finalizadas apagadas, la animación de apertura del día expandido y las capturas de
+  referencia.
+- **Paradas de `Tab` en meses cargados:** bloques de tarea, chips de la bandeja y marcos de
+  post-it suman muchas paradas; es un compromiso de usabilidad (recorrido completo por teclado
+  frente a rapidez) que conviene revisar con uso real.
+

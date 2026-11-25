@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { fallbackFocusTarget } from '../ui/focusFallback'
 import { PostItColors } from './PostItColors'
-import { clampPostIt, floorFraction, postItFloorPx } from './postItGeometry'
+import { clampPostIt, floorFraction, postItFloorPx, type Geometry } from './postItGeometry'
 import type { Size } from './strokePath'
 import type { AnnotationAction, PostIt } from './types'
 import { usePostItGesture } from './usePostItGesture'
@@ -30,7 +30,7 @@ interface Props {
 /** The frame's keyboard help, read after its name (`aria-describedby`); rendered once by the layer. */
 export const POSTIT_HINT_ID = 'postit-keys-hint'
 export const POSTIT_HINT =
-  'Flechas para mover, Mayús+flechas para mover más, Alt+flechas para redimensionar, Mayús+Alt+flechas para redimensionar más, Supr para borrar'
+  'Flechas para mover, Mayús+flechas para mover más, Alt+flechas o corchetes para redimensionar, Mayús para redimensionar más, Supr para borrar'
 
 const pct = (v: number) => `${v * 100}%`
 const ADD_BUTTON = '[data-add-postit]:not(:disabled)'
@@ -40,7 +40,7 @@ const usable = (el: HTMLElement | null): el is HTMLElement =>
 
 /**
  * After a delete focus must not fall to the page. It moves once the deletion is rendered (at the limit the add
- * button only becomes enabled then) to: the add button, a neighbouring post-it text, the toolbar, the grid.
+ * button only becomes enabled then) to: the add button, a neighbouring post-it (its frame), the toolbar, the grid.
  */
 function focusAfterDelete(neighbour: HTMLElement | null) {
   queueMicrotask(() => {
@@ -57,18 +57,23 @@ function focusAfterDelete(neighbour: HTMLElement | null) {
 export function PostItNote({ postit, selected, dispatch, bounds, onSelect, autoFocus, onFocused, flushKey, label = 'Texto del post-it', position }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const area = useRef<HTMLTextAreaElement>(null)
+  const commitGeometry = (geometry: Geometry) => dispatch({ type: 'updatePostIt', id: postit.id, patch: geometry })
+  const keysRef = useRef<{ current: () => PostIt | null; flush: () => void } | null>(null)
   const { shown, isGesturing, move, resize } = usePostItGesture({
     postit,
     size: bounds,
-    onCommit: (geometry) => dispatch({ type: 'updatePostIt', id: postit.id, patch: geometry }),
+    onCommit: commitGeometry,
+    // A pending arrow-key move is committed on pointer-down; the drag then continues from it.
+    getOrigin: () => keysRef.current?.current() ?? null,
   })
   const { text, change, blur, compositionStart, compositionEnd } = usePostItText({ postit, dispatch, flushKey, areaRef: area })
   const keys = usePostItKeys({
     postit,
     size: bounds,
-    onCommit: (geometry) => dispatch({ type: 'updatePostIt', id: postit.id, patch: geometry }),
+    onCommit: commitGeometry,
     onRemove: () => remove(),
   })
+  keysRef.current = keys
   // A note rendered at its pixel floor needs more room than its fractions say: the position leaves it.
   const floor = useMemo(() => floorFraction(bounds, postItFloorPx()), [bounds])
   const geometry = clampPostIt(isGesturing ? shown : (keys.pending ?? shown), floor)
@@ -80,8 +85,8 @@ export function PostItNote({ postit, selected, dispatch, bounds, onSelect, autoF
   }, [autoFocus, onFocused])
 
   const remove = () => {
-    const next = root.current?.nextElementSibling ?? root.current?.previousElementSibling
-    const neighbour = next?.querySelector<HTMLElement>('.postit-text') ?? null
+    // The neighbour's FRAME, not its text: a key still held down must not go on editing someone else's text.
+    const neighbour = (root.current?.nextElementSibling ?? root.current?.previousElementSibling ?? null) as HTMLElement | null
     dispatch({ type: 'removePostIt', id: postit.id })
     focusAfterDelete(neighbour)
   }
@@ -100,7 +105,10 @@ export function PostItNote({ postit, selected, dispatch, bounds, onSelect, autoF
       onKeyDown={keys.onKeyDown}
       onBlur={keys.onBlur}
       style={{ left: pct(geometry.x), top: pct(geometry.y), width: pct(geometry.w), height: pct(geometry.h) }}
-      onPointerDownCapture={() => onSelect?.(postit.id)}
+      onPointerDownCapture={() => {
+        keys.flush()
+        onSelect?.(postit.id)
+      }}
       onFocusCapture={() => onSelect?.(postit.id)}
     >
       <div className="postit-handle" title="Arrastrar post-it" aria-hidden="true" {...move} />

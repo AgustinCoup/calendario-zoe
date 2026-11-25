@@ -44,10 +44,6 @@ export function annotationsReducer(state: MonthAnnotations, action: AnnotationAc
         state.strokes.some((s) => s.id === stroke.id)
       return rejected ? state : { ...state, strokes: [...state.strokes, stroke] }
     }
-    case 'removeStroke':
-      return state.strokes.some((s) => s.id === action.id)
-        ? { ...state, strokes: state.strokes.filter((s) => s.id !== action.id) }
-        : state
     case 'removeStrokes': {
       const ids = new Set(action.ids)
       return state.strokes.some((s) => ids.has(s.id))

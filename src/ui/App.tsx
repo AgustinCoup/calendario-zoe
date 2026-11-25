@@ -41,7 +41,7 @@ export function App() {
   const [month, setMonth] = useState(currentMonth)
   const monthKey = `${month.year}-${String(month.monthIndex + 1).padStart(2, '0')}`
   const {
-    annotations, dispatch: annotate, undo, redo, canUndo, canRedo,
+    annotations, dispatch: annotate, undo, redo, canUndo, canRedo, canUndoNow, canRedoNow,
     storageIssue: annotationIssue, startFresh: startAnnotationsFresh, backupOk: annotationBackupOk,
   } = useAnnotations(annotationStorage, monthKey)
   const postIts = usePostIts(annotations, annotate, monthKey)
@@ -135,8 +135,8 @@ export function App() {
     isAnnotating,
     canEnter: !form && !open && !day && !dragActive,
     isFormOpen: form !== null,
-    canUndo,
-    canRedo,
+    canUndo: canUndoNow,
+    canRedo: canRedoNow,
     onToggle: toggleAnnotate,
     onExit: exitAnnotate,
     onUndo: undo,

@@ -157,7 +157,7 @@ describe('Esc and selection', () => {
     await userEvent.click(within(notes()[0]).getByRole('textbox'))
     await userEvent.click(within(notes()[0]).getByRole('button', { name: 'Borrar post-it' }))
     expect(screen.getByRole('textbox')).toHaveValue('vecino')
-    expect(screen.getByRole('textbox')).toHaveFocus()
+    expect(notes()[0]).toHaveFocus() // the neighbour's frame, never its text
   })
 })
 
@@ -274,6 +274,18 @@ describe('keyboard on the post-it frame', () => {
     unmount()
     render(<App />)
     expect(frame()).toHaveStyle({ left: '22%', top: '35%' })
+  })
+
+  it('Ctrl+Z right after an arrow burst undoes the burst, even as the first action of the month', async () => {
+    seed(monthKey, [makePostIt('p1', { x: 0.2, y: 0.3, w: 0.2, h: 0.2 })])
+    render(<App />)
+    await userEvent.keyboard('a')
+    frame().focus()
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{Control>}z{/Control}')
+    expect(frame()).toHaveStyle({ left: '20%' })
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)) }) // the old timer must not bring it back
+    expect(frame()).toHaveStyle({ left: '20%' })
+    expect(stored(monthKey)!.postits[0].x).toBe(0.2)
   })
 
   it('Delete on the frame removes it for good and focus does not fall to the page', async () => {

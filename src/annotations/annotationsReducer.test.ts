@@ -16,16 +16,6 @@ describe('annotationsReducer strokes', () => {
     expect(state.strokes).toEqual([])
   })
 
-  it('removes a stroke by id', () => {
-    const state = deepFreeze({ strokes: [makeStroke('a'), makeStroke('b')], postits: [] })
-    expect(annotationsReducer(state, { type: 'removeStroke', id: 'a' }).strokes.map((s) => s.id)).toEqual(['b'])
-  })
-
-  it('returns the same state for an unknown stroke id', () => {
-    const state = empty()
-    expect(annotationsReducer(state, { type: 'removeStroke', id: 'zzz' })).toBe(state)
-  })
-
   it('removeStrokes removes all listed strokes in one change without mutating', () => {
     const state = deepFreeze({ strokes: [makeStroke('a'), makeStroke('b'), makeStroke('c')], postits: [] })
     const next = annotationsReducer(state, { type: 'removeStrokes', ids: ['a', 'c', 'a'] })

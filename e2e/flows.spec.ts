@@ -94,3 +94,22 @@ test('corrupt stored data shows the banner and is neither overwritten nor lost',
   )
   expect(backups).toContain(CORRUPT)
 })
+
+test('edits a task from its popover and then deletes it with the confirmation', async ({ page }) => {
+  await open(page, [{ id: 't1', title: 'Llamar', date: TODAY }])
+  await cell(page, TODAY).locator('[data-item-id="t1"]').click()
+  await page.getByRole('button', { name: 'Editar' }).click()
+  await page.getByLabel('Título').fill('Llamar al banco')
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  const block = cell(page, TODAY).locator('[data-item-id="t1"]')
+  await expect(block).toContainText('Llamar al banco')
+  await page.reload()
+  await expect(cell(page, TODAY).locator('[data-item-id="t1"]')).toContainText('Llamar al banco')
+
+  await cell(page, TODAY).locator('[data-item-id="t1"]').click()
+  await page.getByRole('button', { name: 'Borrar' }).click()
+  await page.getByRole('button', { name: 'Sí, borrar' }).click()
+  await expect(cell(page, TODAY).locator('[data-item-id="t1"]')).toHaveCount(0)
+  await page.reload()
+  await expect(cell(page, TODAY).locator('[data-item-id="t1"]')).toHaveCount(0)
+})

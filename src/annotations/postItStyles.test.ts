@@ -1,5 +1,5 @@
 import { contrastRatio } from '../ui/contrast'
-import { readStyle } from '../ui/cssSource'
+import { readStyle } from '../test-utils/cssSource'
 import { POSTIT_COLORS } from './types'
 
 const POSTITS = readStyle('postits.css')

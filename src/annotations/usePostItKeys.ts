@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FocusEvent, KeyboardEvent } from 'react'
 import { clampPostIt, floorFraction, geometryOf, growPostIt, nudgePostIt, roundGeometry, sameGeometry, type Geometry } from './postItGeometry'
 import type { Size } from './strokePath'
+import { onPageLeave } from './pageLeave'
 import type { PostIt } from './types'
 
 /** A burst of arrow presses is committed (one history entry) this long after the last one, and on blur. */
@@ -16,6 +17,12 @@ const ARROWS: Readonly<Record<string, { x: number; y: number }>> = {
   ArrowDown: { x: 0, y: 1 },
 }
 const MODIFIER_KEYS = new Set(['Shift', 'Alt', 'Control', 'Meta'])
+const DELETE_KEYS = new Set(['Delete', 'Backspace'])
+/** `[` and `]` shrink and grow: an alternative to Alt+arrows (Alt+Left/Right is browser back, Alt+Shift switches layout). */
+const BRACKETS: Readonly<Record<string, number>> = { '[': -1, '{': -1, BracketLeft: -1, ']': 1, '}': 1, BracketRight: 1 }
+const hasModifier = (e: KeyboardEvent<HTMLElement>) => e.ctrlKey || e.metaKey || e.altKey || e.shiftKey
+/** AltGr reports Ctrl+Alt: on many layouts the brackets need it. */
+const isAltGr = (e: KeyboardEvent<HTMLElement>) => e.ctrlKey && e.altKey && !e.metaKey
 
 interface Options {
   postit: PostIt
@@ -34,6 +41,11 @@ interface Options {
 export function usePostItKeys({ postit, size, onCommit, onRemove }: Options) {
   const [pending, setPending] = useState<PostIt | null>(null)
   const pendingRef = useRef<PostIt | null>(null)
+  /** The move just committed, until the post-it prop reflects it (a pointer gesture in the same event needs it). */
+  const flushed = useRef<PostIt | null>(null)
+  useEffect(() => {
+    flushed.current = null
+  }, [postit])
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const latest = useRef({ postit, size, onCommit, onRemove })
   latest.current = { postit, size, onCommit, onRemove }
@@ -51,17 +63,40 @@ export function usePostItKeys({ postit, size, onCommit, onRemove }: Options) {
     const { postit: current, size: layer, onCommit: commit } = latest.current
     const origin = roundGeometry(geometryOf(clampPostIt(current, floorFraction(layer))))
     const final = roundGeometry(geometryOf(next))
-    if (!sameGeometry(final, origin)) commit(final)
+    if (sameGeometry(final, origin)) return
+    flushed.current = next
+    commit(final)
   }, [drop])
 
   useEffect(() => flush, [flush]) // unmount: nothing typed is lost
+  // Closing the tab: the burst is committed before the page goes away.
+  useEffect(() => onPageLeave(flush), [flush])
+
+  /** Shows `moved` at once and commits it (with whatever follows in the burst) after the idle delay. */
+  const schedule = (moved: PostIt) => {
+    const next: PostIt = { ...moved, ...roundGeometry(geometryOf(moved)) }
+    pendingRef.current = next
+    setPending(next)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(flush, KEY_COMMIT_MS)
+  }
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.target !== e.currentTarget) return
-    if (e.key === 'Delete') {
+    if (DELETE_KEYS.has(e.key)) {
       e.preventDefault()
+      // Only a plain, single press: a held key (auto-repeat) would go on to erase the text of the note that gets
+      // the focus after this one is gone, and a modified Delete/Backspace is some other shortcut.
+      if (e.repeat || hasModifier(e)) return
       drop()
       latest.current.onRemove()
+      return
+    }
+    const bracket = BRACKETS[e.key] ?? BRACKETS[e.code]
+    if (bracket !== undefined && !e.metaKey && (!e.ctrlKey || isAltGr(e))) {
+      e.preventDefault()
+      const grow = bracket * (e.shiftKey ? KEY_BIG_STEP : KEY_STEP)
+      schedule(growPostIt(pendingRef.current ?? latest.current.postit, grow, grow, size))
       return
     }
     const dir = ARROWS[e.key]
@@ -73,17 +108,15 @@ export function usePostItKeys({ postit, size, onCommit, onRemove }: Options) {
     e.preventDefault()
     const step = (e.shiftKey ? KEY_BIG_STEP : KEY_STEP)
     const base = pendingRef.current ?? latest.current.postit
-    const moved = e.altKey ? growPostIt(base, dir.x * step, dir.y * step, size) : nudgePostIt(base, dir.x * step, dir.y * step, size)
-    const next: PostIt = { ...moved, ...roundGeometry(geometryOf(moved)) }
-    pendingRef.current = next
-    setPending(next)
-    clearTimeout(timer.current)
-    timer.current = setTimeout(flush, KEY_COMMIT_MS)
+    schedule(e.altKey ? growPostIt(base, dir.x * step, dir.y * step, size) : nudgePostIt(base, dir.x * step, dir.y * step, size))
   }
 
   const onBlur = (e: FocusEvent<HTMLElement>) => {
     if (e.target === e.currentTarget) flush()
   }
 
-  return { pending, onKeyDown, onBlur }
+  /** The geometry a pointer gesture must start from: the pending keyboard move, if any. */
+  const current = () => pendingRef.current ?? flushed.current
+
+  return { pending, onKeyDown, onBlur, flush, current }
 }

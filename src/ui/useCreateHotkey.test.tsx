@@ -36,6 +36,13 @@ describe('useCreateHotkey', () => {
     expect(onPress).not.toHaveBeenCalled()
   })
 
+  it('ignores the key events an IME owns (keyCode 229, isComposing false as Safari reports them)', () => {
+    const onPress = vi.fn()
+    render(<Probe onPress={onPress} />)
+    fireEvent.keyDown(screen.getByRole('button'), { key: 'n', keyCode: 229 })
+    expect(onPress).not.toHaveBeenCalled()
+  })
+
   it('ignores IME composition and modifier keys', () => {
     const onPress = vi.fn()
     render(<Probe onPress={onPress} />)

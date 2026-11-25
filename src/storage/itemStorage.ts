@@ -11,6 +11,8 @@ export type LoadResult = BaseLoadResult<{ status: 'ok'; items: Item[] }>
 export type { SaveResult }
 
 export interface ItemStorage {
+  /** The storage key, so a `storage` event from another tab can be matched to it. */
+  readonly key: string
   load(): LoadResult
   save(items: Item[]): SaveResult
   backupCorrupt(raw: string): boolean
@@ -31,19 +33,24 @@ const itemSchema = z.looseObject({
   createdAt: z.number(),
 })
 
-const documentSchema = z.object({
+// Loose: fields a newer build added at the top level survive a load/save round trip.
+const documentSchema = z.looseObject({
   version: z.literal(1),
   items: z
     .array(itemSchema)
     .refine((list) => new Set(list.map((i) => i.id)).size === list.length),
 })
 
-function parseDocument(raw: string): LoadResult {
+type Extras = Readonly<Record<string, unknown>>
+
+function parseDocument(raw: string): { result: LoadResult; extras: Extras } {
   try {
     const parsed = documentSchema.safeParse(JSON.parse(raw))
-    return parsed.success ? { status: 'ok', items: parsed.data.items as Item[] } : { status: 'corrupt', raw }
+    if (!parsed.success) return { result: { status: 'corrupt', raw }, extras: {} }
+    const { version: _version, items, ...extras } = parsed.data
+    return { result: { status: 'ok', items: items as Item[] }, extras }
   } catch {
-    return { status: 'corrupt', raw }
+    return { result: { status: 'corrupt', raw }, extras: {} }
   }
 }
 
@@ -52,13 +59,18 @@ export function createLocalItemStorage(
   key: string = DEFAULT_STORAGE_KEY,
 ): ItemStorage {
   const resolve = lazyStorage(storage)
+  let extras: Extras = {}
   return {
+    key,
     load() {
       const read = readRaw(resolve, key)
-      return read.status === 'raw' ? parseDocument(read.raw) : read
+      if (read.status !== 'raw') return read
+      const parsed = parseDocument(read.raw)
+      extras = parsed.extras
+      return parsed.result
     },
     save(items) {
-      return writeRaw(resolve, key, JSON.stringify({ version: 1, items }))
+      return writeRaw(resolve, key, JSON.stringify({ ...extras, version: 1, items }))
     },
     backupCorrupt(raw) {
       return backupRaw(resolve, key, raw)

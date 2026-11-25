@@ -5,7 +5,7 @@ import { validateTitle } from '../domain/validateTitle'
 import type { DateKey, Item, Priority } from '../domain/types'
 import type { ItemDraft } from '../state/itemsReducer'
 import { PRIORITY_TAG, UNPRESSED_BUTTON } from './priorityPalette'
-import { trapTab } from './useFocusTrap'
+import { trapTab } from './focusTrap'
 
 const PRIORITY_ORDER: Priority[] = ['high', 'medium', 'low']
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/

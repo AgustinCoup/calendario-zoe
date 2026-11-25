@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 
+/** keyCode of a key event owned by an IME (Safari reports isComposing=false on some of them). */
+const IME_KEY_CODE = 229
 const TEXT_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
 
 export function isTextTarget(target: EventTarget | null): boolean {
@@ -17,7 +19,7 @@ export function useCreateHotkey(onPress: () => void, isEnabled: boolean) {
     if (!isEnabled) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
-      if (e.defaultPrevented || e.repeat || e.isComposing || isTextTarget(e.target)) return
+      if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === IME_KEY_CODE || isTextTarget(e.target)) return
       e.preventDefault()
       onPress()
     }
