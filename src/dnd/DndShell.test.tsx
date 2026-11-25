@@ -7,6 +7,7 @@ import { DayExpanded } from '../ui/DayExpanded'
 import { TaskBlock } from '../ui/TaskBlock'
 import { Tray } from '../ui/Tray'
 import { collisionDetection, DndShell, handleDragEnd } from './DndShell'
+import { DragPreview } from './DragPreview'
 import { scopeToOpenPanel } from './dropScope'
 
 const makeItem = (over: Partial<Item> = {}): Item => ({
@@ -285,5 +286,15 @@ describe('pointer collisions', () => {
 
   test('keyboard drags (no pointer) use the overlay rectangle', () => {
     expect(collisionDetection(args(null)).map((c) => c.id)).toEqual(['day:2026-11-25'])
+  })
+})
+
+describe('DragPreview', () => {
+  test('shows the time before the title only when the item has one', () => {
+    const { unmount } = render(<DragPreview item={makeItem({ time: '09:30' })} />)
+    expect(screen.getByTestId('drag-preview').querySelector('em')).toHaveTextContent('09:30')
+    unmount()
+    render(<DragPreview item={makeItem()} />)
+    expect(screen.getByTestId('drag-preview').querySelector('em')).toBeNull()
   })
 })

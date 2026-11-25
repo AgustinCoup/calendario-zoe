@@ -12,7 +12,16 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/main.tsx', 'src/test-setup.ts', 'src/test-utils/**', 'src/**/fixtures.ts'],
-      thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
+      thresholds: {
+        lines: 80,
+        functions: 80,
+        branches: 80,
+        statements: 80,
+        // Per file (the drag-and-drop shell was the weak spot).
+        'src/dnd/DndShell.tsx': { lines: 80, functions: 80, branches: 80, statements: 80 },
+        'src/dnd/keyboardCoordinates.ts': { lines: 80, functions: 80, branches: 80, statements: 80 },
+        'src/dnd/DragPreview.tsx': { lines: 80, functions: 80, branches: 80, statements: 80 },
+      },
     },
   },
 })

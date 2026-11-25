@@ -1,4 +1,4 @@
-import { pickNeighbour } from './keyboardCoordinates'
+import { jumpToNeighbourTarget, pickNeighbour } from './keyboardCoordinates'
 import type { TargetRect } from './keyboardCoordinates'
 
 const SIZE = 100
@@ -43,5 +43,45 @@ describe('pickNeighbour', () => {
     // Both centres are equally far below the origin point.
     expect(pickNeighbour('ArrowDown', origin, [below, above])).toEqual(pickNeighbour('ArrowDown', origin, [above, below]))
     expect(pickNeighbour('ArrowDown', origin, [below, above])).toEqual({ x: 250, y: 250 })
+  })
+})
+
+describe('jumpToNeighbourTarget', () => {
+  const rect = (left: number, top: number) => ({ left, top, width: SIZE, height: SIZE })
+  const key = (code: string) => ({ code, preventDefault: vi.fn() }) as unknown as KeyboardEvent
+  const args = (collisionRect: object | null, rects: Record<string, object>) =>
+    ({
+      context: {
+        collisionRect,
+        droppableRects: new Map(Object.entries(rects)),
+        droppableContainers: { getEnabled: () => Object.keys(rects).map((id) => ({ id })) },
+      },
+      currentCoordinates: { x: 1000, y: 1000 },
+    }) as never
+
+  test('an arrow moves the drag by the distance to the neighbour centre', () => {
+    const event = key('ArrowRight')
+    const next = jumpToNeighbourTarget(event, args(rect(0, 0), { 'day:a': rect(0, 0), 'day:b': rect(100, 0) }))
+    expect(next).toEqual({ x: 1100, y: 1000 })
+    expect(event.preventDefault).toHaveBeenCalled()
+  })
+
+  test('a container without a measured rect is ignored', () => {
+    const context = args(rect(0, 0), { 'day:b': rect(100, 0) })
+    context.context.droppableContainers = { getEnabled: () => [{ id: 'day:ghost' }, { id: 'day:b' }] }
+    expect(jumpToNeighbourTarget(key('ArrowRight'), context)).toEqual({ x: 1100, y: 1000 })
+  })
+
+  test('with nowhere to go in that direction it returns nothing, but still claims the key', () => {
+    const event = key('ArrowLeft')
+    expect(jumpToNeighbourTarget(event, args(rect(0, 0), { 'day:a': rect(0, 0) }))).toBeUndefined()
+    expect(event.preventDefault).toHaveBeenCalled()
+  })
+
+  test('other keys, or a drag that is not measured yet, are left to the default handler', () => {
+    const event = key('KeyX')
+    expect(jumpToNeighbourTarget(event, args(rect(0, 0), {}))).toBeUndefined()
+    expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(jumpToNeighbourTarget(key('ArrowDown'), args(null, {}))).toBeUndefined()
   })
 })
