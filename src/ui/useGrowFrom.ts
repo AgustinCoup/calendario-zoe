@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'react'
 import type { RefObject } from 'react'
-import { animate } from 'motion'
+import { animate } from 'motion/mini' // the WAAPI-only build: this hook needs nothing else
 import { prefersReducedMotion } from '../prefs/motion'
 import { growFromRect } from './growFromRect'
 
@@ -34,7 +34,8 @@ export function useGrowFrom(
     // Motion commits the final keyframe as an inline style a frame after the finish, so the clip is
     // cleared on the frame after that, not in `then` (which ran too early and left `inset(0px)` behind).
     const clearClip = () => requestAnimationFrame(() => (el.style.clipPath = ''))
-    const reveal = animate(el, { clipPath: [from, to] }, { duration: GROW_SECONDS, ease: EASE, onComplete: clearClip })
+    const reveal = animate(el, { clipPath: [from, to] }, { duration: GROW_SECONDS, ease: EASE })
+    reveal.then(clearClip)
     const fadeIn = animate(inner, { opacity: [0, 1] }, { duration: GROW_SECONDS - CONTENT_DELAY, delay: CONTENT_DELAY })
     // A clip-path left behind would cut the panel's shadow.
     return () => {

@@ -1,11 +1,11 @@
 import { renderHook } from '@testing-library/react'
-import { animate } from 'motion'
+import { animate } from 'motion/mini'
 import { vi } from 'vitest'
 import { burstEmbers } from './embers'
 import { applyMotionPref, prefersReducedMotion } from '../prefs/motion'
 import { useGrowFrom } from './useGrowFrom'
 
-vi.mock('motion', () => ({ animate: vi.fn(() => ({ stop: vi.fn(), then: vi.fn() })) }))
+vi.mock('motion/mini', () => ({ animate: vi.fn(() => ({ stop: vi.fn(), then: vi.fn() })) }))
 
 const setReducedMotion = (reduce: boolean) =>
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduce && query.includes('reduce'), media: query }))
@@ -66,9 +66,10 @@ describe('prefers-reduced-motion', () => {
     const panel = document.createElement('div')
     panel.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 400, right: 300, bottom: 400 }) as DOMRect
     renderHook(() => useGrowFrom({ current: panel }, { current: document.createElement('div') }, origin))
-    const revealOptions = vi.mocked(animate).mock.calls.find(([, props]) => 'clipPath' in (props as object))![2] as { onComplete: () => void }
+    const revealAt = vi.mocked(animate).mock.calls.findIndex(([, props]) => 'clipPath' in (props as object))
+    const reveal = vi.mocked(animate).mock.results[revealAt].value as { then: ReturnType<typeof vi.fn> }
     panel.style.clipPath = 'inset(0px)' // what Motion commits at the end of the animation
-    revealOptions.onComplete()
+    reveal.then.mock.calls[0][0]() // the reveal finished
     frames.forEach((run) => run(0))
     expect(panel.style.clipPath).toBe('')
   })
