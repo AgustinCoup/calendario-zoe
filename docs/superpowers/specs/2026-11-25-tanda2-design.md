@@ -19,11 +19,13 @@ Que el color sea de quien usa el calendario: cada tarea vive en una carpeta con 
 - Formulario de tarea: selector de carpeta (por defecto la carpeta filtrada activa, si no "General") en lugar del selector de prioridad.
 - Teclado: la tira de carpetas es una sola parada de Tab con roving (←/→/Home/End); Enter despliega/filtra; Supr/Menú contextual no hacen nada destructivo sin diálogo.
 
-## 4. Color de celda y cercanía **[Usuario + Mi decisión]**
-- Color base de una celda = **promedio ponderado** (cada tarea pendiente pesa 1) de los colores de las carpetas de sus tareas pendientes, calculado en un espacio perceptual (OKLab). Una sola carpeta ⇒ exactamente su tono (modulado por la cercanía). Día sin tareas pendientes ⇒ pergamino.
-- **Nitidez y saturación crecen con la cercanía** a la fecha (la curva de `proximity` ya existente: hoy/vencido = 1, mañana 0,75, 7 días 0,35, ≥21 días 0): lejos, el color se mezcla con el pergamino y se desatura; hoy/vencido llega al color pleno.
-- **El calor por carga y el rojo de la tanda 1 desaparecen.** La carga de un día solo se ve por el tamaño de la celda (motor de layout existente).
-- Contraste AA obligatorio sobre el texto de la celda con todas las combinaciones (barrido), incluido el degradado aclarado; el color del texto se elige por contraste. La información de cercanía sigue en el nombre accesible ("vence hoy…").
+## 4. Color de celda: tono por carpetas, cuerpo por carga, nitidez por cercanía **[Usuario]**
+Tres ejes independientes sobre una misma celda:
+- **Tono (qué color):** promedio ponderado (cada tarea pendiente pesa 1) de los colores de las carpetas de sus tareas pendientes, en un espacio perceptual (OKLab). Una sola carpeta ⇒ exactamente su tono. Sin tareas pendientes ⇒ pergamino.
+- **Cuerpo (cuánto color) = carga:** la cantidad de tareas pendientes decide cuánto se aleja la celda del pergamino hacia ese tono. Una tarea verde ⇒ el día se torna apenas verde; más tareas verdes ⇒ más verde (mismo tono, más cuerpo). Curva monótona y saturante basada en la de `heat.ts` actual (p. ej. 1 tarea ≈ 0,25, 2 ≈ 0,45, 4 ≈ 0,7, ≥ 6 ≈ 1; valores exactos al constructor, con constantes nombradas).
+- **Nitidez/saturación = cercanía:** el croma del color resultante crece con `proximity` (hoy/vencido = 1, mañana 0,75, 7 días 0,35, ≥ 21 días 0): lejos, el verde es apagado/grisáceo; cerca, vivo y nítido; hoy/vencido, saturación plena.
+- **El rojo de la tanda 1 desaparece como señal propia:** su papel (carga y cercanía) lo cubre ahora el color del día. El tamaño de la celda (motor de layout) sigue creciendo con la carga.
+- Contraste AA obligatorio sobre el texto de la celda con TODAS las combinaciones (barrido carga × cercanía × paleta cerrada + extremos), incluido el degradado aclarado; el color del texto se elige por contraste. La cercanía sigue en el nombre accesible ("vence hoy…") y la carga también (número de tareas), porque el color no es el único canal.
 
 ## 5. Hora de las tareas **[Usuario]**
 - `Item` gana `start?: 'HH:MM'` (el campo `time?: string` actual se reutiliza como `start`) y `durationMin?: number` (múltiplo de 15; mín. 15, máx. 24 h; si hay `start` sin duración se asume 60). Sin `start` = "todo el día".
