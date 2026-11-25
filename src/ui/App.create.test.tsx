@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import { GENERAL_FOLDER } from '../domain/folders'
 import userEvent from '@testing-library/user-event'
 import { todayKey } from '../domain/dates'
 import { DEFAULT_STORAGE_KEY } from '../storage/itemStorage'
@@ -38,7 +39,7 @@ test('the top bar + opens the form and creating saves a task', async () => {
   await userEvent.type(within(dialog()).getByLabelText('Título'), 'Comprar pan')
   await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(stored()).toMatchObject([{ title: 'Comprar pan', date: todayKey(), priority: 'medium', done: false }])
+  expect(stored()).toMatchObject([{ title: 'Comprar pan', date: todayKey(), folderId: 'general', done: false }])
 })
 
 test('the tray + creates an undated task', async () => {
@@ -53,7 +54,7 @@ test('the tray + creates an undated task', async () => {
 test('editing from the popover prefills and dispatches an update', async () => {
   localStorage.setItem(
     DEFAULT_STORAGE_KEY,
-    JSON.stringify({ version: 1, items: [{ id: 'x', title: 'Original', date: todayKey(), priority: 'low', done: false, createdAt: 1 }] }),
+    JSON.stringify({ version: 2, folders: [GENERAL_FOLDER], items: [{ id: 'x', title: 'Original', date: todayKey(), folderId: 'general', done: false, createdAt: 1 }] }),
   )
   render(<App />)
   await userEvent.click(await screen.findByTestId('task-block'))
@@ -63,10 +64,9 @@ test('editing from the popover prefills and dispatches an update', async () => {
   expect(title).toHaveValue('Original')
   await userEvent.clear(title)
   await userEvent.type(title, 'Cambiada')
-  await userEvent.click(within(dialog()).getByRole('button', { name: 'Alta' }))
   await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
   expect(stored()).toHaveLength(1)
-  expect(stored()[0]).toMatchObject({ id: 'x', title: 'Cambiada', priority: 'high', createdAt: 1 })
+  expect(stored()[0]).toMatchObject({ id: 'x', title: 'Cambiada', folderId: 'general', createdAt: 1 })
 })
 
 const HOSTILE_TITLE = '<img src=x onerror=alert(1)> 🔥'
@@ -99,8 +99,9 @@ function seed(over: object = {}) {
   localStorage.setItem(
     DEFAULT_STORAGE_KEY,
     JSON.stringify({
-      version: 1,
-      items: [{ id: 'x', title: 'Original', note: 'nota', time: '10:00', date: todayKey(), priority: 'low', done: false, createdAt: 1, ...over }],
+      version: 2,
+      folders: [GENERAL_FOLDER],
+      items: [{ id: 'x', title: 'Original', note: 'nota', start: '10:00', date: todayKey(), folderId: 'general', done: false, createdAt: 1, ...over }],
     }),
   )
 }
@@ -120,7 +121,7 @@ test('clearing note and time while editing removes both keys', async () => {
   await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
   const item = stored()[0]
   expect(item).not.toHaveProperty('note')
-  expect(item).not.toHaveProperty('time')
+  expect(item).not.toHaveProperty('start')
 })
 
 test('clearing the date while editing stores date null', async () => {

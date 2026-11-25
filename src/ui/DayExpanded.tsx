@@ -4,17 +4,14 @@ import { createPortal } from 'react-dom'
 import type { MouseEvent } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { priorityDropId } from '../dnd/resolveDrop'
+import { PANEL_DROP_ID } from '../dnd/resolveDrop'
 import { useDropTarget } from '../dnd/useDropTarget'
 import { useItemDraggable } from '../dnd/useItemDraggable'
 import { parseDateKey } from '../domain/dates'
 import { sortItems } from '../domain/order'
-import type { DateKey, Item, Priority } from '../domain/types'
-import { PRIORITY_TAG } from './priorityPalette'
+import type { DateKey, Item } from '../domain/types'
 import { trapTab } from './focusTrap'
 import { useGrowFrom } from './useGrowFrom'
-
-const GROUPS: Priority[] = ['high', 'medium', 'low']
 
 interface Props {
   dateKey: DateKey
@@ -42,7 +39,7 @@ function DayItem({ item, onOpen }: { item: Item; onOpen: Props['onOpenTask'] }) 
       onClick={(e) => onOpen(item.id, e.currentTarget)}
     >
       <span className="day-item-title">
-        {item.time && <em>{item.time}</em>}
+        {item.start && <em>{item.start}</em>}
         {item.title}
       </span>
       {item.note && <span className="day-item-note">{item.note}</span>}
@@ -50,23 +47,16 @@ function DayItem({ item, onOpen }: { item: Item; onOpen: Props['onOpenTask'] }) 
   )
 }
 
-interface GroupProps {
-  priority: Priority
+interface ListProps {
   items: Item[]
   onOpen: Props['onOpenTask']
 }
 
-function PriorityGroup({ priority, items, onOpen }: GroupProps) {
-  const drop = useDropTarget(priorityDropId(priority))
-  const { label, background } = PRIORITY_TAG[priority]
+/** TEMPORARY (Task 21 makes it the single hour-then-manual list): one list instead of the priority groups. */
+function DayList({ items, onOpen }: ListProps) {
+  const drop = useDropTarget(PANEL_DROP_ID)
   return (
-    <section
-      ref={drop.ref}
-      {...drop.attrs}
-      className={`day-group${drop.isOver ? ' drop-over' : ''}`}
-      data-priority={priority}
-    >
-      <h3 style={{ borderColor: background }}>{label}</h3>
+    <section ref={drop.ref} {...drop.attrs} className={`day-group${drop.isOver ? ' drop-over' : ''}`}>
       {items.length === 0 ? (
         <p className="day-empty">Nada por aquí</p>
       ) : (
@@ -142,9 +132,7 @@ export function DayExpanded(props: Props) {
             </button>
           </header>
           <div className="day-body">
-            {GROUPS.map((priority) => (
-              <PriorityGroup key={priority} priority={priority} items={sorted.filter((it) => it.priority === priority)} onOpen={onOpenTask} />
-            ))}
+            <DayList items={sorted} onOpen={onOpenTask} />
           </div>
         </div>
       </div>

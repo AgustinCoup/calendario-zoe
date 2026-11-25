@@ -2,8 +2,7 @@ import { contrastRatio, mix, overlay } from './contrast'
 import { readStyle } from '../test-utils/cssSource'
 import { resolveColor as resolve, tokens } from '../test-utils/tokens'
 import { DIM_TARGET, EMPTY_BG, GRADIENT_LIGHTEN, PARCHMENT, dimColors, heatColors } from './heatColors'
-import { DONE_SURFACE, PRIORITY_TAG } from './priorityPalette'
-import { PRIORITY_STYLE } from './TaskBlock'
+import { DONE_SURFACE, TASK_COLORS } from './priorityPalette'
 
 const baseCss = readStyle('base.css')
 const dayCss = readStyle('day.css')
@@ -70,8 +69,8 @@ describe('cell text contrast (AA 4.5)', () => {
     expect(foreground.toLowerCase()).toBe('#fff8e6')
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(AA)
   })
-  it.each(Object.entries(PRIORITY_STYLE))('%s priority text on its fill', (_name, { background, color }) => {
-    expect(contrastRatio(resolve(color), resolve(background))).toBeGreaterThanOrEqual(AA)
+  it('task text on its fill (temporary General tone)', () => {
+    expect(contrastRatio(resolve(TASK_COLORS.color), resolve(TASK_COLORS.background))).toBeGreaterThanOrEqual(AA)
   })
 })
 
@@ -160,9 +159,9 @@ describe('the cell gradient', () => {
 })
 
 describe('finished block stripes', () => {
-  it.each(Object.entries(PRIORITY_TAG))('%s stripe or its ink edge stands out from the surface (3:1)', (_p, { background }) => {
+  it('stripe or its ink edge stands out from the surface (3:1)', () => {
     const surface = resolve(DONE_SURFACE.background)
-    const stripeOrEdge = Math.max(contrastRatio(resolve(background), surface), contrastRatio(resolve(DONE_SURFACE.color), surface))
+    const stripeOrEdge = Math.max(contrastRatio(resolve(TASK_COLORS.background), surface), contrastRatio(resolve(DONE_SURFACE.color), surface))
     expect(stripeOrEdge).toBeGreaterThanOrEqual(NON_TEXT)
   })
 })

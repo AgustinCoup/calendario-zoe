@@ -1,11 +1,12 @@
-import type { Item, Priority } from './types'
+import type { Item } from './types'
 
-export const PRIORITY_WEIGHT: Record<Priority, number> = { high: 1.4, medium: 1, low: 0.7 }
+/** Every pending task weighs the same until folders drive the colour (priorities no longer exist). */
+const TASK_WEIGHT = 1
 
 const HEAT_SATURATION = 3.4
 
 export function heatOf(items: Item[]): number {
-  const load = items.reduce((sum, i) => (i.done ? sum : sum + PRIORITY_WEIGHT[i.priority]), 0)
+  const load = items.reduce((sum, i) => (i.done ? sum : sum + TASK_WEIGHT), 0)
   return Math.min(1, load / HEAT_SATURATION)
 }
 

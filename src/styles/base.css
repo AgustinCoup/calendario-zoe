@@ -326,24 +326,12 @@ button { font: inherit; color: inherit; }
   border-radius: 4px;
   padding: 4px 8px;
 }
-.item-form input:focus-visible, .item-form textarea:focus-visible,
-.form-priority button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.item-form input:focus-visible, .item-form textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .item-form textarea { resize: vertical; }
 .form-row { display: flex; gap: 10px; }
 .form-row > div { display: flex; flex-direction: column; flex: 1; }
 .note-count { align-self: flex-end; font-size: 13px; color: var(--ink-soft); }
 .form-error { margin: 0; font-size: 15px; font-weight: 700; color: #7a1f16; }
-.form-priority { display: flex; gap: 6px; margin-top: 10px; }
-.form-priority button {
-  flex: 1;
-  padding: 5px 0;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  border: 2px solid transparent;
-  border-radius: 4px;
-  cursor: pointer;
-}
 
 /* Drag and drop: the dragged source fades, the target under the pointer glows brass (outline, no layout shift). */
 .task.dragging, .tray-chip.dragging, .day-item.dragging { opacity: 0.35; }

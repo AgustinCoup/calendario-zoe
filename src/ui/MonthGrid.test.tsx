@@ -9,7 +9,7 @@ const makeItem = (n: number, over: Partial<Item> = {}): Item => ({
   id: `i${n}`,
   title: `Tarea ${n}`,
   date: '2026-11-10',
-  priority: 'medium',
+  folderId: 'general',
   done: false,
   createdAt: n,
   ...over,
@@ -44,22 +44,24 @@ describe('MonthGrid', () => {
 
   it('sets --heat between 0 and 1 and switches to cream text only on the hotter cell', () => {
     renderGrid([
-      makeItem(1, { priority: 'high', date: '2026-11-10' }),
-      makeItem(2, { priority: 'high', date: '2026-11-12' }),
+      makeItem(1, { date: '2026-11-10' }),
+      makeItem(2, { date: '2026-11-12' }),
       makeItem(3, { date: '2026-11-12' }),
+      makeItem(4, { date: '2026-11-12' }),
+      makeItem(5, { date: '2026-11-12' }),
     ], FAR_BEFORE)
     const mild = cell('2026-11-10')
     const hot = cell('2026-11-12')
     const mildHeat = Number(mild.style.getPropertyValue('--heat'))
     const hotHeat = Number(hot.style.getPropertyValue('--heat'))
-    expect(mildHeat).toBeCloseTo(0.41, 2)
-    expect(hotHeat).toBeCloseTo(0.71, 2)
+    expect(mildHeat).toBeCloseTo(1 / 3.4, 2)
+    expect(hotHeat).toBe(1)
     expect(mild.style.color).not.toBe(hot.style.color)
     expect(mild.style.getPropertyValue('--bgc')).not.toBe(hot.style.getPropertyValue('--bgc'))
   })
 
   it('does not raise the heat with finished items', () => {
-    renderGrid([makeItem(1, { done: true }), makeItem(2, { done: true, priority: 'high' })])
+    renderGrid([makeItem(1, { done: true }), makeItem(2, { done: true })])
     const c = cell('2026-11-10')
     expect(Number(c.style.getPropertyValue('--heat'))).toBe(0)
     expect(c.style.getPropertyValue('--bgc')).toBe('#e2d4ad')

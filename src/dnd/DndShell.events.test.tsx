@@ -14,7 +14,7 @@ vi.mock('@dnd-kit/core', async (importOriginal) => ({
   },
 }))
 
-const item: Item = { id: 'a', title: 'Tarea', date: '2026-11-24', priority: 'medium', done: false, createdAt: 1 }
+const item: Item = { id: 'a', title: 'Tarea', date: '2026-11-24', folderId: 'general', done: false, createdAt: 1 }
 const startEvent = (id: string) => ({ active: { id: `grid-drag:${id}`, data: { current: { itemId: id, title: 't' } } } }) as never
 const endEvent = (id: string, over: string | null) =>
   ({ ...(startEvent(id) as object), over: over ? { id: over } : null }) as never

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import type { Item } from '../domain/types'
 import { contrastRatio } from './heatColors'
-import { PRIORITY_TAG } from './priorityPalette'
+import { TASK_COLORS } from './priorityPalette'
 import { resolveColor, tokens } from '../test-utils/tokens'
 import { popoverPosition, TaskPopover } from './TaskPopover'
 import { burstEmbers } from './embers'
@@ -15,8 +15,8 @@ const item: Item = {
   title: 'Pintar el cartel',
   note: 'Comprar pintura roja y dos pinceles finos',
   date: '2026-11-24',
-  time: '09:30',
-  priority: 'high',
+  start: '09:30',
+  folderId: 'general',
   done: false,
   createdAt: 1,
 }
@@ -35,12 +35,12 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-test('shows title, time, priority and the full note', () => {
+test('shows title, start, folder and the full note', () => {
   setup()
   const dialog = screen.getByRole('dialog')
   expect(dialog).toHaveTextContent('Pintar el cartel')
   expect(dialog).toHaveTextContent('09:30')
-  expect(dialog).toHaveTextContent('Alta')
+  expect(dialog).toHaveTextContent('General')
   expect(dialog).toHaveTextContent('Comprar pintura roja y dos pinceles finos')
 })
 
@@ -92,10 +92,8 @@ test('moves focus into the popover and back to the anchor on unmount', () => {
   expect(document.activeElement).toBe(anchor)
 })
 
-test('every priority tag reaches AA contrast', () => {
-  for (const { background, color } of Object.values(PRIORITY_TAG)) {
-    expect(contrastRatio(resolveColor(color), resolveColor(background))).toBeGreaterThanOrEqual(4.5)
-  }
+test('the folder tag (temporary General tone) reaches AA contrast', () => {
+  expect(contrastRatio(resolveColor(TASK_COLORS.color), resolveColor(TASK_COLORS.background))).toBeGreaterThanOrEqual(4.5)
 })
 
 describe('popoverPosition', () => {
@@ -208,7 +206,7 @@ describe('the task date under the title', () => {
     expect(screen.getByTestId('pop-date')).toHaveTextContent('Sin fecha')
   })
 
-  test('sits between the title and the priority line', () => {
+  test('sits between the title and the meta line', () => {
     setup()
     const order = Array.from(screen.getByRole('dialog').children).map((el) => el.className)
     expect(order.indexOf('pop-title')).toBeLessThan(order.indexOf('pop-date'))

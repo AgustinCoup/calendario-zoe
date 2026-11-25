@@ -3,13 +3,14 @@ import { DndShell } from '../dnd/DndShell'
 import type { Item } from '../domain/types'
 import { DONE_STRIPE_EDGE } from './priorityPalette'
 import { readStyle } from '../test-utils/cssSource'
-import { PRIORITY_STYLE, TaskBlock } from './TaskBlock'
+import { TASK_COLORS } from './priorityPalette'
+import { TaskBlock } from './TaskBlock'
 
 const makeItem = (over: Partial<Item> = {}): Item => ({
   id: 'a',
   title: 'Tarea',
   date: '2026-11-24',
-  priority: 'high',
+  folderId: 'general',
   done: false,
   createdAt: 1,
   ...over,
@@ -62,6 +63,6 @@ describe('tab stops', () => {
   it('carries only background and color inline (no stray label)', () => {
     renderBlock(makeItem())
     expect(screen.getByTestId('task-block').getAttribute('style')).not.toMatch(/label/i)
-    expect(Object.keys(PRIORITY_STYLE.high).sort()).toEqual(['background', 'color'])
+    expect(Object.keys(TASK_COLORS).sort()).toEqual(['background', 'color'])
   })
 })

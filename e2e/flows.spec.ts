@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { NOW, STORAGE_KEY, cell, open } from './helpers'
+import { MIGRATION_BACKUP_KEY, NOW, STORAGE_KEY, STORAGE_KEY_V1, cell, open } from './helpers'
 
 const TODAY = '2026-11-24'
 const LONG_NOTE = 'Una nota de más de setenta caracteres, escrita para que la celda se extienda hacia sus vecinas.'
@@ -112,4 +112,20 @@ test('edits a task from its popover and then deletes it with the confirmation', 
   await expect(cell(page, TODAY).locator('[data-item-id="t1"]')).toHaveCount(0)
   await page.reload()
   await expect(cell(page, TODAY).locator('[data-item-id="t1"]')).toHaveCount(0)
+})
+
+test('a v1 document is migrated to v2 behind a backup and the v1 copy stays', async ({ page }) => {
+  const v1 = JSON.stringify({
+    version: 1,
+    items: [{ id: 'old', title: 'Tarea antigua', date: TODAY, priority: 'high', time: '9:5', done: false, createdAt: 1 }],
+  })
+  await page.clock.setFixedTime(NOW)
+  await page.addInitScript(([key, value]) => localStorage.getItem(key) === null && localStorage.setItem(key, value), [STORAGE_KEY_V1, v1])
+  await page.goto('/')
+  await expect(cell(page, TODAY).getByText('Tarea antigua')).toBeVisible()
+  const doc = JSON.parse((await stored(page))!)
+  expect(doc).toMatchObject({ version: 2, items: [{ id: 'old', folderId: 'general', start: '09:05' }] })
+  expect(doc.items[0]).not.toHaveProperty('priority')
+  expect(await page.evaluate((k) => localStorage.getItem(k), MIGRATION_BACKUP_KEY)).toBe(v1)
+  expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY_V1)).toBe(v1)
 })

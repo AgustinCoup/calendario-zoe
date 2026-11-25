@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import { GENERAL_FOLDER } from '../domain/folders'
 import userEvent from '@testing-library/user-event'
 import { todayKey } from '../domain/dates'
 import { DEFAULT_STORAGE_KEY } from '../storage/itemStorage'
@@ -17,8 +18,9 @@ beforeEach(() => {
   localStorage.setItem(
     DEFAULT_STORAGE_KEY,
     JSON.stringify({
-      version: 1,
-      items: [{ id: 'x', title: 'Tarea de prueba', date: today(), priority: 'low', done: false, createdAt: 1 }],
+      version: 2,
+      folders: [GENERAL_FOLDER],
+      items: [{ id: 'x', title: 'Tarea de prueba', date: today(), folderId: 'general', done: false, createdAt: 1 }],
     }),
   )
 })

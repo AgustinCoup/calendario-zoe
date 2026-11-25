@@ -2,12 +2,11 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { isRealDateKey, MAX_DATE_KEY, MIN_DATE_KEY } from '../domain/dates'
 import { NOTE_MAX_LENGTH, clipToCodePoints, codePointCount, validateTitle } from '../domain/validateTitle'
-import type { DateKey, Item, Priority } from '../domain/types'
+import { GENERAL_FOLDER_ID } from '../domain/folders'
+import type { DateKey, Item } from '../domain/types'
 import type { ItemDraft } from '../state/itemsReducer'
-import { PRIORITY_TAG, UNPRESSED_BUTTON } from './priorityPalette'
 import { trapTab } from './focusTrap'
 
-const PRIORITY_ORDER: Priority[] = ['high', 'medium', 'low']
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 
 type Errors = Partial<Record<'title' | 'date' | 'time', string>>
@@ -35,8 +34,7 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
   const [openingNote] = useState(initial?.note ?? '')
   const noteLimit = Math.max(NOTE_MAX_LENGTH, codePointCount(openingNote))
   const [date, setDate] = useState((initial ? initial.date : defaultDate) ?? '')
-  const [time, setTime] = useState(initial?.time ?? '')
-  const [priority, setPriority] = useState<Priority>(initial?.priority ?? 'medium')
+  const [time, setTime] = useState(initial?.start ?? '')
   const [errors, setErrors] = useState<Errors>({})
   const heading = initial ? 'Editar tarea' : 'Nueva tarea'
 
@@ -80,8 +78,8 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
       title: result.title,
       ...(cleanNote ? { note: cleanNote } : {}),
       date: date || null,
-      ...(time ? { time } : {}),
-      priority,
+      ...(time ? { start: time } : {}),
+      folderId: initial?.folderId ?? GENERAL_FOLDER_ID,
     })
   }
 
@@ -171,21 +169,6 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
         </div>
         <FieldError id={`${uid}-date-err`} message={errors.date} />
         <FieldError id={`${uid}-time-err`} message={errors.time} />
-        <div className="form-priority" role="group" aria-label="Prioridad">
-          {PRIORITY_ORDER.map((p) => {
-            const { label, background, color } = PRIORITY_TAG[p]
-            const isPressed = priority === p
-            const style = isPressed
-              ? { background, color, borderColor: background }
-              : { ...UNPRESSED_BUTTON, borderColor: background }
-            return (
-              <button key={p} type="button" aria-pressed={isPressed} style={style} onClick={() => setPriority(p)}>
-                {isPressed && <span aria-hidden="true">✓ </span>}
-                {label}
-              </button>
-            )
-          })}
-        </div>
         <div className="pop-actions">
           <button type="submit" className="pop-finish">Guardar</button>
           <button type="button" onClick={onCancel}>Cancelar</button>

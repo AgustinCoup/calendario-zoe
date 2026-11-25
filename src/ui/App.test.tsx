@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { GENERAL_FOLDER } from '../domain/folders'
 import { DEFAULT_STORAGE_KEY } from '../storage/itemStorage'
 import { App } from './App'
 
@@ -22,7 +23,7 @@ test('clicking a task opens its popover; Esc closes it and focus returns to the 
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   localStorage.setItem(
     DEFAULT_STORAGE_KEY,
-    JSON.stringify({ version: 1, items: [{ id: 'x', title: 'Tarea de prueba', date: key(new Date()), priority: 'low', done: false, createdAt: 1 }] }),
+    JSON.stringify({ version: 2, folders: [GENERAL_FOLDER], items: [{ id: 'x', title: 'Tarea de prueba', date: key(new Date()), folderId: 'general', done: false, createdAt: 1 }] }),
   )
   render(<App />)
   const block = await screen.findByTestId('task-block')
@@ -39,7 +40,7 @@ async function openSeededTask() {
   const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   localStorage.setItem(
     DEFAULT_STORAGE_KEY,
-    JSON.stringify({ version: 1, items: [{ id: 'x', title: 'Tarea de prueba', date, priority: 'low', done: false, createdAt: 1 }] }),
+    JSON.stringify({ version: 2, folders: [GENERAL_FOLDER], items: [{ id: 'x', title: 'Tarea de prueba', date, folderId: 'general', done: false, createdAt: 1 }] }),
   )
   render(<App />)
   await userEvent.click(await screen.findByTestId('task-block'))
@@ -69,7 +70,7 @@ async function seedTray() {
   const { default: userEvent } = await import('@testing-library/user-event')
   localStorage.setItem(
     DEFAULT_STORAGE_KEY,
-    JSON.stringify({ version: 1, items: [{ id: 'p', title: 'Sin fecha', date: null, priority: 'high', done: false, createdAt: 1 }] }),
+    JSON.stringify({ version: 2, folders: [GENERAL_FOLDER], items: [{ id: 'p', title: 'Sin fecha', date: null, folderId: 'general', done: false, createdAt: 1 }] }),
   )
   render(<App />)
   await userEvent.click(await screen.findByTestId('tray-chip'))

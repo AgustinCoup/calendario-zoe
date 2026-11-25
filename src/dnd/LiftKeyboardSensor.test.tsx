@@ -4,7 +4,7 @@ import type { Item } from '../domain/types'
 import { TaskBlock } from '../ui/TaskBlock'
 import { DndShell } from './DndShell'
 
-const item: Item = { id: 'a', title: 'Tarea', date: '2026-11-24', priority: 'medium', done: false, createdAt: 1 }
+const item: Item = { id: 'a', title: 'Tarea', date: '2026-11-24', folderId: 'general', done: false, createdAt: 1 }
 
 function setup() {
   render(

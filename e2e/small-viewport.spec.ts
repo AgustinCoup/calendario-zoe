@@ -9,10 +9,10 @@ const MAX_TABS = 12
 const NOTE = 'Una nota larga para que algunas celdas se extiendan sobre sus vecinas vacías de la fila.'
 
 const DENSE: Seed[] = [
-  ...[1, 2, 3, 4, 5].map((n) => ({ id: `a${n}`, title: `Tarea ${n} del día 24`, date: '2026-11-24', priority: 'high' as const })),
+  ...[1, 2, 3, 4, 5].map((n) => ({ id: `a${n}`, title: `Tarea ${n} del día 24`, date: '2026-11-24' })),
   { id: 'b1', title: 'Con nota', date: '2026-11-10', note: NOTE },
-  { id: 'b2', title: 'Con nota larga', date: '2026-11-17', note: NOTE, priority: 'low' },
-  { id: 'c1', title: 'Otra', date: '2026-11-03', priority: 'low' },
+  { id: 'b2', title: 'Con nota larga', date: '2026-11-17', note: NOTE },
+  { id: 'c1', title: 'Otra', date: '2026-11-03' },
   { id: 'c2', title: 'Sin fecha', date: null },
 ]
 

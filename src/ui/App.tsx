@@ -146,8 +146,8 @@ export function App() {
   })
 
   const submitForm = (draft: ItemDraft) => {
-    if (form?.initial) dispatch({ type: 'update', id: form.initial.id, patch: { note: undefined, time: undefined, ...draft } })
-    else dispatch({ type: 'add', item: createItem(draft) })
+    if (form?.initial) dispatch({ type: 'update', id: form.initial.id, patch: { note: undefined, start: undefined, ...draft } })
+    else dispatch({ type: 'add', item: createItem(draft, items) })
     setForm(null)
   }
 

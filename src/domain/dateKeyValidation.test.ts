@@ -12,8 +12,8 @@ function storageAcceptsDate(date: string): boolean {
     removeItem: (k: string) => void store.delete(k),
     clear: () => store.clear(),
   } as Storage
-  const item = { id: 'a', title: 't', date, priority: 'low', done: false, createdAt: 1 }
-  fake.setItem(KEY, JSON.stringify({ version: 1, items: [item] }))
+  const item = { id: 'a', title: 't', date, folderId: 'general', done: false, createdAt: 1 }
+  fake.setItem(KEY, JSON.stringify({ version: 2, folders: [], items: [item] }))
   return createLocalItemStorage(fake).load().status === 'ok'
 }
 

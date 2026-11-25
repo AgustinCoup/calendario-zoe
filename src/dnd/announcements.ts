@@ -2,23 +2,19 @@ import type { Announcements } from '@dnd-kit/core'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { parseDateKey } from '../domain/dates'
-import type { Priority } from '../domain/types'
-import { PRIORITY_TAG } from '../ui/priorityPalette'
 import type { DragData } from './dragData'
+import { PANEL_DROP_ID } from './resolveDrop'
 
 export const SCREEN_READER_INSTRUCTIONS = {
   draggable:
-    'Para mover esta tarea pulsa M, muévete con las flechas entre días, pendientes y prioridades, ' +
+    'Para mover esta tarea pulsa M, muévete con las flechas entre días y pendientes, ' +
     'suelta con Espacio o Intro y cancela con Escape. También puedes cambiar la fecha al editarla.',
 }
 
-/** Spanish description of a drop target id (day, tray or priority group). */
+/** Spanish description of a drop target id (day, tray or the open day panel). */
 export function describeTarget(overId: string): string {
   if (overId === 'tray') return 'pendientes'
-  if (overId.startsWith('priority:')) {
-    const tag = PRIORITY_TAG[overId.slice('priority:'.length) as Priority]
-    return tag ? `prioridad ${tag.label.toLowerCase()}` : 'una zona no válida'
-  }
+  if (overId === PANEL_DROP_ID) return 'el panel del día'
   if (overId.startsWith('day:')) {
     return format(parseDateKey(overId.slice('day:'.length)), "EEEE d 'de' MMMM", { locale: es })
   }

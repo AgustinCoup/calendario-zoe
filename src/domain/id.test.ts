@@ -22,6 +22,6 @@ describe('newId', () => {
 
   it('createItem works with randomUUID undefined', () => {
     vi.stubGlobal('crypto', { getRandomValues: (a: Uint8Array) => a.fill(1) })
-    expect(createItem({ title: 'x', date: null, priority: 'low' }).id).toBe('01'.repeat(16))
+    expect(createItem({ title: 'x', date: null, folderId: 'general' }, []).id).toBe('01'.repeat(16))
   })
 })

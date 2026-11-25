@@ -14,7 +14,7 @@ const makeItem = (over: Partial<Item> = {}): Item => ({
   id: 'a',
   title: 'Tarea <b>hostil</b>',
   date: '2026-11-24',
-  priority: 'medium',
+  folderId: 'general',
   done: false,
   createdAt: 1,
   ...over,
@@ -32,7 +32,6 @@ describe('handleDragEnd', () => {
   test.each([
     ['a day', 'day:2026-11-26', { type: 'moveTo', id: 'a', date: '2026-11-26' }],
     ['the tray', 'tray', { type: 'moveTo', id: 'a', date: null }],
-    ['a priority group', 'priority:high', { type: 'setPriority', id: 'a', priority: 'high' }],
   ])('dropping on %s dispatches the resolved action', (_name, overId, expected) => {
     const dispatch = vi.fn()
     expect(handleDragEnd(dragEvent('a', overId), items, dispatch)).toEqual(expected)
@@ -54,9 +53,9 @@ describe('handleDragEnd', () => {
 describe('scopeToOpenPanel', () => {
   const ids = (list: { id: string }[]) => list.map((c) => c.id)
 
-  test('keeps only the panel groups while the panel is open', () => {
-    const all = [{ id: 'day:2026-11-24' }, { id: 'tray' }, { id: 'priority:high' }, { id: 'priority:low' }]
-    expect(ids(scopeToOpenPanel(all))).toEqual(['priority:high', 'priority:low'])
+  test('keeps only the panel list while the panel is open', () => {
+    const all = [{ id: 'day:2026-11-24' }, { id: 'tray' }, { id: 'panel:day' }]
+    expect(ids(scopeToOpenPanel(all))).toEqual(['panel:day'])
   })
 
   test('keeps everything when no panel is open', () => {
@@ -110,7 +109,7 @@ describe('drop targets', () => {
     expect(dropIds()).toEqual(['tray'])
   })
 
-  test('each priority group of the day panel is a target', () => {
+  test('the day panel list is a target', () => {
     shell(
       <DayExpanded
         dateKey="2026-11-24"
@@ -121,7 +120,7 @@ describe('drop targets', () => {
         onCreate={vi.fn()}
       />,
     )
-    expect(dropIds()).toEqual(['priority:high', 'priority:medium', 'priority:low'])
+    expect(dropIds()).toEqual(['panel:day'])
   })
 })
 
@@ -291,7 +290,7 @@ describe('pointer collisions', () => {
 
 describe('DragPreview', () => {
   test('shows the time before the title only when the item has one', () => {
-    const { unmount } = render(<DragPreview item={makeItem({ time: '09:30' })} />)
+    const { unmount } = render(<DragPreview item={makeItem({ start: '09:30' })} />)
     expect(screen.getByTestId('drag-preview').querySelector('em')).toHaveTextContent('09:30')
     unmount()
     render(<DragPreview item={makeItem()} />)

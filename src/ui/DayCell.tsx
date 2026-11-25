@@ -40,7 +40,7 @@ export function DayCell(props: Props) {
   // A cell hidden by a spanning one is not a target: a drop there lands on the spanning cell's own day.
   const drop = useDropTarget(dayDropId(dateKey), hidden)
   const signature = useMemo(
-    () => items.map((it) => `${it.id}:${it.title.length}:${it.note?.length ?? 0}:${it.time ?? ''}`).join('|'),
+    () => items.map((it) => `${it.id}:${it.title.length}:${it.note?.length ?? 0}:${it.start ?? ''}`).join('|'),
     [items],
   )
   const { fit: measuredFit, fullNotes, measuring } = useFitCount(bodyRef, items.length, signature)

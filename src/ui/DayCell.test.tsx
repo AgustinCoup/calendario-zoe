@@ -1,13 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Item } from '../domain/types'
+import { GENERAL_FOLDER } from '../domain/folders'
 import { DayCell } from './DayCell'
 
 const makeItem = (n: number, over: Partial<Item> = {}): Item => ({
   id: `i${n}`,
   title: `Tarea ${n}`,
   date: '2026-11-10',
-  priority: 'medium',
+  folderId: 'general',
   done: false,
   createdAt: n,
   ...over,
@@ -75,9 +76,9 @@ describe('DayCell', () => {
     expect(onOpenDay).not.toHaveBeenCalled()
   })
 
-  it('uses the --hi variable as the background of a high-priority task', () => {
-    setup([makeItem(1, { priority: 'high' })], 5)
-    expect(screen.getByTestId('task-block').getAttribute('style')).toContain('var(--hi)')
+  it('shows every task in the General folder tone (temporary shim until folder colours)', () => {
+    setup([makeItem(1)], 5)
+    expect(screen.getByTestId('task-block')).toHaveStyle({ background: GENERAL_FOLDER.color })
   })
 
   describe('date proximity', () => {

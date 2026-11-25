@@ -1,8 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Item, Priority } from '../domain/types'
+import type { Item } from '../domain/types'
 import { readStyle } from '../test-utils/cssSource'
-import { PRIORITY_TAG } from './priorityPalette'
+import { TASK_COLORS } from './priorityPalette'
 import { resolveColor } from '../test-utils/tokens'
 import { contrastRatio } from './heatColors'
 import { DONE_CHIP, Tray } from './Tray'
@@ -15,7 +15,7 @@ const makeItem = (n: number, over: Partial<Item> = {}): Item => ({
   id: `i${n}`,
   title: `Pendiente ${n}`,
   date: null,
-  priority: 'medium',
+  folderId: 'general',
   done: false,
   createdAt: n,
   ...over,
@@ -32,19 +32,18 @@ test('shows only the undated items', () => {
 })
 
 test('finished items go last', () => {
-  renderTray([makeItem(1, { done: true, priority: 'high' }), makeItem(2, { priority: 'low' })])
+  renderTray([makeItem(1, { done: true }), makeItem(2)])
   expect(chips().map((c) => c.textContent)).toEqual(['Pendiente 2', 'Pendiente 1'])
   expect(chips()[1]).toHaveClass('done')
   expect(chips()[1].style.background).toBe(DONE_CHIP.background)
   expect(chips()[1]).toHaveStyle({ color: DONE_CHIP.color })
 })
 
-test.each(['high', 'medium', 'low'] as Priority[])('a %s chip carries the priority colour with AA text', (priority) => {
-  renderTray([makeItem(1, { priority })])
+test('a chip carries the task colour (temporary General tone) with AA text', () => {
+  renderTray([makeItem(1)])
   const chip = chips()[0]
-  const { background, color } = PRIORITY_TAG[priority]
-  expect(chip.style.background).toBe(background)
-  expect(chip.style.color).toBe(color)
+  const { background, color } = TASK_COLORS
+  expect(chip).toHaveStyle({ background, color })
   expect(contrastRatio(resolveColor(color), resolveColor(background))).toBeGreaterThanOrEqual(4.5)
 })
 

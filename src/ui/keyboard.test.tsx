@@ -1,4 +1,5 @@
 import { act, render, screen, within } from '@testing-library/react'
+import { GENERAL_FOLDER } from '../domain/folders'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { shiftMonth } from '../domain/dates'
@@ -14,7 +15,7 @@ const makeItem = (n: number, over: Partial<Item> = {}): Item => ({
   id: `i${n}`,
   title: `Tarea ${n}`,
   date: '2026-11-10',
-  priority: 'medium',
+  folderId: 'general',
   done: false,
   createdAt: n,
   ...over,
@@ -261,8 +262,9 @@ describe('Esc layering in the app', () => {
     localStorage.setItem(
       DEFAULT_STORAGE_KEY,
       JSON.stringify({
-        version: 1,
-        items: [{ id: 'x', title: 'Tarea', date: todayKey(), priority: 'low', done: false, createdAt: 1 }],
+        version: 2,
+        folders: [GENERAL_FOLDER],
+        items: [{ id: 'x', title: 'Tarea', date: todayKey(), folderId: 'general', done: false, createdAt: 1 }],
       }),
     )
   })

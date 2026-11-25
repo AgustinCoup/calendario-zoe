@@ -64,17 +64,6 @@ test('dragging a chip from the tray onto a day dates it', async ({ page }) => {
   await expect.poll(async () => (await storedItem(page, 't1')).date).toBe('2026-11-27')
 })
 
-test('inside the expanded day, dragging to another priority group changes the priority', async ({ page }) => {
-  await open(page, [{ id: 't1', title: 'Mover', date: '2026-11-24', priority: 'medium' }])
-  await cell(page, '2026-11-24').click({ position: { x: 4, y: 4 } })
-  const panel = page.getByRole('dialog')
-  await expect(panel).toBeVisible()
-  await drag(page, panel.locator('[data-item-id="t1"]'), panel.locator('.day-group[data-priority="high"]'))
-  await expect(panel.locator('.day-group[data-priority="high"] [data-item-id="t1"]')).toBeVisible()
-  await expect.poll(async () => (await storedItem(page, 't1')).priority).toBe('high')
-  await expect(panel).toBeVisible()
-})
-
 test('Escape while dragging cancels without moving anything', async ({ page }) => {
   await open(page, [{ id: 't1', title: 'Mover', date: '2026-11-24' }])
   const block = cell(page, '2026-11-24').locator('[data-item-id="t1"]')
@@ -116,7 +105,7 @@ async function arrowUntil(page: Page, key: string, text: RegExp) {
 }
 
 test('Esc during a pointer drag inside the day panel cancels it and keeps the panel open', async ({ page }) => {
-  await open(page, [{ id: 't1', title: 'Mover', date: '2026-11-24', priority: 'medium' }])
+  await open(page, [{ id: 't1', title: 'Mover', date: '2026-11-24' }])
   await cell(page, '2026-11-24').click({ position: { x: 4, y: 4 } })
   const panel = page.getByRole('dialog')
   const row = panel.locator('[data-item-id="t1"]')
@@ -127,7 +116,7 @@ test('Esc during a pointer drag inside the day panel cancels it and keeps the pa
   await page.keyboard.press('Escape')
   await page.mouse.up()
   await expect(panel).toBeVisible()
-  expect((await storedItem(page, 't1')).priority).toBe('medium')
+  expect((await storedItem(page, 't1')).date).toBe('2026-11-24')
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
 })
@@ -156,16 +145,3 @@ test('keyboard: M, arrows and Space send a task to the tray', async ({ page }) =
   await expect(page.locator('[data-tray-id="t1"]')).toBeVisible()
 })
 
-test('keyboard: inside the day panel, ArrowDown and Space change the priority', async ({ page }) => {
-  await open(page, [{ id: 't1', title: 'Mover', date: '2026-11-24', priority: 'medium' }])
-  await cell(page, '2026-11-24').click({ position: { x: 4, y: 4 } })
-  const panel = page.getByRole('dialog')
-  const row = panel.locator('[data-item-id="t1"]')
-  await expect(row).toBeVisible()
-  await row.focus()
-  await page.keyboard.press('m')
-  await arrowUntil(page, 'ArrowDown', /prioridad baja/)
-  await page.keyboard.press('Space')
-  await expect.poll(async () => (await storedItem(page, 't1')).priority).toBe('low')
-  await expect(panel).toBeVisible()
-})

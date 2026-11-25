@@ -71,17 +71,21 @@ function freeBackupKey(storage: Storage, backupKey: string): string {
 }
 
 /**
- * Stores `raw` under `<key>:corrupt-backup` (timestamped when that one is taken), never
- * overwriting an earlier copy. Returns false when it could not be stored.
+ * Stores `raw` under `backupKey` (timestamped when that one is taken), never overwriting an earlier copy;
+ * a copy of the same text that already exists counts as stored. Returns false when it could not be stored.
  */
-export function backupRaw(resolve: () => Storage, key: string, raw: string): boolean {
+export function backupRawTo(resolve: () => Storage, backupKey: string, raw: string): boolean {
   try {
     const storage = resolve()
-    const backupKey = key + BACKUP_SUFFIX
     if (hasBackupOf(storage, backupKey, raw)) return true
     storage.setItem(freeBackupKey(storage, backupKey), raw)
     return true
   } catch {
     return false
   }
+}
+
+/** Backs up unreadable data of `key` under `<key>:corrupt-backup`; see backupRawTo. */
+export function backupRaw(resolve: () => Storage, key: string, raw: string): boolean {
+  return backupRawTo(resolve, key + BACKUP_SUFFIX, raw)
 }

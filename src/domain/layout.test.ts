@@ -10,7 +10,7 @@ const item = (note?: string, over: Partial<Item> = {}): Item => ({
   title: 't',
   note,
   date: null,
-  priority: 'medium',
+  folderId: 'general',
   done: false,
   createdAt: 0,
   ...over,

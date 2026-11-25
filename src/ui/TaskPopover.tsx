@@ -6,7 +6,8 @@ import type { Item } from '../domain/types'
 import type { Action } from '../state/itemsReducer'
 import { burstEmbers } from './embers'
 import { fallbackFocusTarget } from './focusFallback'
-import { PRIORITY_TAG } from './priorityPalette'
+import { GENERAL_FOLDER } from '../domain/folders'
+import { TASK_COLORS } from './priorityPalette'
 
 const GAP = 8
 const MARGIN = 8
@@ -45,7 +46,6 @@ export function TaskPopover({ item, anchor, dispatch, onClose, onEdit }: Props) 
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
   const [isConfirming, setIsConfirming] = useState(false)
   const deleteRef = useRef<HTMLButtonElement>(null)
-  const tag = PRIORITY_TAG[item.priority]
 
   const place = useCallback(() => {
     const el = ref.current
@@ -129,9 +129,9 @@ export function TaskPopover({ item, anchor, dispatch, onClose, onEdit }: Props) 
         {item.date ? format(parseDateKey(item.date), "EEEE d 'de' MMMM 'de' yyyy", { locale: es }) : 'Sin fecha'}
       </p>
       <div className="pop-meta">
-        {item.time && <span>{item.time}</span>}
-        <span className="pop-tag" style={{ background: tag.background, color: tag.color }}>
-          {tag.label}
+        {item.start && <span>{item.start}</span>}
+        <span className="pop-tag" style={TASK_COLORS}>
+          {GENERAL_FOLDER.name}
         </span>
       </div>
       {item.note && <p className="pop-note">{item.note}</p>}

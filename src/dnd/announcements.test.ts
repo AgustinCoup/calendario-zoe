@@ -6,9 +6,8 @@ const over = (id: string) => ({ id, rect: {} as never, disabled: false, data: { 
 describe('describeTarget', () => {
   it.each([
     ['tray', 'pendientes'],
-    ['priority:high', 'prioridad alta'],
-    ['priority:low', 'prioridad baja'],
-    ['priority:bogus', 'una zona no válida'],
+    ['panel:day', 'el panel del día'],
+    ['priority:high', 'una zona no válida'],
     ['day:2026-11-24', 'martes 24 de noviembre'],
     ['whatever', 'una zona no válida'],
   ])('%s -> %s', (id, text) => {

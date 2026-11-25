@@ -8,17 +8,17 @@ const KEY = '2026-11-24'
 const mk = (over: Partial<Item> & { id: string }): Item => ({
   title: over.id,
   date: KEY,
-  priority: 'medium',
+  folderId: 'general',
   done: false,
   createdAt: 1,
   ...over,
 })
 
 const ITEMS: Item[] = [
-  mk({ id: 'b1', title: 'Baja uno', priority: 'low' }),
-  mk({ id: 'a-done', title: 'Alta hecha', priority: 'high', done: true }),
-  mk({ id: 'a1', title: 'Alta uno', priority: 'high', time: '09:30', note: 'Nota completa de la tarea' }),
-  mk({ id: 'm1', title: 'Media uno' }),
+  mk({ id: 'b1', title: 'Segunda', order: 1 }),
+  mk({ id: 'a-done', title: 'Hecha', done: true, order: 0 }),
+  mk({ id: 'a1', title: 'Con hora', start: '09:30', note: 'Nota completa de la tarea' }),
+  mk({ id: 'm1', title: 'Primera', order: 0 }),
 ]
 
 const rect = new DOMRect(10, 10, 100, 80)
@@ -49,8 +49,7 @@ afterEach(() => {
   document.querySelectorAll('body > [data-test-extra]').forEach((el) => el.remove())
 })
 
-const section = (p: string) => document.querySelector<HTMLElement>(`[data-priority="${p}"]`)!
-const rows = (p: string) => within(section(p)).queryAllByTestId('day-item')
+const rows = () => screen.queryAllByTestId('day-item')
 
 test('is a dialog named with the Spanish local date', () => {
   setup()
@@ -59,36 +58,36 @@ test('is a dialog named with the Spanish local date', () => {
   expect(within(dialog).getByRole('heading', { name: 'martes 24 de noviembre' })).toBeInTheDocument()
 })
 
-test('groups items by priority with finished ones last and muted', () => {
+test('lists timed tasks first, then the manual order, with finished ones last and muted', () => {
   setup()
-  expect(rows('high').map((el) => el.textContent)).toEqual([
-    expect.stringContaining('Alta uno'),
-    expect.stringContaining('Alta hecha'),
+  expect(rows().map((el) => el.textContent)).toEqual([
+    expect.stringContaining('Con hora'),
+    expect.stringContaining('Primera'),
+    expect.stringContaining('Segunda'),
+    expect.stringContaining('Hecha'),
   ])
-  expect(rows('medium')).toHaveLength(1)
-  expect(rows('low')).toHaveLength(1)
-  expect(rows('high')[1]).toHaveClass('done')
-  expect(rows('high')[0]).not.toHaveClass('done')
+  expect(rows()[3]).toHaveClass('done')
+  expect(rows()[0]).not.toHaveClass('done')
 })
 
 test('rows show time, title and the full note', () => {
   setup()
-  const row = rows('high')[0]
+  const row = rows()[0]
   expect(row).toHaveTextContent('09:30')
-  expect(row).toHaveTextContent('Alta uno')
+  expect(row).toHaveTextContent('Con hora')
   expect(row).toHaveTextContent('Nota completa de la tarea')
 })
 
-test('an empty group shows a muted empty state', () => {
-  setup({ items: [mk({ id: 'x', priority: 'high' })] })
-  expect(rows('low')).toHaveLength(0)
-  expect(section('low')).toHaveTextContent('Nada por aquí')
+test('an empty day shows a muted empty state', () => {
+  setup({ items: [] })
+  expect(rows()).toHaveLength(0)
+  expect(screen.getByRole('dialog')).toHaveTextContent('Nada por aquí')
 })
 
 test('clicking a row asks to open its popover anchored to the row', async () => {
   const { onOpenTask } = setup()
-  await userEvent.click(rows('medium')[0])
-  expect(onOpenTask).toHaveBeenCalledWith('m1', rows('medium')[0])
+  await userEvent.click(rows()[1])
+  expect(onOpenTask).toHaveBeenCalledWith('m1', rows()[1])
 })
 
 test('Esc and the close button call onClose', async () => {

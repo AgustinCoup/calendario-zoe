@@ -1,10 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { validateTitle } from '../domain/validateTitle'
-import { contrastRatio } from './heatColors'
 import { ItemForm } from './ItemForm'
-import { PRIORITY_TAG, UNPRESSED_BUTTON } from './priorityPalette'
-import { resolveColor } from '../test-utils/tokens'
 
 function setup(props: Partial<React.ComponentProps<typeof ItemForm>> = {}) {
   const onSubmit = vi.fn()
@@ -91,13 +88,13 @@ describe('ItemForm note limit', () => {
   })
 
   it('shows an existing longer note as it is until it is edited, and counts it', () => {
-    setup({ initial: { id: 'a', title: 'T', note: 'y'.repeat(1500), date: null, priority: 'low', done: false, createdAt: 1 } })
+    setup({ initial: { id: 'a', title: 'T', note: 'y'.repeat(1500), date: null, folderId: 'general', done: false, createdAt: 1 } })
     expect(noteField().value).toHaveLength(1500)
     expect(screen.getByText('1500/1500')).toBeInTheDocument()
   })
 
   const longItem = (len: number) => ({
-    id: 'a', title: 'T', note: 'abcdefghij'.repeat(len / 10), date: null, priority: 'low' as const, done: false, createdAt: 1,
+    id: 'a', title: 'T', note: 'abcdefghij'.repeat(len / 10), date: null, folderId: 'general', done: false, createdAt: 1,
   })
 
   it('a title-only edit keeps a 1500-character note whole', async () => {
@@ -192,62 +189,54 @@ describe('ItemForm', () => {
 
   it('renders an initial hostile title as text only', () => {
     setup({
-      initial: { id: 'a', title: '<img src=x onerror=alert(1)>', note: '<b>n</b>', date: null, priority: 'low', done: false, createdAt: 1 },
+      initial: { id: 'a', title: '<img src=x onerror=alert(1)>', note: '<b>n</b>', date: null, folderId: 'general', done: false, createdAt: 1 },
     })
     expect(titleField()).toHaveValue('<img src=x onerror=alert(1)>')
     expect(document.querySelector('img')).toBeNull()
     expect(document.querySelector('b')).toBeNull()
   })
 
-  it('submits date null when the date is empty, and defaults priority to medium', async () => {
+  it('submits date null when the date is empty, in the General folder', async () => {
     const { onSubmit } = setup({ defaultDate: null })
     await userEvent.type(titleField(), 'Sin fecha')
     await submit()
-    expect(onSubmit).toHaveBeenCalledWith({ title: 'Sin fecha', date: null, priority: 'medium' })
+    expect(onSubmit).toHaveBeenCalledWith({ title: 'Sin fecha', date: null, folderId: 'general' })
   })
 
-  it('prefills defaultDate and submits note, time and priority', async () => {
+  it('prefills defaultDate and submits note and time as start', async () => {
     const { onSubmit } = setup()
     expect(screen.getByLabelText('Fecha')).toHaveValue('2026-11-24')
     await userEvent.type(titleField(), '  Dentista ')
     await userEvent.type(screen.getByLabelText('Nota'), 'traer radiografía')
     fireEvent.change(screen.getByLabelText('Hora'), { target: { value: '09:30' } })
-    await userEvent.click(screen.getByRole('button', { name: 'Alta' }))
     await submit()
     expect(onSubmit).toHaveBeenCalledWith({
-      title: 'Dentista', note: 'traer radiografía', date: '2026-11-24', time: '09:30', priority: 'high',
+      title: 'Dentista', note: 'traer radiografía', date: '2026-11-24', start: '09:30', folderId: 'general',
     })
   })
 
-  it('priority buttons expose aria-pressed and reach AA contrast', async () => {
+  it('has no priority selector any more', () => {
     setup()
-    expect(screen.getByRole('button', { name: 'Media' })).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(screen.getByRole('button', { name: 'Baja' }))
-    expect(screen.getByRole('button', { name: 'Baja' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Media' })).toHaveAttribute('aria-pressed', 'false')
-    for (const { background, color } of Object.values(PRIORITY_TAG)) {
-      // pressed state: solid fill with its text colour
-      expect(contrastRatio(resolveColor(color), resolveColor(background))).toBeGreaterThanOrEqual(4.5)
-    }
-    // unpressed state: ink on parchment, no opacity
-    expect(contrastRatio(resolveColor(UNPRESSED_BUTTON.color), resolveColor(UNPRESSED_BUTTON.background))).toBeGreaterThanOrEqual(4.5)
-    for (const name of ['Alta', 'Media', 'Baja']) {
-      expect(screen.getByRole('button', { name }).style.opacity).toBe('')
-    }
-    expect((document.querySelector('.form-priority button[aria-pressed="false"]') as HTMLElement).style.background).toBe(
-      UNPRESSED_BUTTON.background,
-    )
+    expect(screen.queryByRole('group', { name: 'Prioridad' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Alta' })).toBeNull()
+  })
+
+  it('keeps the folder of the task it edits', async () => {
+    const { onSubmit } = setup({
+      initial: { id: 'a', title: 'Vieja', date: null, folderId: 'work', done: false, createdAt: 1 },
+    })
+    await submit()
+    expect(onSubmit.mock.calls[0][0].folderId).toBe('work')
   })
 
   it('prefills when editing', () => {
     setup({
-      initial: { id: 'a', title: 'Vieja', note: 'n', date: '2026-12-01', time: '08:00', priority: 'high', done: false, createdAt: 1 },
+      initial: { id: 'a', title: 'Vieja', note: 'n', date: '2026-12-01', start: '08:00', folderId: 'general', done: false, createdAt: 1 },
     })
     expect(screen.getByRole('dialog', { name: 'Editar tarea' })).toBeInTheDocument()
     expect(titleField()).toHaveValue('Vieja')
     expect(screen.getByLabelText('Fecha')).toHaveValue('2026-12-01')
     expect(screen.getByLabelText('Hora')).toHaveValue('08:00')
-    expect(screen.getByRole('button', { name: 'Alta' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('Esc and Cancelar cancel', async () => {

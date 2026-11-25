@@ -1,21 +1,23 @@
 import type { Locator, Page } from '@playwright/test'
 
-export const STORAGE_KEY = 'calendario-zoe:items:v1'
+export const STORAGE_KEY = 'calendario-zoe:items:v2'
+export const STORAGE_KEY_V1 = 'calendario-zoe:items:v1'
+export const MIGRATION_BACKUP_KEY = 'calendario-zoe:items:migration-backup-v1'
+const GENERAL = { id: 'general', name: 'General', color: '#c2b28e', createdAt: 0 }
 export const NOW = new Date('2026-11-24T10:00:00')
 
 export interface Seed {
   id: string
   title: string
   date: string | null
-  priority?: 'high' | 'medium' | 'low'
   note?: string
 }
 
-const toItem = (s: Seed, i: number) => ({ priority: 'medium', done: false, createdAt: i + 1, ...s })
+const toItem = (s: Seed, i: number) => ({ folderId: 'general', done: false, createdAt: i + 1, ...s })
 
 export async function open(page: Page, seeds: Seed[]) {
   await page.clock.setFixedTime(NOW)
-  const doc = JSON.stringify({ version: 1, items: seeds.map(toItem) })
+  const doc = JSON.stringify({ version: 2, folders: [GENERAL], items: seeds.map(toItem) })
   // Seed once: a reload must keep what the drag saved.
   await page.addInitScript(
     ([key, value]) => {

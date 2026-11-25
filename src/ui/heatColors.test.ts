@@ -1,10 +1,8 @@
-// @ts-expect-error @types/node is not installed; vitest runs in Node so the module exists.
-import { readFileSync } from 'node:fs'
 import { effectiveHeat } from '../domain/heat'
 import { CREAM_TEXT, GRADIENT_LIGHTEN, INK_TEXT, contrastRatio, dimColors, heatColors } from './heatColors'
 import { mix } from './contrast'
 import { resolveColor } from '../test-utils/tokens'
-import { PRIORITY_STYLE } from './TaskBlock'
+import { TASK_COLORS } from './priorityPalette'
 
 const MIN = 4.5
 
@@ -55,16 +53,8 @@ describe('contrastRatio', () => {
   })
 })
 
-describe('priority fills', () => {
-  const theme: string = readFileSync('src/styles/theme.css', 'utf8')
-  const hexOf = (name: string) => new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`).exec(theme)![1]
-
-  it.each([
-    ['high', 'hi'],
-    ['medium', 'md'],
-    ['low', 'lo'],
-  ] as const)('%s text reaches AA on its fill', (priority, variable) => {
-    expect(PRIORITY_STYLE[priority].background).toBe(`var(--${variable})`)
-    expect(contrastRatio(resolveColor(PRIORITY_STYLE[priority].color), hexOf(variable))).toBeGreaterThanOrEqual(MIN)
+describe('task fill (temporary: every task in the General folder tone)', () => {
+  it('text reaches AA on the fill', () => {
+    expect(contrastRatio(resolveColor(TASK_COLORS.color), TASK_COLORS.background)).toBeGreaterThanOrEqual(MIN)
   })
 })

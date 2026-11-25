@@ -1,15 +1,7 @@
 import type { CSSProperties, MouseEvent } from 'react'
 import { useItemDraggable } from '../dnd/useItemDraggable'
-import type { Item, Priority } from '../domain/types'
-import { DONE_STRIPE_EDGE, DONE_STRIPE_WIDTH, DONE_SURFACE, PRIORITY_TAG } from './priorityPalette'
-
-/** Fill and text color per priority: the same pairs as the tags (priorityPalette), without the label. */
-const fill = ({ background, color }: { background: string; color: string }) => ({ background, color })
-export const PRIORITY_STYLE: Record<Priority, { background: string; color: string }> = {
-  high: fill(PRIORITY_TAG.high),
-  medium: fill(PRIORITY_TAG.medium),
-  low: fill(PRIORITY_TAG.low),
-}
+import type { Item } from '../domain/types'
+import { DONE_STRIPE_EDGE, DONE_STRIPE_WIDTH, DONE_SURFACE, TASK_COLORS } from './priorityPalette'
 
 interface Props {
   item: Item
@@ -28,9 +20,9 @@ export function TaskBlock({ item, onOpen, isTabStop = false }: Props) {
     ? ({
         ...DONE_SURFACE,
         '--done-edge': DONE_STRIPE_EDGE,
-        borderLeft: `${DONE_STRIPE_WIDTH} solid ${PRIORITY_STYLE[item.priority].background}`,
+        borderLeft: `${DONE_STRIPE_WIDTH} solid ${TASK_COLORS.background}`,
       } as CSSProperties)
-    : PRIORITY_STYLE[item.priority]
+    : TASK_COLORS
   return (
     <button
       ref={drag.ref}
@@ -40,12 +32,12 @@ export function TaskBlock({ item, onOpen, isTabStop = false }: Props) {
       type="button"
       data-testid="task-block"
       data-item-id={item.id}
-      className={`task ${item.priority}${item.done ? ' done' : ''}${drag.isDragging ? ' dragging' : ''}`}
+      className={`task${item.done ? ' done' : ''}${drag.isDragging ? ' dragging' : ''}`}
       style={style}
       onClick={handleClick}
     >
       <span className="task-title">
-        {item.time && <em>{item.time}</em>}
+        {item.start && <em>{item.start}</em>}
         {item.title}
       </span>
       {item.note && <span className="task-note">{item.note}</span>}
