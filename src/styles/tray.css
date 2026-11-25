@@ -11,7 +11,7 @@
   border-radius: 50%;
   cursor: pointer;
 }
-.tray-create:hover { background: #c9a85c44; }
+.tray-create:hover { background: color-mix(in srgb, var(--brass) 27%, transparent); }
 .tray-create { flex: none; margin-left: 8px; }
 
 .tray-label { flex: none; margin-right: 8px; }

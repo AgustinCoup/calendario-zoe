@@ -1,13 +1,13 @@
 import type { CSSProperties, MouseEvent } from 'react'
 import { useItemDraggable } from '../dnd/useItemDraggable'
 import type { Item, Priority } from '../domain/types'
-import { DONE_STRIPE_EDGE, DONE_STRIPE_WIDTH, DONE_SURFACE } from './priorityPalette'
+import { DONE_STRIPE_EDGE, DONE_STRIPE_WIDTH, DONE_SURFACE, PRIORITY_TAG } from './priorityPalette'
 
-/** Fill (theme variable) and text color per priority; each pair reaches AA contrast. */
+/** Fill and text color per priority: the same pairs as the tags (priorityPalette), without the label. */
 export const PRIORITY_STYLE: Record<Priority, { background: string; color: string }> = {
-  high: { background: 'var(--hi)', color: '#fff1dc' },
-  medium: { background: 'var(--md)', color: '#2b2114' },
-  low: { background: 'var(--lo)', color: '#f6f0d8' },
+  high: PRIORITY_TAG.high,
+  medium: PRIORITY_TAG.medium,
+  low: PRIORITY_TAG.low,
 }
 
 interface Props {

@@ -4,6 +4,7 @@ import { vi } from 'vitest'
 import type { Item } from '../domain/types'
 import { contrastRatio } from './heatColors'
 import { PRIORITY_TAG } from './priorityPalette'
+import { resolveColor, tokens } from '../test-utils/tokens'
 import { popoverPosition, TaskPopover } from './TaskPopover'
 import { burstEmbers } from './embers'
 
@@ -93,7 +94,7 @@ test('moves focus into the popover and back to the anchor on unmount', () => {
 
 test('every priority tag reaches AA contrast', () => {
   for (const { background, color } of Object.values(PRIORITY_TAG)) {
-    expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(resolveColor(color), resolveColor(background))).toBeGreaterThanOrEqual(4.5)
   }
 })
 
@@ -173,9 +174,9 @@ describe('closing behavior', () => {
 })
 
 test('action button colors reach AA contrast', () => {
-  // Mirrors the theme.css tokens --ok and --hi, and the label colors in base.css.
-  expect(contrastRatio('#f4f9ea', '#3f6a2c')).toBeGreaterThanOrEqual(4.5)
-  expect(contrastRatio('#fff1dc', '#9a3329')).toBeGreaterThanOrEqual(4.5)
+  // The label colors (--on-ok, --on-hi) over their fills (--ok, --hi), all theme.css tokens used by base.css.
+  expect(contrastRatio(tokens['on-ok'], tokens.ok)).toBeGreaterThanOrEqual(4.5)
+  expect(contrastRatio(tokens['on-hi'], tokens.hi)).toBeGreaterThanOrEqual(4.5)
 })
 
 test('closing by pressing outside never steals focus from another focused control', () => {

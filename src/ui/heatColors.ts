@@ -11,7 +11,7 @@ const DEEP = '#7a2e24'
 /** Empty-day parchment, same value as `--empty` in theme.css (a test checks they match). */
 export const EMPTY_BG = '#d3c59f'
 /** Off-month cells fade toward this forest green (the page backdrop) instead of using opacity, which cannot keep AA. */
-const DIM_TARGET = '#4a6a40'
+export const DIM_TARGET = '#4a6a40'
 const DIM_MIX = 0.4
 const WHITE = '#ffffff'
 const BLACK = '#000000'

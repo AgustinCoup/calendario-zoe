@@ -1,25 +1,17 @@
 import { contrastRatio, mix, overlay } from './contrast'
 import { readStyle } from '../test-utils/cssSource'
-import { EMPTY_BG, GRADIENT_LIGHTEN, PARCHMENT, dimColors, heatColors } from './heatColors'
+import { resolveColor as resolve, tokens } from '../test-utils/tokens'
+import { DIM_TARGET, EMPTY_BG, GRADIENT_LIGHTEN, PARCHMENT, dimColors, heatColors } from './heatColors'
 import { DONE_SURFACE, PRIORITY_TAG } from './priorityPalette'
 import { PRIORITY_STYLE } from './TaskBlock'
 
 const baseCss = readStyle('base.css')
 const dayCss = readStyle('day.css')
-const themeCss = readStyle('theme.css')
 
 const AA = 4.5
 const NON_TEXT = 3
-const HEXES = /#[0-9a-f]{6}\b/gi
+const PANEL_STOPS = [tokens['parch-hi'], tokens['parch-lo']]
 
-const tokens = Object.fromEntries(
-  [...themeCss.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map((m) => [m[1], m[2]]),
-) as Record<string, string>
-
-const resolve = (value: string): string => {
-  const ref = /^var\(--([\w-]+)\)$/.exec(value)
-  return ref ? tokens[ref[1]] : value
-}
 
 const rule = (css: string, selector: string): string => {
   const escaped = selector.split('.').join('\\.')
@@ -40,6 +32,25 @@ describe('tokens', () => {
   it('parses the real theme tokens', () => {
     expect(tokens.parch).toBe(PARCHMENT)
     expect(tokens.ink).toBeDefined()
+  })
+})
+
+describe('one source for each colour', () => {
+  const sheets = ['base.css', 'day.css', 'tray.css', 'focus.css', 'annotations.css']
+  it.each(sheets)('%s refers to theme tokens instead of repeating their hex', (name) => {
+    const css = readStyle(name).toLowerCase()
+    for (const [token, hex] of Object.entries(tokens)) {
+      expect(css, `--${token} (${hex}) written out in ${name}`).not.toContain(hex.toLowerCase())
+    }
+  })
+
+  it('the panel gradient is built from the two parchment stops', () => {
+    expect(readStyle('theme.css')).toMatch(/--panel-bg:\s*linear-gradient\(165deg, var\(--parch-hi\), var\(--parch-lo\)\)/)
+    expect(declared(dayCss, '.day-panel', 'background')).toBe('var(--panel-bg)')
+  })
+
+  it('keeps the TypeScript dim target in step with the forest token', () => {
+    expect(DIM_TARGET).toBe(tokens['forest-hi'])
   })
 })
 
@@ -87,22 +98,22 @@ describe('dimmed and finished text', () => {
   })
 
   it('finished blocks and chips: ink on the muted surface', () => {
-    expect(contrastRatio(DONE_SURFACE.color, DONE_SURFACE.background)).toBeGreaterThanOrEqual(AA)
+    expect(contrastRatio(resolve(DONE_SURFACE.color), resolve(DONE_SURFACE.background))).toBeGreaterThanOrEqual(AA)
   })
 
   it('finished rows in the day panel', () => {
-    const color = declared(dayCss, '.day-item.done', 'color')
+    const color = resolve(declared(dayCss, '.day-item.done', 'color'))
     const bg = /background:\s*(#[0-9a-f]{6})([0-9a-f]{2})/i.exec(rule(dayCss, '.day-item.done'))!
     const alpha = parseInt(bg[2], 16) / 255
-    const panel = declared(dayCss, '.day-panel', 'background').match(HEXES)!
+    const panel = PANEL_STOPS
     for (const base of [panel[0], panel[1], mix(panel[0], panel[1], 0.5)]) {
       expect(contrastRatio(color, overlay(bg[1], base, alpha))).toBeGreaterThanOrEqual(AA)
     }
   })
 
   it('the empty-day hint in the day panel', () => {
-    const color = declared(dayCss, '.day-empty', 'color')
-    for (const base of declared(dayCss, '.day-panel', 'background').match(HEXES)!) {
+    const color = resolve(declared(dayCss, '.day-empty', 'color'))
+    for (const base of PANEL_STOPS) {
       expect(contrastRatio(color, base)).toBeGreaterThanOrEqual(AA)
     }
   })
@@ -150,7 +161,8 @@ describe('the cell gradient', () => {
 
 describe('finished block stripes', () => {
   it.each(Object.entries(PRIORITY_TAG))('%s stripe or its ink edge stands out from the surface (3:1)', (_p, { background }) => {
-    const stripeOrEdge = Math.max(contrastRatio(background, DONE_SURFACE.background), contrastRatio(DONE_SURFACE.color, DONE_SURFACE.background))
+    const surface = resolve(DONE_SURFACE.background)
+    const stripeOrEdge = Math.max(contrastRatio(resolve(background), surface), contrastRatio(resolve(DONE_SURFACE.color), surface))
     expect(stripeOrEdge).toBeGreaterThanOrEqual(NON_TEXT)
   })
 })

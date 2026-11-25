@@ -1,7 +1,7 @@
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
 body {
-  background: #2f4529;
+  background: var(--forest);
   color: var(--cream);
   font-family: var(--font-body);
   overflow: hidden;
@@ -17,9 +17,9 @@ button { font: inherit; color: inherit; }
   padding: var(--margin);
   gap: 0;
   background:
-    radial-gradient(ellipse 55% 50% at 10% 0%, #ffd88a55 0%, transparent 70%),
-    radial-gradient(ellipse 90% 70% at 60% 120%, #5f8f4e 0%, transparent 65%),
-    linear-gradient(160deg, #4a6a40, #2b4126);
+    radial-gradient(ellipse 55% 50% at 10% 0%, color-mix(in srgb, #ffd88a 33%, transparent) 0%, transparent 70%),
+    radial-gradient(ellipse 90% 70% at 60% 120%, var(--forest-mid) 0%, transparent 65%),
+    linear-gradient(160deg, var(--forest-hi), var(--forest-lo));
 }
 .app::before {
   content: '';
@@ -72,14 +72,14 @@ button { font: inherit; color: inherit; }
   letter-spacing: 0.03em;
   text-shadow: 0 1px 8px #0007;
 }
-.topbar h1 i { font-size: 14px; color: #d3cba7; margin-left: 6px; }
+.topbar h1 i { font-size: 14px; color: var(--mist); margin-left: 6px; }
 .topbar .nav { display: flex; gap: 3px; }
 .topbar button {
   width: 22px;
   height: 22px;
   padding: 0;
   background: #0002;
-  border: 1px solid #c9a85caa;
+  border: 1px solid color-mix(in srgb, var(--brass) 67%, transparent);
   border-radius: 2px;
   color: var(--brass2);
   font-size: 13px;
@@ -87,7 +87,7 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
   transition: background 0.2s;
 }
-.topbar button:hover { background: #c9a85c44; }
+.topbar button:hover { background: color-mix(in srgb, var(--brass) 27%, transparent); }
 
 /* Month: the grid's first row is the day-name row (--dow-h); its wrapper is display: contents. */
 .month { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -101,7 +101,7 @@ button { font: inherit; color: inherit; }
   letter-spacing: 0.14em;
   text-transform: uppercase;
   text-align: center;
-  color: #d3cba7;
+  color: var(--mist);
 }
 .grid {
   flex: 1;
@@ -131,7 +131,7 @@ button { font: inherit; color: inherit; }
 }
 .cell:hover {
   border-color: var(--brass);
-  box-shadow: inset 0 0 18px #5b441e33, 0 0 0 1px var(--brass), 0 0 16px #ffc36b55;
+  box-shadow: inset 0 0 18px #5b441e33, 0 0 0 1px var(--brass), 0 0 16px color-mix(in srgb, var(--glow) 33%, transparent);
 }
 /* Off-month cells are dimmed through their colors (DayCell), not opacity: opacity cannot keep AA text. */
 .cell.empty { --bgc: var(--empty); color: var(--ink); }
@@ -146,7 +146,7 @@ button { font: inherit; color: inherit; }
 .cell.busy .day-num { font-size: 17px; }
 .cell.today {
   border: 2px solid var(--today);
-  box-shadow: inset 0 0 26px #ffc36b66, 0 0 24px #ffc36bcc;
+  box-shadow: inset 0 0 26px color-mix(in srgb, var(--glow) 40%, transparent), 0 0 24px color-mix(in srgb, var(--glow) 80%, transparent);
 }
 .today-label {
   font-family: var(--font-body);
@@ -239,11 +239,11 @@ button { font: inherit; color: inherit; }
   z-index: 20;
   width: min(320px, calc(100vw - 16px));
   padding: 14px 16px 12px;
-  color: #2b2114;
-  background: linear-gradient(165deg, #f6ebc6, #dfcf9f);
-  border: 1px solid #8a6d35;
+  color: var(--ink);
+  background: var(--panel-bg);
+  border: 1px solid var(--edge);
   border-radius: 6px;
-  box-shadow: 0 18px 40px #000a, 0 4px 10px #0006, inset 0 0 22px #5b441e30;
+  box-shadow: var(--panel-shadow);
   font-family: var(--font-body);
   transform-origin: top left;
   animation: pop-in 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both;
@@ -261,17 +261,17 @@ button { font: inherit; color: inherit; }
   padding: 4px 11px;
   font-size: 15px;
   font-weight: 600;
-  color: #2b2114;
+  color: var(--ink);
   background: #efe2b6;
-  border: 1px solid #8a6d35;
+  border: 1px solid var(--edge);
   border-radius: 4px;
   cursor: pointer;
   transition: filter 0.2s ease, transform 0.2s ease;
 }
 .pop-actions button:hover { filter: brightness(1.06); }
-.pop-actions button:focus-visible { outline: 2px solid #2b2114; outline-offset: 2px; }
-.pop-actions .pop-finish { color: #f4f9ea; background: var(--ok); border-color: #2c4d1e; }
-.pop-actions .pop-delete { color: #fff1dc; background: var(--hi); border-color: #6e211a; }
+.pop-actions button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pop-actions .pop-finish { color: var(--on-ok); background: var(--ok); border-color: #2c4d1e; }
+.pop-actions .pop-delete { color: var(--on-hi); background: var(--hi); border-color: #6e211a; }
 
 /* Embers rise from a finished task (added to <body> by burstEmbers). */
 .ember {
@@ -281,8 +281,8 @@ button { font: inherit; color: inherit; }
   height: 5px;
   border-radius: 50%;
   pointer-events: none;
-  background: #ffc36b;
-  box-shadow: 0 0 10px 3px #ffc36bbb;
+  background: var(--glow);
+  box-shadow: 0 0 10px 3px color-mix(in srgb, var(--glow) 73%, transparent);
   animation: ember-up ease-out forwards; /* duration and delay are set inline by burstEmbers */
 }
 @keyframes ember-up {
@@ -298,7 +298,7 @@ button { font: inherit; color: inherit; }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0007;
+  background: var(--scrim);
 }
 .item-form {
   display: flex;
@@ -308,25 +308,25 @@ button { font: inherit; color: inherit; }
   max-height: calc(100vh - 16px);
   overflow-y: auto;
   padding: 14px 16px 12px;
-  color: #2b2114;
-  background: linear-gradient(165deg, #f6ebc6, #dfcf9f);
-  border: 1px solid #8a6d35;
+  color: var(--ink);
+  background: var(--panel-bg);
+  border: 1px solid var(--edge);
   border-radius: 6px;
-  box-shadow: 0 18px 40px #000a, 0 4px 10px #0006, inset 0 0 22px #5b441e30;
+  box-shadow: var(--panel-shadow);
   font-family: var(--font-body);
 }
 .item-form label { font-size: 15px; font-weight: 700; margin-top: 6px; }
 .item-form input, .item-form textarea {
   font: inherit;
   font-size: 17px;
-  color: #2b2114;
+  color: var(--ink);
   background: #fbf3d9;
-  border: 1px solid #8a6d35;
+  border: 1px solid var(--edge);
   border-radius: 4px;
   padding: 4px 8px;
 }
 .item-form input:focus-visible, .item-form textarea:focus-visible,
-.form-priority button:focus-visible { outline: 2px solid #2b2114; outline-offset: 2px; }
+.form-priority button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .item-form textarea { resize: vertical; }
 .form-row { display: flex; gap: 10px; }
 .form-row > div { display: flex; flex-direction: column; flex: 1; }
@@ -345,8 +345,8 @@ button { font: inherit; color: inherit; }
 
 /* Drag and drop: the dragged source fades, the target under the pointer glows brass (outline, no layout shift). */
 .task.dragging, .tray-chip.dragging, .day-item.dragging { opacity: 0.35; }
-.cell.drop-over { outline: 3px solid var(--brass2); outline-offset: -3px; box-shadow: inset 0 0 18px #c9a85c99, 0 1px 4px #0007; }
-.tray.drop-over { outline: 2px solid var(--brass2); outline-offset: -2px; box-shadow: inset 0 0 14px #c9a85c99; }
+.cell.drop-over { outline: 3px solid var(--brass2); outline-offset: -3px; box-shadow: inset 0 0 18px color-mix(in srgb, var(--brass) 60%, transparent), 0 1px 4px #0007; }
+.tray.drop-over { outline: 2px solid var(--brass2); outline-offset: -2px; box-shadow: inset 0 0 14px color-mix(in srgb, var(--brass) 60%, transparent); }
 .drag-preview {
   box-sizing: border-box; width: 100%; padding: 3px 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 15px; font-weight: 700; line-height: 1.2; cursor: grabbing;

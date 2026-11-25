@@ -4,6 +4,7 @@ import { validateTitle } from '../domain/validateTitle'
 import { contrastRatio } from './heatColors'
 import { ItemForm } from './ItemForm'
 import { PRIORITY_TAG, UNPRESSED_BUTTON } from './priorityPalette'
+import { resolveColor } from '../test-utils/tokens'
 
 function setup(props: Partial<React.ComponentProps<typeof ItemForm>> = {}) {
   const onSubmit = vi.fn()
@@ -104,16 +105,16 @@ describe('ItemForm', () => {
     expect(screen.getByRole('button', { name: 'Media' })).toHaveAttribute('aria-pressed', 'false')
     for (const { background, color } of Object.values(PRIORITY_TAG)) {
       // pressed state: solid fill with its text colour
-      expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(resolveColor(color), resolveColor(background))).toBeGreaterThanOrEqual(4.5)
     }
     // unpressed state: ink on parchment, no opacity
-    expect(contrastRatio(UNPRESSED_BUTTON.color, UNPRESSED_BUTTON.background)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(resolveColor(UNPRESSED_BUTTON.color), resolveColor(UNPRESSED_BUTTON.background))).toBeGreaterThanOrEqual(4.5)
     for (const name of ['Alta', 'Media', 'Baja']) {
       expect(screen.getByRole('button', { name }).style.opacity).toBe('')
     }
-    expect(document.querySelector('.form-priority button[aria-pressed="false"]')).toHaveStyle({
-      background: UNPRESSED_BUTTON.background,
-    })
+    expect((document.querySelector('.form-priority button[aria-pressed="false"]') as HTMLElement).style.background).toBe(
+      UNPRESSED_BUTTON.background,
+    )
   })
 
   it('prefills when editing', () => {

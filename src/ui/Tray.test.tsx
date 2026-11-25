@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { Item, Priority } from '../domain/types'
 import { readStyle } from '../test-utils/cssSource'
 import { PRIORITY_TAG } from './priorityPalette'
+import { resolveColor } from '../test-utils/tokens'
 import { contrastRatio } from './heatColors'
 import { DONE_CHIP, Tray } from './Tray'
 
@@ -34,15 +35,17 @@ test('finished items go last', () => {
   renderTray([makeItem(1, { done: true, priority: 'high' }), makeItem(2, { priority: 'low' })])
   expect(chips().map((c) => c.textContent)).toEqual(['Pendiente 2', 'Pendiente 1'])
   expect(chips()[1]).toHaveClass('done')
-  expect(chips()[1]).toHaveStyle({ background: DONE_CHIP.background, color: DONE_CHIP.color })
+  expect(chips()[1].style.background).toBe(DONE_CHIP.background)
+  expect(chips()[1]).toHaveStyle({ color: DONE_CHIP.color })
 })
 
 test.each(['high', 'medium', 'low'] as Priority[])('a %s chip carries the priority colour with AA text', (priority) => {
   renderTray([makeItem(1, { priority })])
   const chip = chips()[0]
   const { background, color } = PRIORITY_TAG[priority]
-  expect(chip).toHaveStyle({ background, color })
-  expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5)
+  expect(chip.style.background).toBe(background)
+  expect(chip.style.color).toBe(color)
+  expect(contrastRatio(resolveColor(color), resolveColor(background))).toBeGreaterThanOrEqual(4.5)
 })
 
 test('a chip click reports the item and the chip element', async () => {
@@ -102,7 +105,7 @@ describe('layout', () => {
 })
 
 test('finished chips keep their title text at AA contrast', () => {
-  expect(contrastRatio(DONE_CHIP.color, DONE_CHIP.background)).toBeGreaterThanOrEqual(4.5)
+  expect(contrastRatio(resolveColor(DONE_CHIP.color), resolveColor(DONE_CHIP.background))).toBeGreaterThanOrEqual(4.5)
   expect(trayCss).not.toMatch(/.tray-chip.dones*{[^}]*opacity/)
 })
 

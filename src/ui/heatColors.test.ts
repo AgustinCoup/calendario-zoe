@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { effectiveHeat } from '../domain/heat'
 import { CREAM_TEXT, GRADIENT_LIGHTEN, INK_TEXT, contrastRatio, dimColors, heatColors } from './heatColors'
 import { mix } from './contrast'
+import { resolveColor } from '../test-utils/tokens'
 import { PRIORITY_STYLE } from './TaskBlock'
 
 const MIN = 4.5
@@ -64,6 +65,6 @@ describe('priority fills', () => {
     ['low', 'lo'],
   ] as const)('%s text reaches AA on its fill', (priority, variable) => {
     expect(PRIORITY_STYLE[priority].background).toBe(`var(--${variable})`)
-    expect(contrastRatio(PRIORITY_STYLE[priority].color, hexOf(variable))).toBeGreaterThanOrEqual(MIN)
+    expect(contrastRatio(resolveColor(PRIORITY_STYLE[priority].color), hexOf(variable))).toBeGreaterThanOrEqual(MIN)
   })
 })
