@@ -145,3 +145,40 @@ test('dropping a dated chip on "Sin fecha" clears its date', async ({ page }) =>
   await drag(page, page.locator('[data-tray-id="a"]'), tab(page, 'undated'))
   await expect.poll(async () => (await itemOf(page, 'a')).date).toBeNull()
 })
+
+test('releasing a chip over the open panel changes nothing (dated and undated)', async ({ page }) => {
+  await open(
+    page,
+    [
+      { id: 'dated', title: 'Con fecha', date: '2026-11-24', folderId: 'work' },
+      { id: 'undated', title: 'Sin fecha', date: null, folderId: 'work' },
+    ],
+    [WORK],
+  )
+  await tab(page, 'work').click()
+  const panel = page.locator('.strip-panel')
+  for (const id of ['dated', 'undated']) {
+    const chip = page.locator(`[data-tray-id="${id}"]`)
+    await chip.hover()
+    const box = (await panel.boundingBox())!
+    await page.mouse.down()
+    // The empty right-hand part of the panel sits over the grid's bottom row.
+    await page.mouse.move(box.x + box.width - 40, box.y + box.height / 2, { steps: DRAG_STEPS })
+    await page.mouse.up()
+  }
+  expect((await itemOf(page, 'dated')).date).toBe('2026-11-24')
+  expect((await itemOf(page, 'undated')).date).toBeNull()
+})
+
+test('a balloon opened from a panel chip renders above the panel', async ({ page }) => {
+  await open(page, [{ id: 'a', title: 'Una', date: null }])
+  await tab(page, 'general').click()
+  await page.locator('[data-tray-id="a"]').click()
+  const popover = page.locator('.popover')
+  await expect(popover).toBeVisible()
+  const isOnTop = await popover.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+  })
+  expect(isOnTop).toBe(true)
+})

@@ -49,7 +49,7 @@
   cursor: pointer;
 }
 .strip-tab-name { overflow: hidden; text-overflow: ellipsis; }
-.strip-tab-count { flex: none; font-size: 12px; font-weight: 700; opacity: 0.85; }
+.strip-tab-count { flex: none; font-size: 12px; font-weight: 700; }
 .strip-tab.active { font-weight: 700; box-shadow: inset 0 -3px 0 var(--brass2); }
 .strip-tab.drop-over { outline: 2px solid var(--brass2); outline-offset: -2px; }
 .strip-add {

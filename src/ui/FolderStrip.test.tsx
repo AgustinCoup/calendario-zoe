@@ -9,6 +9,7 @@ import { textColorOn } from './folderColors'
 import { FolderStrip, DONE_CHIP } from './FolderStrip'
 import type { FolderStripProps } from './FolderStrip'
 import { FoldersContext } from './FoldersContext'
+import { overlay } from './contrast'
 import { contrastRatio } from './heatColors'
 
 const baseCss = readStyle('base.css')
@@ -107,6 +108,9 @@ describe('the tabs', () => {
       const [r, g, b] = /rgb\((\d+), (\d+), (\d+)\)/.exec(tab('x').style.color)!.slice(1).map(Number)
       const label = `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`
       expect(contrastRatio(label, color)).toBeGreaterThanOrEqual(4.5)
+      // The count is text too: apply the REAL stylesheet opacity of `.strip-tab-count`.
+      const countOpacity = Number(/\.strip-tab-count\s*{[^}]*?opacity:\s*([\d.]+)/.exec(trayCss)?.[1] ?? 1)
+      expect(contrastRatio(overlay(label, color, countOpacity), color)).toBeGreaterThanOrEqual(4.5)
     },
   )
 
@@ -161,6 +165,17 @@ describe('filter and expansion', () => {
     await userEvent.keyboard('{Enter}')
     expect(panel()).not.toBeNull()
     await userEvent.keyboard('{Enter}')
+    expect(panel()).toBeNull()
+  })
+
+  it('touching the pressed tab clears the filter even while "Sin fecha" is open', async () => {
+    const onFilterChange = vi.fn()
+    renderStrip(ITEMS, { active: 'work', handlers: { onFilterChange } })
+    await userEvent.click(tab('undated'))
+    expect(panel()).toHaveAccessibleName(/sin fecha/i)
+    await userEvent.click(tab('work'))
+    expect(onFilterChange).toHaveBeenLastCalledWith(null)
+    expect(tab('work')).toHaveAttribute('aria-pressed', 'false')
     expect(panel()).toBeNull()
   })
 

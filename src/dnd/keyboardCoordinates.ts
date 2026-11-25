@@ -1,5 +1,6 @@
 import type { KeyboardCoordinateGetter } from '@dnd-kit/core'
 import { scopeToOpenPanel } from './dropScope'
+import { STRIP_PANEL_DROP_ID } from './resolveDrop'
 
 export type Direction = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown'
 const DIRECTIONS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
@@ -63,6 +64,7 @@ export const jumpToNeighbourTarget: KeyboardCoordinateGetter = (event, { context
   const from: Point = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
   const targets: TargetRect[] = []
   for (const container of scopeToOpenPanel(context.droppableContainers.getEnabled())) {
+    if (container.id === STRIP_PANEL_DROP_ID) continue
     const r = context.droppableRects.get(container.id)
     if (r) targets.push({ id: String(container.id), left: r.left, top: r.top, width: r.width, height: r.height })
   }

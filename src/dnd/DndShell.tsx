@@ -20,7 +20,7 @@ import { scopeToOpenPanel } from './dropScope'
 import { focusMovedItem } from './focusMoved'
 import { jumpToNeighbourTarget } from './keyboardCoordinates'
 import { LiftKeyboardSensor } from './LiftKeyboardSensor'
-import { resolveDrop } from './resolveDrop'
+import { resolveDrop, STRIP_PANEL_DROP_ID } from './resolveDrop'
 
 /** Pixels the pointer must travel before a press becomes a drag, so a plain click still opens things. */
 export const DRAG_ACTIVATION_DISTANCE_PX = 6
@@ -31,7 +31,14 @@ const KEYBOARD_CODES = { start: [], cancel: ['Escape'], end: ['Space', 'Enter'] 
 /** Pointer drags land only under the pointer (a release over a gap drops nowhere); keyboard drags use the overlay rect. */
 export const collisionDetection: CollisionDetection = (args) => {
   const scoped = { ...args, droppableContainers: scopeToOpenPanel(args.droppableContainers) }
-  return args.pointerCoordinates ? pointerWithin(scoped) : rectIntersection(scoped)
+  if (!args.pointerCoordinates) {
+    // Keyboard drags never land on the (inert) folder panel.
+    return rectIntersection({ ...scoped, droppableContainers: scoped.droppableContainers.filter((c) => c.id !== STRIP_PANEL_DROP_ID) })
+  }
+  const hits = pointerWithin(scoped)
+  // The panel covers grid cells without hiding them from the measurements: while the pointer is over it, it wins.
+  const panel = hits.find((hit) => hit.id === STRIP_PANEL_DROP_ID)
+  return panel ? [panel] : hits
 }
 
 const NO_SENSORS: ReturnType<typeof useSensors> = []

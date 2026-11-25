@@ -8,6 +8,8 @@ const FOLDER_PREFIX = 'folder:'
 const DAY_ITEM_PREFIX = 'dayitem:'
 
 export const TRAY_DROP_ID = 'tray'
+/** The expanded folder panel: it covers part of the grid, so releasing over it must change nothing. */
+export const STRIP_PANEL_DROP_ID = 'strip:panel'
 export const dayDropId = (key: DateKey): string => `${DAY_PREFIX}${key}`
 /** A folder tab: dropping a task there changes its folder and keeps its date. */
 export const folderDropId = (folderId: string): string => `${FOLDER_PREFIX}${folderId}`
@@ -44,6 +46,7 @@ function reorderDrop(overId: string, item: Item, items: readonly Item[]): Action
 
 /** The action a drop of `item` on the target `overId` stands for, or null when nothing should change. */
 export function resolveDrop(overId: string, item: Item, items: readonly Item[] = [item]): Action | null {
+  if (overId === STRIP_PANEL_DROP_ID) return null
   if (isPanelDropId(overId)) return reorderDrop(overId, item, items)
   if (overId === TRAY_DROP_ID) {
     return item.date === null ? null : { type: 'moveTo', id: item.id, date: null }

@@ -90,6 +90,11 @@ describe('resolveDrop', () => {
     expect(resolveDrop('day:2026-11-25', item({ date: null }))).toEqual({ type: 'moveTo', id: 'a', date: '2026-11-25' })
   })
 
+  test('the folder panel is a no-op target for dated and undated items', () => {
+    expect(resolveDrop('strip:panel', item({ date: '2026-11-24' }))).toBeNull()
+    expect(resolveDrop('strip:panel', item({ date: null }))).toBeNull()
+  })
+
   test('the tray makes the item undated', () => {
     expect(resolveDrop('tray', item())).toEqual({ type: 'moveTo', id: 'a', date: null })
   })

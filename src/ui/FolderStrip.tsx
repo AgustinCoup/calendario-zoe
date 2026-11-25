@@ -96,7 +96,8 @@ export function FolderStrip({
 
   const toggleTab = (tabId: string) => {
     if (tabId === UNDATED_TAB_ID) return setPanel((p) => (p === 'undated' ? null : 'undated'))
-    if (activeFolderId === tabId && panel === 'folder') {
+    // Touching the pressed tab again always lifts the filter, whichever panel is open.
+    if (activeFolderId === tabId) {
       onFilterChange(null)
       return setPanel(null)
     }

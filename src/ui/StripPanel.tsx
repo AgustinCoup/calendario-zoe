@@ -1,5 +1,7 @@
 import type { KeyboardEvent, MouseEvent } from 'react'
 import { useDndContext } from '@dnd-kit/core'
+import { STRIP_PANEL_DROP_ID } from '../dnd/resolveDrop'
+import { useDropTarget } from '../dnd/useDropTarget'
 import { useItemDraggable } from '../dnd/useItemDraggable'
 import type { Folder, Item } from '../domain/types'
 import { taskStyle } from './folderColors'
@@ -57,6 +59,7 @@ interface Props {
 /** The expanded list above the 26px strip: chips coloured by folder, plus rename/delete for a folder. */
 export function StripPanel({ label, heading, items, ownerTabId, folder, canDelete, onOpenTask, onEdit, onDelete }: Props) {
   const isDragging = useDndContext().active !== null
+  const drop = useDropTarget(STRIP_PANEL_DROP_ID)
   const handleKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
     // While a chip is lifted (M) the arrows choose the drop target: they are not ours.
     if (isDragging || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
@@ -72,7 +75,7 @@ export function StripPanel({ label, heading, items, ownerTabId, folder, canDelet
     if (at >= 0) chips[move(at, chips.length)]?.focus()
   }
   return (
-    <div className="strip-panel" role="region" aria-label={label}>
+    <div ref={drop.ref} {...drop.attrs} className="strip-panel" role="region" aria-label={label}>
       <div className="strip-panel-head">
         <span className="strip-panel-title">{heading}</span>
         {folder && (

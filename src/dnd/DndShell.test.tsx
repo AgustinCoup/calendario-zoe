@@ -323,6 +323,27 @@ describe('pointer collisions', () => {
   test('keyboard drags (no pointer) use the overlay rectangle', () => {
     expect(collisionDetection(args(null)).map((c) => c.id)).toEqual(['day:2026-11-25'])
   })
+
+  describe('with the folder panel over a day cell', () => {
+    const both = (pointer: { x: number; y: number } | null) => {
+      const base = args(pointer) as unknown as Record<string, unknown>
+      const containers = [
+        { id: 'day:2026-11-25', rect: { current: rect(0) }, disabled: false },
+        { id: 'strip:panel', rect: { current: rect(0) }, disabled: false },
+      ]
+      return { ...base, droppableRects: new Map(containers.map((c) => [c.id, rect(0)])), droppableContainers: containers } as unknown as Parameters<typeof collisionDetection>[0]
+    }
+
+    test('a pointer over both hits only the panel, which changes nothing', () => {
+      expect(collisionDetection(both({ x: 5, y: 5 })).map((c) => c.id)).toEqual(['strip:panel'])
+      const item = makeItem({ date: null })
+      expect(handleDragEnd({ active: { data: { current: { itemId: item.id } } }, over: { id: 'strip:panel' } } as never, [item], vi.fn())).toBeNull()
+    })
+
+    test('keyboard drags never land on the panel', () => {
+      expect(collisionDetection(both(null)).map((c) => c.id)).toEqual(['day:2026-11-25'])
+    })
+  })
 })
 
 describe('DragPreview', () => {
