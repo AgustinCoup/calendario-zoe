@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { isRealDateKey } from '../domain/dates'
-import { adoptOrphans, withGeneralFolder } from '../domain/folders'
+import { DURATION_MAX_MIN, DURATION_STEP_MIN } from '../domain/duration'
+import { adoptOrphans, isValidFolderColor, withGeneralFolder } from '../domain/folders'
 import type { Folder, Item, ItemsState } from '../domain/types'
 import { migrateV1 } from './migrate'
 import {
@@ -40,7 +41,7 @@ const itemSchema = z.looseObject({
   folderId: z.string(),
   order: z.number().optional(),
   start: z.string().regex(TIME_PATTERN).optional(),
-  durationMin: z.number().optional(),
+  durationMin: z.number().int().multipleOf(DURATION_STEP_MIN).min(DURATION_STEP_MIN).max(DURATION_MAX_MIN).optional(),
   legacyTime: z.string().optional(),
   done: z.boolean(),
   createdAt: z.number(),
@@ -49,7 +50,7 @@ const itemSchema = z.looseObject({
 const folderSchema = z.looseObject({
   id: z.string(),
   name: z.string(),
-  color: z.string(),
+  color: z.string().refine(isValidFolderColor),
   createdAt: z.number(),
 })
 
