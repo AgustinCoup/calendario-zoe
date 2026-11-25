@@ -126,6 +126,7 @@ export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenT
                   spanCols={layout.spans[i]}
                   hidden={layout.hidden[i]}
                   heat={heatOf(cells[i])}
+                  today={today}
                   tabIndex={key === tabKey ? 0 : -1}
                   onOpenDay={onOpenDay}
                   onOpenTask={onOpenTask}

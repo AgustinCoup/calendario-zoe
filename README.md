@@ -30,6 +30,13 @@ npm run e2e        # pruebas de extremo a extremo (antes: npx playwright install
 - Si un día tiene más tareas de las que caben, aparece **"+N más"**; tócalo para abrir el día.
 - Cuanto más cargado está un día, más se tiñe de **rojo terroso**.
 
+#### Cercanía de la fecha
+Un día con tareas **sin terminar** también se enrojece cuanto más cerca está su fecha, y se
+suma al color de la carga: hoy y los días vencidos son los más rojos, mañana casi igual, a
+una semana la mitad aproximadamente y a partir de 21 días no cambia nada. Los días solo con
+tareas cumplidas, o vacíos, no se tiñen por esto. Para no depender del color, el nombre
+accesible de la celda dice "vence hoy", "vence mañana", "vence en N días" o "vencida".
+
 ### Tareas y eventos
 - **Crear:** botón **+** de la barra superior, tecla **`N`**, o el **+** dentro de un día
   expandido. Se rellenan título (obligatorio, hasta 120 caracteres), nota, fecha, hora y

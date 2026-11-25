@@ -4,6 +4,8 @@ import { useMemo, useRef } from 'react'
 import { dayDropId } from '../dnd/resolveDrop'
 import { useDropTarget } from '../dnd/useDropTarget'
 import { parseDateKey } from '../domain/dates'
+import { effectiveHeat } from '../domain/heat'
+import { dueLabel, proximity } from '../domain/proximity'
 import type { DateKey, Item } from '../domain/types'
 import { EMPTY_BG, dimColors, heatColors } from './heatColors'
 import { TaskBlock } from './TaskBlock'
@@ -17,6 +19,8 @@ interface Props {
   spanCols: number
   hidden: boolean
   heat: number
+  /** The current day; without it dates are not reddened by how close they are. */
+  today?: DateKey
   /** Roving tabindex: 0 for the grid's single tab stop, -1 for the rest. */
   tabIndex?: 0 | -1
   /** Injected in tests; measured with ResizeObserver when omitted. */
@@ -27,11 +31,11 @@ interface Props {
 }
 
 const taskCount = (n: number) => (n === 0 ? 'sin tareas' : n === 1 ? '1 tarea' : `${n} tareas`)
-const cellLabel = (key: DateKey, count: number) =>
-  `${format(parseDateKey(key), "EEEE d 'de' MMMM 'de' yyyy", { locale: es })}, ${taskCount(count)}`
+const cellLabel = (key: DateKey, count: number, due: string) =>
+  `${format(parseDateKey(key), "EEEE d 'de' MMMM 'de' yyyy", { locale: es })}, ${taskCount(count)}${due && `, ${due}`}`
 
 export function DayCell(props: Props) {
-  const { dateKey, inMonth, isToday, items, spanCols, hidden, heat, tabIndex = -1, onOpenDay, onOpenTask } = props
+  const { dateKey, inMonth, isToday, items, spanCols, hidden, heat, today, tabIndex = -1, onOpenDay, onOpenTask } = props
   const bodyRef = useRef<HTMLDivElement>(null)
   // A cell hidden by a spanning one is not a target: a drop there lands on the spanning cell's own day.
   const drop = useDropTarget(dayDropId(dateKey), hidden)
@@ -42,6 +46,11 @@ export function DayCell(props: Props) {
   const { fit: measuredFit, fullNotes, measuring } = useFitCount(bodyRef, items.length, signature)
   const shown = Math.min(props.fitCount ?? (measuring ? items.length : measuredFit), items.length)
   const hiddenCount = items.length - shown
+
+  // Colour is not the only signal: a close date with open work is also named in the accessible name.
+  const near = today ? proximity(dateKey, today, items.some((it) => !it.done)) : 0
+  const due = today && near > 0 ? dueLabel(dateKey, today) : ''
+  const shownHeat = effectiveHeat(heat, near)
 
   const classes = [
     'cell',
@@ -56,7 +65,7 @@ export function DayCell(props: Props) {
   const style: Record<string, string | number> = {}
   if (items.length > 0) style['--heat'] = heat.toFixed(2)
   if (items.length > 0 || !inMonth) {
-    const base = items.length > 0 ? heatColors(heat) : { background: EMPTY_BG, foreground: '' }
+    const base = items.length > 0 ? heatColors(shownHeat) : { background: EMPTY_BG, foreground: '' }
     const { background, foreground } = inMonth ? base : dimColors(base.background)
     style['--bgc'] = background
     style.color = foreground
@@ -73,7 +82,7 @@ export function DayCell(props: Props) {
       className={classes}
       style={style}
       tabIndex={tabIndex}
-      aria-label={cellLabel(dateKey, items.length)}
+      aria-label={cellLabel(dateKey, items.length, due)}
       aria-current={isToday ? 'date' : undefined}
       aria-colspan={spanCols > 1 ? spanCols : undefined}
       onClick={(e) => onOpenDay(dateKey, e.currentTarget)}

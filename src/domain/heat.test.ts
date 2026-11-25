@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { heatOf, PRIORITY_WEIGHT } from './heat'
+import { effectiveHeat, heatOf, PRIORITY_WEIGHT, PROXIMITY_HEAT_SHARE } from './heat'
 import type { Item } from './types'
 
 const mk = (o: Partial<Item> = {}): Item => ({
@@ -13,4 +13,20 @@ describe('heatOf', () => {
   it('finished items contribute 0', () => expect(heatOf([mk({ done: true })])).toBe(0))
   it('has the specified weights', () =>
     expect(PRIORITY_WEIGHT).toEqual({ high: 1.4, medium: 1, low: 0.7 }))
+})
+
+describe('effectiveHeat', () => {
+  it('is the load heat when the date is far away', () => expect(effectiveHeat(0.3, 0)).toBe(0.3))
+  it('adds half of the proximity on top of the load', () => expect(effectiveHeat(0.2, 1)).toBeCloseTo(0.2 + PROXIMITY_HEAT_SHARE))
+  it('saturates at 1', () => expect(effectiveHeat(0.9, 1)).toBe(1))
+  it('never gets cooler as the date approaches', () => {
+    for (const heat of [0, 0.2, 0.5, 0.9]) {
+      let previous = -1
+      for (let p = 0; p <= 1.0001; p += 0.05) {
+        const value = effectiveHeat(heat, p)
+        expect(value).toBeGreaterThanOrEqual(previous)
+        previous = value
+      }
+    }
+  })
 })

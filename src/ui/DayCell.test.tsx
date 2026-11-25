@@ -13,7 +13,7 @@ const makeItem = (n: number, over: Partial<Item> = {}): Item => ({
   ...over,
 })
 
-function setup(items: Item[], fitCount: number) {
+function setup(items: Item[], fitCount: number, today?: string) {
   const onOpenDay = vi.fn()
   const onOpenTask = vi.fn()
   render(
@@ -25,6 +25,7 @@ function setup(items: Item[], fitCount: number) {
       spanCols={1}
       hidden={false}
       heat={0.3}
+      today={today}
       fitCount={fitCount}
       onOpenDay={onOpenDay}
       onOpenTask={onOpenTask}
@@ -64,5 +65,41 @@ describe('DayCell', () => {
   it('uses the --hi variable as the background of a high-priority task', () => {
     setup([makeItem(1, { priority: 'high' })], 5)
     expect(screen.getByTestId('task-block').getAttribute('style')).toContain('var(--hi)')
+  })
+
+  describe('date proximity', () => {
+    const label = () => screen.getByRole('gridcell').getAttribute('aria-label')!
+    const background = () => screen.getByRole('gridcell').style.getPropertyValue('--bgc')
+
+    it.each([
+      ['2026-11-10', 'vence hoy'],
+      ['2026-11-09', 'vence mañana'],
+      ['2026-11-03', 'vence en 7 días'],
+      ['2026-11-11', 'vencida'],
+    ])('with today %s the name says "%s"', (today, words) => {
+      setup([makeItem(1)], 5, today)
+      expect(label()).toBe(`martes 10 de noviembre de 2026, 1 tarea, ${words}`)
+    })
+
+    it('adds no words and no extra red for a date 21 or more days away', () => {
+      setup([makeItem(1)], 5, '2026-10-20')
+      expect(label()).toBe('martes 10 de noviembre de 2026, 1 tarea')
+      setup([makeItem(1)], 5)
+    })
+
+    it('is redder with a close date than with a far one', () => {
+      const { unmount } = render(<span />)
+      unmount()
+      setup([makeItem(1)], 5, '2026-10-01')
+      const far = background()
+      document.body.innerHTML = ''
+      setup([makeItem(1)], 5, '2026-11-10')
+      expect(background()).not.toBe(far)
+    })
+
+    it('says nothing when every task is finished', () => {
+      setup([makeItem(1, { done: true })], 5, '2026-11-10')
+      expect(label()).toBe('martes 10 de noviembre de 2026, 1 tarea')
+    })
   })
 })

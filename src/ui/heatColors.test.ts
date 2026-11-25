@@ -1,6 +1,8 @@
 // @ts-expect-error @types/node is not installed; vitest runs in Node so the module exists.
 import { readFileSync } from 'node:fs'
-import { CREAM_TEXT, INK_TEXT, contrastRatio, heatColors } from './heatColors'
+import { effectiveHeat } from '../domain/heat'
+import { CREAM_TEXT, GRADIENT_LIGHTEN, INK_TEXT, contrastRatio, dimColors, heatColors } from './heatColors'
+import { mix } from './contrast'
 import { PRIORITY_STYLE } from './TaskBlock'
 
 const MIN = 4.5
@@ -25,6 +27,23 @@ describe('heatColors', () => {
   it('clamps out-of-range heat', () => {
     expect(heatColors(-1)).toEqual(heatColors(0))
     expect(heatColors(5)).toEqual(heatColors(1))
+  })
+})
+
+describe('heat reddened by proximity', () => {
+  const lightened = (bg: string) => mix(bg, '#ffffff', GRADIENT_LIGHTEN)
+
+  it('holds AA at both gradient stops for every load x proximity pair, this month and other months', () => {
+    for (let h = 0; h <= 20; h++) {
+      for (let p = 0; p <= 20; p++) {
+        const base = heatColors(effectiveHeat(h / 20, p / 20))
+        for (const { background, foreground } of [base, dimColors(base.background)]) {
+          const label = `heat ${h / 20} proximity ${p / 20}`
+          expect(contrastRatio(foreground, background), label).toBeGreaterThanOrEqual(MIN)
+          expect(contrastRatio(foreground, lightened(background)), label).toBeGreaterThanOrEqual(MIN)
+        }
+      }
+    }
   })
 })
 

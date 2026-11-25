@@ -191,6 +191,14 @@ para ver el look, el reparto de espacio y las interacciones; no se reutiliza su 
   luciérnagas.
 - **Celdas:** pergamino cálido (`#e2d4ad`), borde fino, sombra interior ligera; se
   mezclan hacia `#b24a38` según el calor. Días vacíos más apagados y pequeños.
+- **Cercanía de la fecha (mezclada con el calor):** un día con tareas sin terminar se enrojece
+  más cuanto más cerca está su fecha. `proximity` (0..1) interpola linealmente entre los
+  puntos (0 días, 1), (1, 0,75), (7, 0,35), (21, 0): vencida y hoy valen 1, desde 21 días
+  vale 0, y un día sin tareas sin terminar vale 0. El calor mostrado es la suma saturada
+  `min(1, carga + 0,5 · proximity)` (`effectiveHeat`): la carga sigue contando y más cerca
+  nunca es menos rojo. El color pasa por `heatColors` como siempre (AA en los dos extremos
+  del degradado, también en otros meses). Para no depender solo del color, el nombre
+  accesible de la celda añade "vencida", "vence hoy", "vence mañana" o "vence en N días".
 - **Prioridad (relleno de toda la tarea):** alta `#9a3329`, media `#d9a23c`, baja `#4d6e3a`.
 - **Acentos:** latón `#c9a85c`/`#ecd391`; hoy en ámbar `#f0a73a` con brillo.
 - **Tipografía:** *IM Fell English* para títulos y números; *Cormorant Garamond* para
@@ -261,10 +269,8 @@ hacer dibujos y con **post-its**. Se ejecuta después del MVP (Tasks 13–16 del
 
 ## 12. Preguntas abiertas (sin cambio de comportamiento)
 Pendientes de decisión o de revisión humana; no se implementan hasta resolverlas.
-- **Fechas que se enrojecen al acercarse** *(función NUEVA, falta decisión de diseño)*: "las
-  fechas con tareas se enrojecen al acercarse la fecha". Mecánicas posibles: (a) los días que
-  faltan se mezclan con el color de calor que ya existe; (b) una insignia en la esquina de la
-  celda; (c) un borde fino. Hay que elegir una y definir cómo convive con el calor por carga.
+- **Fechas que se enrojecen al acercarse** *(Resuelto)*: opción (a), mezclar con el calor por
+  carga; ver la regla en el §8.
 - **Cuatro aspectos visuales nunca revisados a ojo:** las celdas de otro mes atenuadas, las
   tareas finalizadas apagadas, la animación de apertura del día expandido y las capturas de
   referencia.
