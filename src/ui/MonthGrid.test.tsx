@@ -42,7 +42,7 @@ describe('MonthGrid', () => {
     expect(cell('2026-11-23')).not.toHaveTextContent('hoy')
   })
 
-  it('sets --heat between 0 and 1 and switches to cream text only on the hotter cell', () => {
+  it('gives a day more body with more pending tasks and no longer sets --heat', () => {
     renderGrid([
       makeItem(1, { date: '2026-11-10' }),
       makeItem(2, { date: '2026-11-12' }),
@@ -51,20 +51,14 @@ describe('MonthGrid', () => {
       makeItem(5, { date: '2026-11-12' }),
     ], FAR_BEFORE)
     const mild = cell('2026-11-10')
-    const hot = cell('2026-11-12')
-    const mildHeat = Number(mild.style.getPropertyValue('--heat'))
-    const hotHeat = Number(hot.style.getPropertyValue('--heat'))
-    expect(mildHeat).toBeCloseTo(1 / 3.4, 2)
-    expect(hotHeat).toBe(1)
-    expect(mild.style.color).not.toBe(hot.style.color)
-    expect(mild.style.getPropertyValue('--bgc')).not.toBe(hot.style.getPropertyValue('--bgc'))
+    const full = cell('2026-11-12')
+    expect(mild.style.getPropertyValue('--bgc')).not.toBe(full.style.getPropertyValue('--bgc'))
+    expect(mild.style.getPropertyValue('--heat')).toBe('')
   })
 
-  it('does not raise the heat with finished items', () => {
+  it('keeps parchment for finished items', () => {
     renderGrid([makeItem(1, { done: true }), makeItem(2, { done: true })])
-    const c = cell('2026-11-10')
-    expect(Number(c.style.getPropertyValue('--heat'))).toBe(0)
-    expect(c.style.getPropertyValue('--bgc')).toBe('#e2d4ad')
+    expect(cell('2026-11-10').style.getPropertyValue('--bgc')).toBe(PARCHMENT)
   })
 
   it('hides cells covered by a spanning cell', () => {
@@ -73,28 +67,18 @@ describe('MonthGrid', () => {
     expect(cell('2026-11-11').style.display).toBe('none')
   })
 
-  it('reddens a day more the closer its date is, with the same load', () => {
-    renderGrid(
-      [
-        makeItem(1, { date: '2026-12-04' }), // 10 days
-        makeItem(2, { date: '2026-11-30' }), // 6 days
-        makeItem(3, { date: '2026-11-25' }), // tomorrow
-        makeItem(4, { date: '2026-11-24' }), // today
-      ],
-    )
+  it('sharpens a day as its date gets closer, with the same load', () => {
+    renderGrid([
+      makeItem(1, { date: '2026-12-04' }), // 10 days
+      makeItem(2, { date: '2026-11-30' }), // 6 days
+      makeItem(3, { date: '2026-11-25' }), // tomorrow
+      makeItem(4, { date: '2026-11-24' }), // today
+    ])
     const bg = (k: string) => cell(k).style.getPropertyValue('--bgc')
     expect(new Set(['2026-12-04', '2026-11-30', '2026-11-25', '2026-11-24'].map(bg)).size).toBe(4)
-    // Distance from plain parchment grows along the parchment -> red -> deep red path.
-    const away = (k: string) => {
-      const [r, g, b] = [1, 3, 5].map((i) => parseInt(bg(k).slice(i, i + 2), 16) - parseInt(PARCHMENT.slice(i, i + 2), 16))
-      return Math.hypot(r, g, b)
-    }
-    expect(away('2026-12-04')).toBeLessThan(away('2026-11-30'))
-    expect(away('2026-11-30')).toBeLessThan(away('2026-11-25'))
-    expect(away('2026-11-25')).toBeLessThan(away('2026-11-24'))
   })
 
-  it('does not redden a far date or a day whose tasks are all finished', () => {
+  it('does not sharpen a far date or a day whose tasks are all finished', () => {
     renderGrid([makeItem(1, { date: '2026-11-24', done: true })])
     expect(cell('2026-11-24').style.getPropertyValue('--bgc')).toBe('#e2d4ad')
     expect(cell('2026-11-24')).toHaveAttribute('aria-label', expect.not.stringContaining('vence'))

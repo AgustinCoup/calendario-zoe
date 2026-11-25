@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Item } from '../domain/types'
 import { GENERAL_FOLDER } from '../domain/folders'
+import { FoldersContext } from './FoldersContext'
+import { PARCHMENT } from './heatColors'
 import { DayCell } from './DayCell'
 
 const makeItem = (n: number, over: Partial<Item> = {}): Item => ({
@@ -25,7 +27,6 @@ function setup(items: Item[], fitCount: number, today?: string, tabIndex?: 0 | -
       items={items}
       spanCols={1}
       hidden={false}
-      heat={0.3}
       today={today}
       fitCount={fitCount}
       tabIndex={tabIndex}
@@ -91,15 +92,15 @@ describe('DayCell', () => {
       ['2026-11-11', 'vencida'],
     ])('with today %s the name says "%s"', (today, words) => {
       setup([makeItem(1)], 5, today)
-      expect(label()).toBe(`martes 10 de noviembre de 2026, 1 tarea, ${words}`)
+      expect(label()).toBe(`martes 10 de noviembre de 2026, 1 tarea pendiente, ${words}`)
     })
 
-    it('adds no words and no extra red for a date 21 or more days away', () => {
+    it('adds no words and no extra sharpness for a date 21 or more days away', () => {
       setup([makeItem(1)], 5, '2026-10-20')
-      expect(label()).toBe('martes 10 de noviembre de 2026, 1 tarea')
+      expect(label()).toBe('martes 10 de noviembre de 2026, 1 tarea pendiente')
     })
 
-    it('is redder with a close date than with a far one', () => {
+    it('is sharper with a close date than with a far one', () => {
       const far = setup([makeItem(1)], 5, '2026-10-01')
       const farBackground = far.cell().style.getPropertyValue('--bgc')
       far.unmount()
@@ -111,5 +112,61 @@ describe('DayCell', () => {
       setup([makeItem(1, { done: true })], 5, '2026-11-10')
       expect(label()).toBe('martes 10 de noviembre de 2026, 1 tarea')
     })
+  })
+})
+
+describe('DayCell colour and name', () => {
+  const FOLDERS = [GENERAL_FOLDER, { id: 'verde', name: 'Verde', color: '#4d6e3a', createdAt: 1 }]
+  const green = (n: number, over: Partial<Item> = {}) => makeItem(n, { folderId: 'verde', ...over })
+  const bg = () => screen.getByRole('gridcell').style.getPropertyValue('--bgc')
+  const label = () => screen.getByRole('gridcell').getAttribute('aria-label')!
+
+  function paint(items: Item[], today = '2026-10-01', inMonth = true) {
+    return render(
+      <FoldersContext.Provider value={FOLDERS}>
+        <DayCell dateKey="2026-11-10" inMonth={inMonth} isToday={false} items={items} spanCols={1} hidden={false}
+          today={today} fitCount={9} onOpenDay={() => {}} onOpenTask={() => {}} />
+      </FoldersContext.Provider>,
+    )
+  }
+
+  it('names the pending tasks, singular and plural, before the due text', () => {
+    paint([green(1), green(2), green(3)], '2026-11-10')
+    expect(label()).toBe('martes 10 de noviembre de 2026, 3 tareas pendientes, vence hoy')
+  })
+
+  it('names the total and the pending ones when some are finished', () => {
+    paint([green(1), green(2, { done: true })])
+    expect(label()).toBe('martes 10 de noviembre de 2026, 2 tareas, 1 tarea pendiente')
+  })
+
+  it('gives a day with 4 green tasks more body than one with 1 (same tone, same date)', () => {
+    const one = paint([green(1)])
+    const oneBg = bg()
+    one.unmount()
+    paint([green(1), green(2), green(3), green(4)])
+    const away = (hex: string) => [1, 3, 5].reduce((s, i) => s + Math.abs(parseInt(hex.slice(i, i + 2), 16) - parseInt(PARCHMENT.slice(i, i + 2), 16)), 0)
+    expect(away(bg())).toBeGreaterThan(away(oneBg))
+  })
+
+  it('is plain parchment when every task is finished', () => {
+    paint([green(1, { done: true })], '2026-11-10')
+    expect(bg()).toBe(PARCHMENT)
+    expect(screen.getByRole('gridcell').style.color).not.toBe('')
+  })
+
+  it('tints with the folder colour of the pending tasks, not of the finished ones', () => {
+    paint([green(1), green(2), green(3), green(4), makeItem(5, { done: true })], '2026-11-10')
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(bg().slice(i, i + 2), 16))
+    expect(g).toBeGreaterThan(r) // green-ish, not the beige of General
+    expect(g).toBeGreaterThan(b)
+  })
+
+  it('dims an off-month cell toward the background green and keeps readable text', () => {
+    const view = paint([green(1)], '2026-11-10')
+    const inMonthBg = bg()
+    view.unmount()
+    paint([green(1)], '2026-11-10', false)
+    expect(bg()).not.toBe(inMonthBg)
   })
 })

@@ -42,3 +42,16 @@ describe('folderSurface', () => {
     expect(folderSurface(item('f1'), folders)).toEqual({ background: '#27706e', color: textColorOn('#27706e') })
   })
 })
+
+describe('textColorOn fallback for colours where neither ink nor cream reaches AA', () => {
+  it.each(['#808080', '#00aa00', '#ffffff', '#000000', '#ffff00', '#0000ff', '#787878', '#7a7a7a', '#888888'])(
+    'reaches 4.5:1 on %s',
+    (color) => {
+      expect(contrastRatio(textColorOn(color), color)).toBeGreaterThanOrEqual(4.5)
+    },
+  )
+  it('uses pure black or white only when ink and cream both fall short', () => {
+    for (const gray of ['#787878', '#7a7a7a']) expect(['#000000', '#ffffff']).toContain(textColorOn(gray))
+    expect(textColorOn('#e2d4ad')).toBe(INK_TEXT)
+  })
+})

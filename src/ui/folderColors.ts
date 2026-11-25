@@ -1,16 +1,13 @@
 import { GENERAL_FOLDER } from '../domain/folders'
 import type { Folder, Item } from '../domain/types'
-import { contrastRatio } from './contrast'
-import { CREAM_TEXT, INK_TEXT } from './heatColors'
+import { INK_TEXT, textColorOn } from './contrast'
 
 /** The colour of the task's folder; a task whose folder is missing shows the General tone. */
 export function folderColorOf(item: Pick<Item, 'folderId'>, folders: readonly Folder[]): string {
   return (folders.find((f) => f.id === item.folderId) ?? GENERAL_FOLDER).color
 }
 
-/** Ink or cream text, whichever contrasts more with `background` (a free colour may reach neither AA). */
-export const textColorOn = (background: string): string =>
-  contrastRatio(INK_TEXT, background) >= contrastRatio(CREAM_TEXT, background) ? INK_TEXT : CREAM_TEXT
+export { textColorOn }
 
 export interface Surface {
   background: string

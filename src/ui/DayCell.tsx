@@ -4,10 +4,13 @@ import { useMemo, useRef } from 'react'
 import { dayDropId } from '../dnd/resolveDrop'
 import { useDropTarget } from '../dnd/useDropTarget'
 import { parseDateKey } from '../domain/dates'
-import { effectiveHeat } from '../domain/heat'
+import { blendTone } from '../domain/colorMix'
+import { loadBody } from '../domain/heat'
 import { dueLabel, proximity } from '../domain/proximity'
 import type { DateKey, Item } from '../domain/types'
-import { EMPTY_BG, dimColors, heatColors } from './heatColors'
+import { useFolders } from './FoldersContext'
+import { folderColorOf } from './folderColors'
+import { EMPTY_BG, PARCHMENT, INK_TEXT, cellColors, dimColors } from './heatColors'
 import { TaskBlock } from './TaskBlock'
 import { useFitCount } from './useFitCount'
 
@@ -18,8 +21,7 @@ interface Props {
   items: Item[]
   spanCols: number
   hidden: boolean
-  heat: number
-  /** The current day; without it dates are not reddened by how close they are. */
+  /** The current day; without it the colour does not sharpen as the date gets closer. */
   today?: DateKey
   /** Roving tabindex: 0 for the grid's single tab stop, -1 for the rest. */
   tabIndex?: 0 | -1
@@ -31,11 +33,22 @@ interface Props {
 }
 
 const taskCount = (n: number) => (n === 0 ? 'sin tareas' : n === 1 ? '1 tarea' : `${n} tareas`)
-const cellLabel = (key: DateKey, count: number, due: string) =>
-  `${format(parseDateKey(key), "EEEE d 'de' MMMM 'de' yyyy", { locale: es })}, ${taskCount(count)}${due && `, ${due}`}`
+const pendingCount = (n: number) => (n === 1 ? '1 tarea pendiente' : `${n} tareas pendientes`)
+/** The load in words (colour is not the only signal): the pending tasks, after the total when some are finished. */
+const loadLabel = (count: number, pending: number) =>
+  pending === 0 ? taskCount(count) : pending === count ? pendingCount(pending) : `${taskCount(count)}, ${pendingCount(pending)}`
+const cellLabel = (key: DateKey, count: number, pending: number, due: string) =>
+  `${format(parseDateKey(key), "EEEE d 'de' MMMM 'de' yyyy", { locale: es })}, ${loadLabel(count, pending)}${due && `, ${due}`}`
+
+/** Empty day: its own parchment; only finished tasks: plain parchment; else the folder blend by load and date. */
+function baseColors(count: number, pendingTasks: number, tone: string, near: number) {
+  if (count === 0) return { background: EMPTY_BG, foreground: INK_TEXT }
+  if (pendingTasks === 0) return { background: PARCHMENT, foreground: INK_TEXT }
+  return cellColors(tone, loadBody(pendingTasks), near)
+}
 
 export function DayCell(props: Props) {
-  const { dateKey, inMonth, isToday, items, spanCols, hidden, heat, today, tabIndex = -1, onOpenDay, onOpenTask } = props
+  const { dateKey, inMonth, isToday, items, spanCols, hidden, today, tabIndex = -1, onOpenDay, onOpenTask } = props
   const bodyRef = useRef<HTMLDivElement>(null)
   // A cell hidden by a spanning one is not a target: a drop there lands on the spanning cell's own day.
   const drop = useDropTarget(dayDropId(dateKey), hidden)
@@ -48,9 +61,11 @@ export function DayCell(props: Props) {
   const hiddenCount = items.length - shown
 
   // Colour is not the only signal: a close date with open work is also named in the accessible name.
-  const near = today ? proximity(dateKey, today, items.some((it) => !it.done)) : 0
+  const pending = items.filter((it) => !it.done)
+  const folders = useFolders()
+  const tone = blendTone(pending.map((it) => folderColorOf(it, folders)))
+  const near = today ? proximity(dateKey, today, pending.length > 0) : 0
   const due = today && near > 0 ? dueLabel(dateKey, today) : ''
-  const shownHeat = effectiveHeat(heat, near)
 
   const classes = [
     'cell',
@@ -63,9 +78,8 @@ export function DayCell(props: Props) {
     .join(' ')
 
   const style: Record<string, string | number> = {}
-  if (items.length > 0) style['--heat'] = heat.toFixed(2)
   if (items.length > 0 || !inMonth) {
-    const base = items.length > 0 ? heatColors(shownHeat) : { background: EMPTY_BG, foreground: '' }
+    const base = baseColors(items.length, pending.length, tone, near)
     const { background, foreground } = inMonth ? base : dimColors(base.background)
     style['--bgc'] = background
     style.color = foreground
@@ -82,7 +96,7 @@ export function DayCell(props: Props) {
       className={classes}
       style={style}
       tabIndex={tabIndex}
-      aria-label={cellLabel(dateKey, items.length, due)}
+      aria-label={cellLabel(dateKey, items.length, pending.length, due)}
       aria-current={isToday ? 'date' : undefined}
       aria-colspan={spanCols > 1 ? spanCols : undefined}
       onClick={(e) => onOpenDay(dateKey, e.currentTarget)}

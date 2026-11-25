@@ -111,9 +111,9 @@ button { font: inherit; color: inherit; }
   transition: grid-template-rows 0.5s ease, grid-template-columns 0.5s ease;
 }
 
-/* Cells: parchment that reddens with load (--heat 0..1). */
+/* Cells: parchment tinted by the folder colours of the pending tasks (body by load, sharpness by date). */
 .cell {
-  --bgc: var(--parch); /* busy cells override it inline with heatColors() */
+  --bgc: var(--parch); /* busy cells override it inline with cellColors() */
   position: relative;
   display: flex;
   flex-direction: column;

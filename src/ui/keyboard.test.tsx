@@ -238,8 +238,8 @@ describe('ARIA', () => {
         items={[makeItem(1, { date: TODAY }), makeItem(2, { date: TODAY }), makeItem(3, { date: TODAY }), makeItem(4)]}
       />,
     )
-    expect(cell(TODAY)).toHaveAttribute('aria-label', 'martes 24 de noviembre de 2026, 3 tareas, vence hoy')
-    expect(cell('2026-11-10')).toHaveAttribute('aria-label', 'martes 10 de noviembre de 2026, 1 tarea, vencida')
+    expect(cell(TODAY)).toHaveAttribute('aria-label', 'martes 24 de noviembre de 2026, 3 tareas pendientes, vence hoy')
+    expect(cell('2026-11-10')).toHaveAttribute('aria-label', 'martes 10 de noviembre de 2026, 1 tarea pendiente, vencida')
     expect(cell('2026-11-11')).toHaveAttribute('aria-label', 'miércoles 11 de noviembre de 2026, sin tareas')
   })
 

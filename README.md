@@ -29,14 +29,23 @@ npm run e2e        # pruebas de extremo a extremo (antes: npx playwright install
   vista general; los **días vacíos se encogen**. Si una descripción es larga, el día se
   extiende sobre los días vacíos que tiene a la derecha, sin tapar nunca uno con tareas.
 - Si un día tiene más tareas de las que caben, aparece **"+N más"**; tócalo para abrir el día.
-- Cuanto más cargado está un día, más se tiñe de **rojo terroso**.
 
-#### Cercanía de la fecha
-Un día con tareas **sin terminar** también se enrojece cuanto más cerca está su fecha, y se
-suma al color de la carga: hoy y los días vencidos son los más rojos, mañana casi igual, a
-una semana la mitad aproximadamente y a partir de 21 días no cambia nada. Los días solo con
-tareas cumplidas, o vacíos, no se tiñen por esto. Para no depender del color, el nombre
-accesible de la celda dice "vence hoy", "vence mañana", "vence en N días" o "vencida".
+#### Colores del día
+Cada día con tareas pendientes se tiñe con tres ejes independientes:
+- **Tono (qué color):** el promedio, en un espacio de color perceptual (OKLab), de los colores de
+  las carpetas de sus tareas pendientes. Una sola carpeta da exactamente su tono.
+- **Cuerpo (cuánto color):** cuantas más tareas pendientes, más se aleja el día del pergamino hacia
+  ese tono (1 tarea ≈ 25 %, 2 ≈ 45 %, 4 ≈ 70 %, 6 o más = pleno). Una tarea verde tiñe apenas; cuatro,
+  bastante más.
+- **Nitidez (cuán vivo):** cuanto más cerca está la fecha, más vivo es el color: hoy y los días
+  vencidos con saturación plena, mañana casi igual, a una semana un poco más de un tercio y a
+  partir de 21 días el color queda apagado.
+
+Los días vacíos, o con solo tareas cumplidas, quedan en pergamino; las tareas "Sin fecha" no tiñen
+ningún día; los días de otros meses se atenúan hacia el verde del fondo. El texto de cada celda es
+tinta, crema o, si ningún color temático alcanza, negro o blanco puro (siempre contraste AA). Para
+no depender del color, el nombre accesible de la celda dice "N tareas pendientes" y, si la fecha
+está cerca, "vence hoy", "vence mañana", "vence en N días" o "vencida".
 
 ### Tareas y eventos
 - **Crear:** botón **+** de la barra superior, tecla **`N`**, o el **+** dentro de un día

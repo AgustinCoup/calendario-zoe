@@ -95,7 +95,6 @@ const cell = (over: Partial<Parameters<typeof DayCell>[0]> = {}) => (
     items={[]}
     spanCols={1}
     hidden={false}
-    heat={0}
     fitCount={0}
     onOpenDay={vi.fn()}
     onOpenTask={vi.fn()}

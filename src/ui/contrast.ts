@@ -26,3 +26,21 @@ export function contrastRatio(fg: string, bg: string): number {
   const [a, b] = [luminance(fg), luminance(bg)]
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 }
+
+export const INK_TEXT = '#1b140a'
+export const CREAM_TEXT = '#fff8e6'
+const BLACK_TEXT = '#000000'
+const WHITE_TEXT = '#ffffff'
+/** WCAG AA for normal text. */
+export const AA_TEXT = 4.5
+
+const better = (a: string, b: string, bg: string): string => (contrastRatio(a, bg) >= contrastRatio(b, bg) ? a : b)
+
+/**
+ * The text colour for a background: ink or cream, whichever contrasts more; when neither reaches AA
+ * (mid-tones, a free colour) pure black or white, whichever contrasts more (always >= 4.58).
+ */
+export function textColorOn(background: string): string {
+  const themed = better(INK_TEXT, CREAM_TEXT, background)
+  return contrastRatio(themed, background) >= AA_TEXT ? themed : better(BLACK_TEXT, WHITE_TEXT, background)
+}

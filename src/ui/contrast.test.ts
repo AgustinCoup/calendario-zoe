@@ -1,7 +1,7 @@
 import { contrastRatio, mix, overlay } from './contrast'
 import { readStyle } from '../test-utils/cssSource'
 import { resolveColor as resolve, tokens } from '../test-utils/tokens'
-import { DIM_TARGET, EMPTY_BG, GRADIENT_LIGHTEN, PARCHMENT, dimColors, heatColors } from './heatColors'
+import { DIM_TARGET, EMPTY_BG, GRADIENT_LIGHTEN, PARCHMENT, cellColors, dimColors } from './heatColors'
 import { GENERAL_FOLDER } from '../domain/folders'
 import { DONE_SURFACE } from './folderColors'
 
@@ -26,6 +26,7 @@ const declared = (css: string, selector: string, property: string): string => {
   return match[1].trim()
 }
 
+const HEAT_TONE = '#35629a'
 const HEATS = [0, 0.25, 0.5, 0.75, 1]
 
 describe('tokens', () => {
@@ -61,12 +62,12 @@ describe('cell text contrast (AA 4.5)', () => {
   it('ink on the empty-day parchment', () => {
     expect(contrastRatio(tokens.ink, tokens.empty)).toBeGreaterThanOrEqual(AA)
   })
-  it('text on parchment at heat 0.5', () => {
-    const { background, foreground } = heatColors(0.5)
+  it('text on a half-body green cell', () => {
+    const { background, foreground } = cellColors('#4d6e3a', 0.5, 0.5)
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(AA)
   })
-  it('cream on heat 1', () => {
-    const { background, foreground } = heatColors(1)
+  it('cream on a full-body dark cell', () => {
+    const { background, foreground } = cellColors('#35629a', 1, 1)
     expect(foreground.toLowerCase()).toBe('#fff8e6')
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(AA)
   })
@@ -82,8 +83,8 @@ describe('dimmed and finished text', () => {
     expect(EMPTY_BG).toBe(tokens.empty)
   })
 
-  it.each(HEATS)('off-month cell text at heat %s', (heat) => {
-    const base = heat === 0 ? tokens.parch : heatColors(heat).background
+  it.each(HEATS)('off-month cell text at body %s', (heat) => {
+    const base = heat === 0 ? tokens.parch : cellColors(HEAT_TONE, heat, 1).background
     const { background, foreground } = dimColors(base)
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(AA)
     expect(background).not.toBe(base)
@@ -117,9 +118,9 @@ describe('dimmed and finished text', () => {
 })
 
 describe('focus ring', () => {
-  it('the ink ring reaches 3:1 on parchment and the brass ring on the hottest cell', () => {
+  it('the ink ring reaches 3:1 on parchment and the brass ring on the fullest cell', () => {
     expect(contrastRatio(tokens.ink, tokens.parch)).toBeGreaterThanOrEqual(NON_TEXT)
-    expect(contrastRatio(tokens.brass2, heatColors(1).background)).toBeGreaterThanOrEqual(NON_TEXT)
+    expect(contrastRatio(tokens.brass2, cellColors(HEAT_TONE, 1, 1).background)).toBeGreaterThanOrEqual(NON_TEXT)
   })
 })
 
@@ -133,17 +134,17 @@ describe('the cell gradient', () => {
 
   const lightest = (base: string) => mix(base, '#ffffff', percent / 100)
   const colorsAt = (heat: number, isOffMonth: boolean) => {
-    const base = heat === 0 ? { background: tokens.parch, foreground: tokens.ink } : heatColors(heat)
+    const base = heat === 0 ? { background: tokens.parch, foreground: tokens.ink } : cellColors(HEAT_TONE, heat, 1)
     return isOffMonth ? dimColors(base.background) : base
   }
 
-  it.each(CELL_HEATS)('this-month text at heat %s holds AA at both gradient stops', (heat) => {
+  it.each(CELL_HEATS)('this-month text at body %s holds AA at both gradient stops', (heat) => {
     const { background, foreground } = colorsAt(heat, false)
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(AA)
     expect(contrastRatio(foreground, lightest(background))).toBeGreaterThanOrEqual(AA)
   })
 
-  it.each(CELL_HEATS)('other-month text at heat %s holds AA at both gradient stops', (heat) => {
+  it.each(CELL_HEATS)('other-month text at body %s holds AA at both gradient stops', (heat) => {
     const { background, foreground } = colorsAt(heat, true)
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(AA)
     expect(contrastRatio(foreground, lightest(background))).toBeGreaterThanOrEqual(AA)
