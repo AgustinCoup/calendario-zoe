@@ -10,4 +10,7 @@ Tanda de ideas #2:
 - Qué a medida que se acerque un día con tareas, el color de la celda se vaya poniendo más y más nítido y saturado. Tal cómo ahora funciona con el rojizo, pero con el color de cada celda de día.
 - Que los meses pasen verticalemente de arriba a abajo en lugar de izquierda a derecha.
 - Que a la vista estática por més se le añada una nueva opción que sea la de: La fecha actual en la primer fila pudiendo elegir el "zoom" (ver sólo esa semana, dos semanas o tres semanas, teniendo una visión más fina de las tareas ordenadas por horario y pudiendo arrastrarlas entre días Y horarios. Si se quieren ver en ese modo más de tres semanas se debe perder el detalle del horario por día ya que no va a entrar).
-- Que en la nueva vista vertical se pueda hacer un scroll infinito por pasos. En la vista mes a mes que baje de a meses enteros y en la vista por semanas con horarios que baje semana por semana con el scroll. 
+- Que en la nueva vista vertical se pueda hacer un scroll infinito por pasos. En la vista mes a mes que baje de a meses enteros y en la vista por semanas con horarios que baje semana por semana con el scroll.
+- Mientras estoy editanto un post-it, si hago click afuera del post-it para perder el foco abro sin querer un día o una tarea. No debería pasar.
+- Se debería poder arrastrar un post-it desde cualquier parte de él.
+- Sólo se debería poder editar el texto y tamano de un post-it desde el modo de dibujo y post-its, no fuera de él.
