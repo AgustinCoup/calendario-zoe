@@ -61,7 +61,7 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
     }
   }
   const noteCount = codePointCount(note)
-  const willTrim = noteCount > NOTE_MAX_LENGTH && note !== openingNote
+  const isStuckLong = noteLimit > NOTE_MAX_LENGTH && noteCount >= noteLimit
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -131,11 +131,11 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
           aria-describedby={`${uid}-n-count`}
           onChange={changeNote}
         />
-        <span id={`${uid}-n-count`} className="note-count" role={noteCount >= NOTE_MAX_LENGTH ? 'status' : undefined}>
-          {noteCount}/{NOTE_MAX_LENGTH}
+        <span id={`${uid}-n-count`} className="note-count" role={noteCount >= noteLimit ? 'status' : undefined}>
+          {noteCount}/{noteLimit}
         </span>
         <span className="form-error note-warning" aria-live="polite">
-          {willTrim ? `Se recortará a ${NOTE_MAX_LENGTH} al guardar` : ''}
+          {isStuckLong ? `Esta nota ya superaba ${NOTE_MAX_LENGTH} caracteres: no se puede alargar más` : ''}
         </span>
         <div className="form-row">
           <div>

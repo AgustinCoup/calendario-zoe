@@ -42,8 +42,9 @@ accesible de la celda dice "vence hoy", "vence mañana", "vence en N días" o "v
 - **Crear:** botón **+** de la barra superior, tecla **`N`**, o el **+** dentro de un día
   expandido. Se rellenan título (obligatorio, hasta 120 caracteres), nota (hasta **1 000** caracteres, con
   contador "N/1000"; lo que se pega de más se corta. Una nota ya guardada más larga se
-  conserva: al editarla no se corta lo que ya tenía, y si queda por encima de 1 000 un aviso dice
-  que se recortará a 1 000 al guardar; guardar sin cambiar la nota no la toca), fecha, hora y
+  conserva: al editarla no se corta nada de lo que tenía (el contador muestra su longitud, p. ej.
+  "1500/1500", y un aviso dice que ya no se puede alargar más); solo una nota nueva o corta se
+  limita a 1 000), fecha, hora y
   prioridad. Sin fecha, la tarea va a la bandeja de pendientes.
 - **Prioridad:** cada tarea se pinta con el color de su prioridad: **rojo** (alta),
   **ámbar** (media) o **verde** (baja). Dentro de un día se ordenan por prioridad, luego

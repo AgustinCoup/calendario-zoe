@@ -129,10 +129,10 @@ Item { id, title, note?, date: 'YYYY-MM-DD' | null, time?: 'HH:mm',
   formulario en el globo/día expandido. Campos: título, nota, fecha, hora, prioridad.
   **[mi decisión]** La nota admite hasta **1 000 puntos de código**: el formulario muestra el
   contador "N/1000" y corta de inmediato lo que se pega de más; crear y editar (reductor)
-  también la cortan (el reductor solo si la nota cambia). Lo ya guardado se conserva tal cual al
-  cargar; al editar una nota ya más larga no se corta lo que tenía (el límite del formulario es
-  el mayor entre 1 000 y su longitud al abrir) y, si el borrador supera 1 000, un aviso dice que
-  se recortará a 1 000 al guardar.
+  también la cortan. Lo ya guardado se conserva tal cual al cargar, y **nunca se corta una nota
+  ya larga al guardar**: el límite efectivo de `update` (y del formulario) es el mayor entre
+  1 000 y la longitud de la nota guardada, así que editarla no la recorta, solo impide alargarla
+  (el contador muestra "N/<esa longitud>" y un aviso lo explica); crear sigue limitando a 1 000.
 - Tocar una tarea → **globo** anclado a ella: título, hora, prioridad, nota completa,
   "Finalizar", editar, borrar. Se cierra al hacer clic fuera o con `Esc`. **[mi decisión]**
   Bajo el título muestra la fecha completa de la tarea o "Sin fecha"; el borrado pide

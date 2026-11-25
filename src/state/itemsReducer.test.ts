@@ -34,9 +34,20 @@ describe('note limit', () => {
   })
 
   it('update cuts a long note but accepts clearing it and other patches', () => {
-    const next = itemsReducer(stored, { type: 'update', id: 'a', patch: { note: 'm'.repeat(1200) } })
+    const short: Item[] = [{ ...stored[0], note: 'short' }]
+    const next = itemsReducer(short, { type: 'update', id: 'a', patch: { note: 'm'.repeat(1200) } })
     expect(next[0].note).toBe('m'.repeat(1000))
     expect(itemsReducer(stored, { type: 'update', id: 'a', patch: { note: undefined } })[0].note).toBeUndefined()
+  })
+
+  it('an edit that deletes one character of a 1500-char note keeps the other 1499', () => {
+    const next = itemsReducer(stored, { type: 'update', id: 'a', patch: { note: long.slice(1) } })
+    expect(next[0].note).toBe(long.slice(1))
+  })
+
+  it('lengthening an already-long note is clipped to its stored length', () => {
+    const next = itemsReducer(stored, { type: 'update', id: 'a', patch: { note: `${long}zzzz` } })
+    expect(next[0].note).toBe(long)
   })
 
   it('a patch whose note equals the stored one keeps a long note whole', () => {

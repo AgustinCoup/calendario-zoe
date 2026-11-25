@@ -93,7 +93,7 @@ describe('ItemForm note limit', () => {
   it('shows an existing longer note as it is until it is edited, and counts it', () => {
     setup({ initial: { id: 'a', title: 'T', note: 'y'.repeat(1500), date: null, priority: 'low', done: false, createdAt: 1 } })
     expect(noteField().value).toHaveLength(1500)
-    expect(screen.getByText('1500/1000')).toBeInTheDocument()
+    expect(screen.getByText('1500/1500')).toBeInTheDocument()
   })
 
   const longItem = (len: number) => ({
@@ -129,14 +129,21 @@ describe('ItemForm note limit', () => {
     expect(noteField().value).toHaveLength(1500)
   })
 
-  it('warns politely that a changed over-limit note will be trimmed, and not for an untouched one', () => {
+  it('explains politely that an already-long note cannot grow, only while it sits at its length', () => {
     const initial = longItem(1500)
     setup({ initial })
-    const warning = () => document.querySelector('.note-warning') as HTMLElement
-    expect(warning()).toHaveAttribute('aria-live', 'polite')
-    expect(warning()).toHaveTextContent('')
+    const hint = () => document.querySelector('.note-warning') as HTMLElement
+    expect(hint()).toHaveAttribute('aria-live', 'polite')
+    expect(hint()).toHaveTextContent('Esta nota ya superaba 1000 caracteres: no se puede alargar más')
     fireEvent.change(noteField(), { target: { value: initial.note.slice(1) } })
-    expect(warning()).toHaveTextContent('Se recortará a 1000 al guardar')
+    expect(screen.getByText('1499/1500')).toBeInTheDocument()
+    expect(hint()).toHaveTextContent('')
+  })
+
+  it('shows no hint for a short note', () => {
+    setup()
+    fireEvent.change(noteField(), { target: { value: 'x'.repeat(1200) } })
+    expect(document.querySelector('.note-warning')).toHaveTextContent('')
   })
 
   it('the counter is a polite status only at the limit', () => {

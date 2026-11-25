@@ -1,5 +1,5 @@
 import { newId } from '../domain/id'
-import { clipNote } from '../domain/validateTitle'
+import { NOTE_MAX_LENGTH, clipNote, clipToCodePoints, codePointCount } from '../domain/validateTitle'
 import type { DateKey, Item, Priority } from '../domain/types'
 
 export type ItemDraft = Omit<Item, 'id' | 'createdAt' | 'done'>
@@ -38,8 +38,10 @@ export function itemsReducer(state: Item[], action: Action): Item[] {
       return mapItem(state, action.id, (item) => ({
         ...item,
         ...action.patch,
-        // Only a changed note is cut: an unchanged stored note (even a longer one) is kept as it is.
-        ...(action.patch.note === undefined || action.patch.note === item.note ? {} : { note: clipNote(action.patch.note) }),
+        // An edit may not lengthen a note past max(1000, its stored length): an already-long note is never cut.
+        ...(action.patch.note === undefined
+          ? {}
+          : { note: clipToCodePoints(action.patch.note, Math.max(NOTE_MAX_LENGTH, codePointCount(item.note ?? ''))) }),
       }))
     case 'remove':
       if (!state.some((item) => item.id === action.id)) return state
