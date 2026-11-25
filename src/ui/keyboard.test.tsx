@@ -172,10 +172,11 @@ describe('PageUp / PageDown', () => {
     expect(cell('2027-01-15')).toHaveFocus()
   })
 
-  it('resets the tab stop to today or the 1st when the month changes without a key press', () => {
+  it('resets the tab stop to today or the 1st when the month changes while the grid is not focused', () => {
     const { rerender } = render(<MonthGrid month={NOV} items={[]} today={TODAY} onOpenDay={() => {}} onOpenTask={() => {}} />)
     act(() => cell('2026-11-03').focus())
     expect(tabStops()[0]).toHaveAttribute('data-date', '2026-11-03')
+    act(() => cell('2026-11-03').blur())
     rerender(<MonthGrid month={{ year: 2026, monthIndex: 11 }} items={[]} today={TODAY} onOpenDay={() => {}} onOpenTask={() => {}} />)
     expect(tabStops()).toHaveLength(1)
     expect(tabStops()[0]).toHaveAttribute('data-date', '2026-12-01')

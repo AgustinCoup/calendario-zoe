@@ -1,5 +1,5 @@
 /*
- * Annotate mode. The layer fills .month (its positioned parent, i.e. the grid area) and sits above the grid
+ * Annotate mode. The layer fills .month-pager (its positioned parent, i.e. the grid area) and sits above the grid
  * (z-index 5) but below the day panel (10), the popover (20) and the form (40); the drag overlay is above all.
  * Outside annotate mode it lets every pointer through, so the calendar works as usual.
  */
@@ -20,7 +20,7 @@
 /* The eraser cursor is set from AnnotationLayer (ERASER_CURSOR in brush.ts). */
 
 /* Explicit: the layer is positioned against this box, which must not depend on the .app > * rule. */
-.month { position: relative; }
+.month-pager { position: relative; }
 
 /* Visually hidden live regions (annotate mode on and off, the animation switch). */
 .sr-only {

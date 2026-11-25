@@ -28,7 +28,7 @@ describe('TopBar', () => {
   it('has no view switcher: only the month view exists', () => {
     render(<Harness start={{ year: 2026, monthIndex: 10 }} />)
     expect(screen.queryByText(/Semana|Día/)).not.toBeInTheDocument()
-    expect(screen.getByRole('banner')).toHaveTextContent(/^‹›Noviembre2026\+✎◐$/)
+    expect(screen.getByRole('banner')).toHaveTextContent(/^↑↓Noviembre2026\+✎◐$/)
   })
 })
 

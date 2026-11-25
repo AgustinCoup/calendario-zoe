@@ -84,3 +84,35 @@ describe('MonthGrid', () => {
     expect(cell('2026-11-24')).toHaveAttribute('aria-label', expect.not.stringContaining('vence'))
   })
 })
+
+describe('MonthGrid when the month changes under it', () => {
+  const DEC = { year: 2026, monthIndex: 11 }
+  const FEB = { year: 2027, monthIndex: 1 }
+  const JAN = { year: 2027, monthIndex: 0 }
+  const props = { items: [], today: '2026-11-24', onOpenDay: () => {}, onOpenTask: () => {} }
+
+  it('keeps focus on the same day number of the new month', () => {
+    const { rerender } = render(<MonthGrid month={NOV} {...props} />)
+    cell('2026-11-17').focus()
+    rerender(<MonthGrid month={DEC} {...props} />)
+    expect(document.activeElement).toBe(cell('2026-12-17'))
+  })
+
+  it('clamps the day number to the length of the new month', () => {
+    const { rerender } = render(<MonthGrid month={JAN} {...props} />)
+    cell('2027-01-31').focus()
+    rerender(<MonthGrid month={FEB} {...props} />)
+    expect(document.activeElement).toBe(cell('2027-02-28'))
+  })
+
+  it('does not steal focus when the grid was not focused', () => {
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    outside.focus()
+    const { rerender } = render(<MonthGrid month={NOV} {...props} />)
+    outside.focus()
+    rerender(<MonthGrid month={DEC} {...props} />)
+    expect(document.activeElement).toBe(outside)
+    outside.remove()
+  })
+})

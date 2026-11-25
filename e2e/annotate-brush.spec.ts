@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { cell, open } from './helpers'
+import { cell, monthSettled, open } from './helpers'
 
 const MOVE_STEPS = 12
 const RELATIVE_TOLERANCE = 0.01
@@ -48,6 +48,7 @@ test('each month keeps its own layer', async ({ page }) => {
   await page.keyboard.press('a')
   await drag(page, [0.2, 0.3], [0.7, 0.6])
   await page.getByRole('button', { name: 'Mes siguiente' }).click()
+  await monthSettled(page)
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
   await expect(paths(page)).toHaveCount(0)
   await drag(page, [0.1, 0.8], [0.4, 0.9])

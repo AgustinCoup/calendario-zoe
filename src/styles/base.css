@@ -89,6 +89,15 @@ button { font: inherit; color: inherit; }
 }
 .topbar button:hover { background: color-mix(in srgb, var(--brass) 27%, transparent); }
 
+/*
+ * Month pager: a viewport that clips a track. Settled, the track is one pane tall; while a step runs it holds
+ * the outgoing and the incoming month (two panes) and slides by one pane. The annotation layer fills the viewport.
+ */
+.month-pager { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.pager-track { height: 100%; display: flex; flex-direction: column; }
+.pager-track[data-stepping="true"] { height: 200%; }
+.pager-pane { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+
 /* Month: the grid's first row is the day-name row (--dow-h); its wrapper is display: contents. */
 .month { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .dow-cell {

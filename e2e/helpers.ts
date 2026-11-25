@@ -38,6 +38,10 @@ export async function open(page: Page, seeds: Seed[], extraFolders: object[] = [
 export const settled = (page: Page) =>
   page.waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition))
 
+/** Waits until a month step (the 360 ms page turn) is over: one month mounted, annotation layer back. */
+export const monthSettled = (page: Page) =>
+  page.waitForFunction(() => document.querySelector('.pager-track[data-stepping="true"]') === null)
+
 export const cell = (page: Page, date: string) => page.locator(`[role="gridcell"][data-date="${date}"]`)
 
 /** Presses Tab until `target` has focus, like a keyboard-only user (never a programmatic focus). */

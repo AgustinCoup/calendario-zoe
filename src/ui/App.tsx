@@ -23,6 +23,7 @@ import { fallbackFocusTarget } from './focusFallback'
 import { FoldersContext } from './FoldersContext'
 import { ItemForm } from './ItemForm'
 import { MonthGrid } from './MonthGrid'
+import { MonthPager } from './MonthPager'
 import { StorageBanner } from './StorageBanner'
 import { TaskPopover } from './TaskPopover'
 import { FolderStrip } from './FolderStrip'
@@ -252,14 +253,21 @@ export function App() {
             />
           }
         />
-        <MonthGrid
+        <MonthPager
           month={month}
-          items={visibleItems}
-          today={today}
-          onOpenDay={openDay}
-          onOpenTask={openTask}
-          onShiftMonth={shift}
-          isInert={isAnnotating}
+          enabled={!day && !open && !form && !isAnnotating && !dragActive && !isFolderDialogOpen}
+          onShift={shift}
+          renderMonth={(m, isLive) => (
+            <MonthGrid
+              month={m}
+              items={visibleItems}
+              today={today}
+              onOpenDay={openDay}
+              onOpenTask={openTask}
+              onShiftMonth={shift}
+              isInert={isAnnotating || !isLive}
+            />
+          )}
           overlay={
             <AnnotationLayer
               annotations={annotations}

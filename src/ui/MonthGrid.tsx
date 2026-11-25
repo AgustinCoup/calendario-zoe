@@ -1,7 +1,7 @@
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { FocusEvent, KeyboardEvent, ReactNode } from 'react'
+import type { FocusEvent, KeyboardEvent } from 'react'
 import { isInMonth, monthGrid, parseDateKey, sameDayInShiftedMonth, todayKey } from '../domain/dates'
 import { computeLayout } from '../domain/layout'
 import { sortItems } from '../domain/order'
@@ -22,19 +22,22 @@ interface Props {
   onShiftMonth?: (delta: -1 | 1) => void
   /** Annotate mode: the grid is inert (no focus, no clicks) so nothing under the drawing layer reacts. */
   isInert?: boolean
-  /** Positioned over the grid area (same box as the grid), e.g. the annotation layer. */
-  overlay?: ReactNode
 }
 
 const fr = (weights: number[]) => weights.map((w) => `${w.toFixed(2)}fr`).join(' ')
 const asCell = (target: EventTarget): HTMLElement | null =>
   target instanceof HTMLElement && target.getAttribute('role') === 'gridcell' ? target : null
 
-export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenTask, onShiftMonth, isInert = false, overlay }: Props) {
+export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenTask, onShiftMonth, isInert = false }: Props) {
   const { year, monthIndex } = month
   const gridRef = useRef<HTMLDivElement>(null)
   const pendingFocus = useRef<DateKey | null>(null)
   const [focusKey, setFocusKey] = useState<DateKey | null>(null)
+  // Read during render, while the old cells are still in the DOM: by the time the layout effect runs the
+  // focused one is gone. Lets a step that did not come from this grid (wheel, top-bar arrows) keep focus in place.
+  const focusedBefore = useRef<DateKey | null>(null)
+  const active = document.activeElement
+  focusedBefore.current = active instanceof HTMLElement && gridRef.current?.contains(active) ? (active.dataset.date ?? null) : null
   const days = useMemo(() => monthGrid(year, monthIndex), [year, monthIndex])
   const cells = useMemo(
     () => days.map((key) => sortItems(items.filter((it) => it.date === key))),
@@ -56,9 +59,11 @@ export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenT
   }
 
   // After a month change the destination cell only exists once the new month has rendered.
-  // Without a pending target (e.g. the top-bar arrows) the tab stop is reset: it may be another month's day.
+  // Without a pending target the same day number (clamped) of the new month keeps the focus if the grid had it;
+  // otherwise the tab stop is reset: it may be another month's day.
   useLayoutEffect(() => {
-    const key = pendingFocus.current
+    const kept = focusedBefore.current
+    const key = pendingFocus.current ?? (kept ? sameDayInShiftedMonth(month, 0, parseDateKey(kept).getDate()) : null)
     pendingFocus.current = null
     if (key) focusCell(key)
     else setFocusKey(null)
@@ -134,7 +139,6 @@ export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenT
           </div>
         ))}
       </div>
-      {overlay}
     </div>
   )
 }
