@@ -96,6 +96,49 @@ describe('ItemForm note limit', () => {
     expect(screen.getByText('1500/1000')).toBeInTheDocument()
   })
 
+  const longItem = (len: number) => ({
+    id: 'a', title: 'T', note: 'abcdefghij'.repeat(len / 10), date: null, priority: 'low' as const, done: false, createdAt: 1,
+  })
+
+  it('a title-only edit keeps a 1500-character note whole', async () => {
+    const { onSubmit } = setup({ initial: longItem(1500) })
+    await userEvent.type(titleField(), 'x')
+    await submit()
+    expect(onSubmit.mock.calls[0][0].note).toHaveLength(1500)
+  })
+
+  it('deleting one character in the middle of a 1500-character note keeps the tail', () => {
+    const initial = longItem(1500)
+    const { onSubmit } = setup({ initial })
+    const edited = initial.note.slice(0, 700) + initial.note.slice(701)
+    fireEvent.change(noteField(), { target: { value: edited } })
+    expect(noteField().value).toBe(edited)
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(onSubmit.mock.calls[0][0].note).toBe(edited)
+  })
+
+  it('typing beyond the limit on a short note is still clipped', () => {
+    setup()
+    fireEvent.change(noteField(), { target: { value: 'x'.repeat(1200) } })
+    expect(noteField().value).toHaveLength(1000)
+  })
+
+  it('does not lengthen a long note past its opening length', () => {
+    setup({ initial: longItem(1500) })
+    fireEvent.change(noteField(), { target: { value: `${noteField().value}zzzz` } })
+    expect(noteField().value).toHaveLength(1500)
+  })
+
+  it('warns politely that a changed over-limit note will be trimmed, and not for an untouched one', () => {
+    const initial = longItem(1500)
+    setup({ initial })
+    const warning = () => document.querySelector('.note-warning') as HTMLElement
+    expect(warning()).toHaveAttribute('aria-live', 'polite')
+    expect(warning()).toHaveTextContent('')
+    fireEvent.change(noteField(), { target: { value: initial.note.slice(1) } })
+    expect(warning()).toHaveTextContent('Se recortará a 1000 al guardar')
+  })
+
   it('the counter is a polite status only at the limit', () => {
     setup()
     fireEvent.change(noteField(), { target: { value: 'x'.repeat(1000) } })

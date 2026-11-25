@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { cell, open } from './helpers'
+import { cell, open, tabTo } from './helpers'
 import type { Seed } from './helpers'
 
 const TODAY = '2026-11-24'
@@ -18,7 +18,7 @@ const describeFocus = (page: Page) =>
     const el = document.activeElement as HTMLElement | null
     if (!el) return 'none'
     if (el.getAttribute('role') === 'gridcell') return 'cell'
-    if (el.matches('.task')) return 'task'
+    if (el.matches('.task')) return `task@${el.closest('[role="gridcell"]')?.getAttribute('data-date')}`
     if (el.matches('.more')) return 'more'
     if (el.matches('.tray-chip')) return 'chip'
     if (el.matches('.tray-create')) return 'create'
@@ -40,13 +40,16 @@ async function tabCycle(page: Page): Promise<string[]> {
   throw new Error(`Tab never completed a cycle: ${cycle.join(', ')}`)
 }
 
-test('a loaded month is one Tab stop for the grid and one for the tray chips', async ({ page }) => {
+test('a loaded month is one Tab stop for the grid (plus the tasks of that one cell) and one for the tray chips', async ({ page }) => {
   await open(page, BUSY)
   const cycle = await tabCycle(page)
   expect(cycle.filter((k) => k === 'cell')).toHaveLength(1)
   expect(cycle.filter((k) => k === 'chip')).toHaveLength(1)
-  expect(cycle).not.toContain('task')
-  expect(cycle).not.toContain('more')
+  // Only the focused cell's tasks (and its "+N más") join the cycle; other days add nothing.
+  const tasks = cycle.filter((k) => k.startsWith('task'))
+  expect(tasks.length).toBeGreaterThan(0)
+  expect(new Set(tasks)).toEqual(new Set([`task@${TODAY}`]))
+  expect(cycle.indexOf('cell')).toBeLessThan(cycle.findIndex((k) => k.startsWith('task')))
   expect(cycle.at(-1)).toBe('create')
 })
 
@@ -86,4 +89,16 @@ test('from a focused cell: Enter opens the day, Tab reaches its tasks, Enter ope
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('drag-preview')).toHaveCount(0)
   await expect(page.locator('.day-panel')).toBeVisible()
+})
+
+test('a keyboard-only user moves a dated task to another day: Tab, M, ArrowRight, Space', async ({ page }) => {
+  await open(page, [{ id: 'k1', title: 'Mover', date: TODAY }])
+  await tabTo(page, cell(page, TODAY).locator('[data-item-id="k1"]'))
+  await page.keyboard.press('m')
+  await expect(page.locator('[role="status"]').last()).toContainText('sobre')
+  await page.evaluate(() => new Promise<void>((done) => setTimeout(done, 0)))
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('[role="status"]').last()).toContainText('miércoles 25 de noviembre')
+  await page.keyboard.press('Space')
+  await expect(cell(page, '2026-11-25').locator('[data-item-id="k1"]')).toBeFocused()
 })

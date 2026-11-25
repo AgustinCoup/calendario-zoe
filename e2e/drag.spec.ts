@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { STORAGE_KEY, cell, open } from './helpers'
+import { STORAGE_KEY, cell, open, tabTo } from './helpers'
 const DRAG_STEPS = 12
 const LONG_NOTE = 'Una nota bastante larga para que la celda se extienda sobre las vecinas vacías de su fila.'
 
@@ -134,7 +134,8 @@ test('Esc during a pointer drag inside the day panel cancels it and keeps the pa
 
 test('keyboard: M, arrows and Space move a task to another day and it persists', async ({ page }) => {
   await open(page, [{ id: 't1', title: 'Mover', date: '2026-11-24' }])
-  await cell(page, '2026-11-24').locator('[data-item-id="t1"]').focus()
+  // Tab from the page start: today's cell is the grid's tab stop and its tasks follow it.
+  await tabTo(page, cell(page, '2026-11-24').locator('[data-item-id="t1"]'))
   await page.keyboard.press('m')
   await arrowUntil(page, 'ArrowRight', /jueves 26 de noviembre/)
   await page.keyboard.press('Space')
@@ -146,7 +147,8 @@ test('keyboard: M, arrows and Space move a task to another day and it persists',
 
 test('keyboard: M, arrows and Space send a task to the tray', async ({ page }) => {
   await open(page, [{ id: 't1', title: 'Mover', date: '2026-11-24' }])
-  await cell(page, '2026-11-24').locator('[data-item-id="t1"]').focus()
+  // Tab from the page start: today's cell is the grid's tab stop and its tasks follow it.
+  await tabTo(page, cell(page, '2026-11-24').locator('[data-item-id="t1"]'))
   await page.keyboard.press('m')
   await arrowUntil(page, 'ArrowDown', /pendientes/)
   await page.keyboard.press('Space')

@@ -129,7 +129,10 @@ Item { id, title, note?, date: 'YYYY-MM-DD' | null, time?: 'HH:mm',
   formulario en el globo/día expandido. Campos: título, nota, fecha, hora, prioridad.
   **[mi decisión]** La nota admite hasta **1 000 puntos de código**: el formulario muestra el
   contador "N/1000" y corta de inmediato lo que se pega de más; crear y editar (reductor)
-  también la cortan. Lo ya guardado se conserva tal cual al cargar: solo editar la recorta.
+  también la cortan (el reductor solo si la nota cambia). Lo ya guardado se conserva tal cual al
+  cargar; al editar una nota ya más larga no se corta lo que tenía (el límite del formulario es
+  el mayor entre 1 000 y su longitud al abrir) y, si el borrador supera 1 000, un aviso dice que
+  se recortará a 1 000 al guardar.
 - Tocar una tarea → **globo** anclado a ella: título, hora, prioridad, nota completa,
   "Finalizar", editar, borrar. Se cierra al hacer clic fuera o con `Esc`. **[mi decisión]**
   Bajo el título muestra la fecha completa de la tarea o "Sin fecha"; el borrado pide
@@ -184,10 +187,11 @@ No hay scroll dentro de las celdas.
 
 **Teclado:** la rejilla usa *roving tabindex* y es **una sola parada de `Tab`**: flechas
 mueven entre días, `Enter` expande, `Esc` cierra globo o día expandido. Los bloques de tarea
-y "+N más" llevan `tabindex=-1` (siguen enfocables por clic y por código, p. ej. al volver
-el foco tras un arrastre); el teclado llega a una tarea abriendo su día (`Enter` en la
-celda), donde las tareas sí son paradas de `Tab` y `Enter`/`Espacio` abren su globo, y `M`
-las levanta. La bandeja es otra única parada con *roving tabindex* entre sus chips
+y "+N más" de la celda que es la parada (la enfocada) llevan `tabindex=0`, de modo que `Tab`
+recorre las tareas visibles de ese día y `M` + flechas + `Espacio` las mueve a cualquier día o
+a la bandeja; los de los demás días llevan `tabindex=-1` (enfocables por clic y por código) y
+no añaden paradas. Dentro del día expandido las tareas también son paradas, `Enter`/`Espacio`
+abren su globo y `M` cambia la prioridad. La bandeja es otra única parada con *roving tabindex* entre sus chips
 (←/→/Inicio/Fin; `Enter` abre el globo). Los marcos de post-it fuera del modo anotar
 conservan una parada cada uno. La alternativa de teclado al arrastre
 (mover item a otro día) se diseña en la implementación.
@@ -256,7 +260,8 @@ para ver el look, el reparto de espacio y las interacciones; no se reutiliza su 
 
 - Contraste de texto AA en todas las combinaciones de prioridad y calor.
 - Todo utilizable con teclado (navegar días, abrir/cerrar globo, finalizar, mover), con una
-  parada de `Tab` para la rejilla y otra para la bandeja (no una por tarea).
+  parada de `Tab` para la rejilla (más las tareas de la celda enfocada) y otra para la bandeja
+  (no una por tarea de todo el mes).
 - Estados vacíos, errores de almacenamiento y datos corruptos manejados sin pérdida
   silenciosa (aviso claro; no sobrescribir datos ilegibles).
 - Sin secretos ni servicios externos en el MVP; fuentes locales.
@@ -302,8 +307,7 @@ Pendientes de decisión o de revisión humana; no se implementan hasta resolverl
   tareas finalizadas apagadas, la animación de apertura del día expandido y las capturas de
   referencia.
 - **Paradas de `Tab` en meses cargados** *(Resuelto parcialmente)*: la rejilla y la bandeja son
-  una parada cada una (ver §7 y §9). Siguen siendo una parada por post-it fuera del modo
-  anotar; a revisar con uso real. Coste asumido: desde la rejilla, mover una tarea a otro día
-  con `M` exige abrir antes el día (y ahí `M` solo cambia la prioridad); la fecha se cambia
-  con Editar en el globo.
+  una parada cada una, más las tareas de la celda enfocada (ver §7 y §9); mover con `M` a otro
+  día sigue disponible desde la rejilla. Siguen siendo una parada por post-it fuera del modo
+  anotar; a revisar con uso real.
 

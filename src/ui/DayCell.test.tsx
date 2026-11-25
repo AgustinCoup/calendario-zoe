@@ -13,7 +13,7 @@ const makeItem = (n: number, over: Partial<Item> = {}): Item => ({
   ...over,
 })
 
-function setup(items: Item[], fitCount: number, today?: string) {
+function setup(items: Item[], fitCount: number, today?: string, tabIndex?: 0 | -1) {
   const onOpenDay = vi.fn()
   const onOpenTask = vi.fn()
   const view = render(
@@ -27,6 +27,7 @@ function setup(items: Item[], fitCount: number, today?: string) {
       heat={0.3}
       today={today}
       fitCount={fitCount}
+      tabIndex={tabIndex}
       onOpenDay={onOpenDay}
       onOpenTask={onOpenTask}
     />,
@@ -44,10 +45,16 @@ describe('DayCell', () => {
     expect(onOpenDay).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps "+N más" and the tasks out of the tab order; the cell is the stop', () => {
+  it('keeps the tasks and "+N más" of a cell that is not the tab stop out of the tab order', () => {
     setup(Array.from({ length: 5 }, (_, i) => makeItem(i)), 2)
     expect(screen.getByRole('button', { name: '+3 más' })).toHaveAttribute('tabindex', '-1')
     for (const block of screen.getAllByTestId('task-block')) expect(block).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('puts the visible tasks and "+N más" of the tab-stop cell in the tab order', () => {
+    setup(Array.from({ length: 5 }, (_, i) => makeItem(i)), 2, undefined, 0)
+    expect(screen.getByRole('button', { name: '+3 más' })).toHaveAttribute('tabindex', '0')
+    for (const block of screen.getAllByTestId('task-block')) expect(block).toHaveAttribute('tabindex', '0')
   })
 
   it('shows no overflow button when everything fits', () => {

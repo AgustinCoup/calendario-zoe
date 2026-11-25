@@ -16,7 +16,9 @@ const msUntilMidnight = (now: Date): number => {
  */
 export function useToday(clock: () => Date = () => new Date()): DateKey {
   const clockRef = useRef(clock)
-  clockRef.current = clock
+  useEffect(() => {
+    clockRef.current = clock
+  })
   const [today, setToday] = useState(() => todayKey(clock()))
 
   useEffect(() => {

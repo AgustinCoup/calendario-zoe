@@ -38,8 +38,8 @@ export function itemsReducer(state: Item[], action: Action): Item[] {
       return mapItem(state, action.id, (item) => ({
         ...item,
         ...action.patch,
-        // Only editing cuts a note: stored longer notes are kept until the user changes them.
-        ...(action.patch.note === undefined ? {} : { note: clipNote(action.patch.note) }),
+        // Only a changed note is cut: an unchanged stored note (even a longer one) is kept as it is.
+        ...(action.patch.note === undefined || action.patch.note === item.note ? {} : { note: clipNote(action.patch.note) }),
       }))
     case 'remove':
       if (!state.some((item) => item.id === action.id)) return state

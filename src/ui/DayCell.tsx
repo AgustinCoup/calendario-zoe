@@ -94,7 +94,7 @@ export function DayCell(props: Props) {
       <div className="cell-body" ref={bodyRef}>
         <div className={`cell-items${fullNotes ? ' full-notes' : ''}`} data-fit-list>
           {items.slice(0, shown).map((item) => (
-            <TaskBlock key={item.id} item={item} onOpen={onOpenTask} />
+            <TaskBlock key={item.id} item={item} onOpen={onOpenTask} isTabStop={tabIndex === 0} />
           ))}
         </div>
         {(hiddenCount > 0 || measuring) && (
@@ -103,7 +103,7 @@ export function DayCell(props: Props) {
             className="more"
             data-fit-more
             style={hiddenCount > 0 ? undefined : { visibility: 'hidden' }}
-            tabIndex={-1}
+            tabIndex={tabIndex === 0 ? 0 : -1}
             aria-hidden={hiddenCount > 0 ? undefined : true}
             onClick={(e) => {
               e.stopPropagation()

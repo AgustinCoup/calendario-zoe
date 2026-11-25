@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 export const STORAGE_KEY = 'calendario-zoe:items:v1'
 export const NOW = new Date('2026-11-24T10:00:00')
@@ -32,3 +32,12 @@ export const settled = (page: Page) =>
   page.waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition))
 
 export const cell = (page: Page, date: string) => page.locator(`[role="gridcell"][data-date="${date}"]`)
+
+/** Presses Tab until `target` has focus, like a keyboard-only user (never a programmatic focus). */
+export async function tabTo(page: Page, target: Locator, maxTabs = 30) {
+  for (let i = 0; i < maxTabs; i++) {
+    await page.keyboard.press('Tab')
+    if (await target.evaluate((el) => el === document.activeElement).catch(() => false)) return
+  }
+  throw new Error(`Tab never reached ${target}`)
+}

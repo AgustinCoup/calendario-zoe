@@ -39,6 +39,10 @@ describe('note limit', () => {
     expect(itemsReducer(stored, { type: 'update', id: 'a', patch: { note: undefined } })[0].note).toBeUndefined()
   })
 
+  it('a patch whose note equals the stored one keeps a long note whole', () => {
+    expect(itemsReducer(stored, { type: 'update', id: 'a', patch: { title: 'B', note: long } })[0].note).toBe(long)
+  })
+
   it('a patch without a note leaves an already long stored note as it is', () => {
     expect(itemsReducer(stored, { type: 'update', id: 'a', patch: { title: 'B' } })[0].note).toBe(long)
   })

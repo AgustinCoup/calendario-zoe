@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { isRealDateKey, MAX_DATE_KEY, MIN_DATE_KEY } from '../domain/dates'
-import { NOTE_MAX_LENGTH, clipNote, codePointCount, validateTitle } from '../domain/validateTitle'
+import { NOTE_MAX_LENGTH, clipToCodePoints, codePointCount, validateTitle } from '../domain/validateTitle'
 import type { DateKey, Item, Priority } from '../domain/types'
 import type { ItemDraft } from '../state/itemsReducer'
 import { PRIORITY_TAG, UNPRESSED_BUTTON } from './priorityPalette'
@@ -31,6 +31,9 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
   const timeRef = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(initial?.title ?? '')
   const [note, setNote] = useState(initial?.note ?? '')
+  // An already-long note may be edited without losing its tail: the limit is never below its opening length.
+  const [openingNote] = useState(initial?.note ?? '')
+  const noteLimit = Math.max(NOTE_MAX_LENGTH, codePointCount(openingNote))
   const [date, setDate] = useState((initial ? initial.date : defaultDate) ?? '')
   const [time, setTime] = useState(initial?.time ?? '')
   const [priority, setPriority] = useState<Priority>(initial?.priority ?? 'medium')
@@ -50,7 +53,7 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
   // A paste past the limit is cut at once; the caret goes back to where the paste ended.
   const changeNote = (e: ChangeEvent<HTMLTextAreaElement>) => {
     const { value, selectionStart } = e.target
-    const next = clipNote(value)
+    const next = clipToCodePoints(value, noteLimit)
     setNote(next)
     if (next !== value) {
       const at = Math.min(selectionStart, next.length)
@@ -58,6 +61,7 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
     }
   }
   const noteCount = codePointCount(note)
+  const willTrim = noteCount > NOTE_MAX_LENGTH && note !== openingNote
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -129,6 +133,9 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
         />
         <span id={`${uid}-n-count`} className="note-count" role={noteCount >= NOTE_MAX_LENGTH ? 'status' : undefined}>
           {noteCount}/{NOTE_MAX_LENGTH}
+        </span>
+        <span className="form-error note-warning" aria-live="polite">
+          {willTrim ? `Se recortará a ${NOTE_MAX_LENGTH} al guardar` : ''}
         </span>
         <div className="form-row">
           <div>

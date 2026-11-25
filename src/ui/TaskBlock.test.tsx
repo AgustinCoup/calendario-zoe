@@ -3,7 +3,7 @@ import { DndShell } from '../dnd/DndShell'
 import type { Item } from '../domain/types'
 import { DONE_STRIPE_EDGE } from './priorityPalette'
 import { readStyle } from '../test-utils/cssSource'
-import { TaskBlock } from './TaskBlock'
+import { PRIORITY_STYLE, TaskBlock } from './TaskBlock'
 
 const makeItem = (over: Partial<Item> = {}): Item => ({
   id: 'a',
@@ -45,11 +45,23 @@ describe('finished task stripe', () => {
 })
 
 describe('tab stops', () => {
-  it('is focusable by script and click but not a tab stop (the grid is one stop)', () => {
+  it('is focusable by script and click but not a tab stop unless its cell is the grid stop', () => {
     renderBlock(makeItem())
     const block = screen.getByTestId('task-block')
     expect(block).toHaveAttribute('tabindex', '-1')
     block.focus()
     expect(block).toHaveFocus()
+  })
+
+  it('is a tab stop in the tab-stop cell', () => {
+    const item = makeItem()
+    render(<DndShell items={[item]} dispatch={vi.fn()}><TaskBlock item={item} onOpen={vi.fn()} isTabStop /></DndShell>)
+    expect(screen.getByTestId('task-block')).toHaveAttribute('tabindex', '0')
+  })
+
+  it('carries only background and color inline (no stray label)', () => {
+    renderBlock(makeItem())
+    expect(screen.getByTestId('task-block').getAttribute('style')).not.toMatch(/label/i)
+    expect(Object.keys(PRIORITY_STYLE.high).sort()).toEqual(['background', 'color'])
   })
 })

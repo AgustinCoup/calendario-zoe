@@ -41,8 +41,9 @@ accesible de la celda dice "vence hoy", "vence mañana", "vence en N días" o "v
 ### Tareas y eventos
 - **Crear:** botón **+** de la barra superior, tecla **`N`**, o el **+** dentro de un día
   expandido. Se rellenan título (obligatorio, hasta 120 caracteres), nota (hasta **1 000** caracteres, con
-  contador "N/1000"; lo que se pega de más se corta, y una nota ya guardada más larga se
-  conserva hasta que la edites), fecha, hora y
+  contador "N/1000"; lo que se pega de más se corta. Una nota ya guardada más larga se
+  conserva: al editarla no se corta lo que ya tenía, y si queda por encima de 1 000 un aviso dice
+  que se recortará a 1 000 al guardar; guardar sin cambiar la nota no la toca), fecha, hora y
   prioridad. Sin fecha, la tarea va a la bandeja de pendientes.
 - **Prioridad:** cada tarea se pinta con el color de su prioridad: **rojo** (alta),
   **ámbar** (media) o **verde** (baja). Dentro de un día se ordenan por prioridad, luego
@@ -68,13 +69,13 @@ accesible de la celda dice "vence hoy", "vence mañana", "vence en N días" o "v
 - En un día expandido, arrastrar una tarea entre los grupos de prioridad le **cambia la
   prioridad**.
 - Con teclado: enfoca una tarea o chip (los chips de la bandeja: `Tab` hasta la bandeja y
-  **flechas ← →**, `Inicio` / `Fin` entre ellos; las tareas de la rejilla se alcanzan abriendo
-  el día con `Intro`, o con un clic) y pulsa **`M`** para levantarla, mueve con las
+  **flechas ← →**, `Inicio` / `Fin` entre ellos; las tareas de la rejilla: `Tab` desde la celda
+  enfocada recorre las tareas visibles de ese día) y pulsa **`M`** para levantarla, mueve con las
   **flechas** entre días, bandeja y prioridades, suelta con **`Espacio`** o **`Intro`** y
   cancela con **`Esc`** (en un día expandido, `Esc` solo cancela el arrastre). `Intro` o
-  `Espacio` sobre una tarea siguen abriéndola. Desde el panel de un día solo se cambia la
-  prioridad; para cambiar la **fecha** con teclado, abre el globo de la tarea, **Editar** y el
-  campo de fecha.
+  `Espacio` sobre una tarea siguen abriéndola. Desde la rejilla, `M` + flechas + `Espacio` mueve
+  la tarea a cualquier día o a la bandeja; desde el panel de un día solo se cambia la
+  prioridad. La **fecha** también se cambia con el globo de la tarea, **Editar** y el campo de fecha.
 - Con el dedo: el arrastre táctil no está optimizado; usa el campo de fecha al editar.
 
 ### Anotar encima del calendario
@@ -173,11 +174,11 @@ entorno de escritorio.
 | `A` | Entrar o salir del modo anotar |
 | `Esc` | Cerrar globo, día expandido o modo anotar (también desde un post-it o su texto) |
 | `M` | Levantar la tarea enfocada para moverla; flechas para elegir destino, `Espacio`/`Intro` para soltar, `Esc` para cancelar |
-| Flechas / `Enter` | Moverse entre días y abrir el seleccionado (con el foco en la celda; sus tareas se alcanzan dentro del panel del día) |
+| Flechas / `Enter` | Moverse entre días y abrir el seleccionado (con el foco en la celda; `Tab` recorre después las tareas de ese día) |
 | Flechas / `Inicio` / `Fin` (en la bandeja) | Moverse entre los chips de pendientes; `Intro` abre el globo del chip |
 | `Re Pág` / `Av Pág` | Con el foco en la rejilla: mes anterior / siguiente |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Deshacer / rehacer (solo en modo anotar: trazos, goma y post-its) |
-| `Tab` / `Mayús+Tab` | En modo anotar: herramientas, interruptor de animaciones, luego post-its. Fuera: botones de la barra (incluido el interruptor), la rejilla (**una sola parada**, sus tareas y "+N más" no son paradas), los post-its y la bandeja (**una sola parada** para todos los chips) |
+| `Tab` / `Mayús+Tab` | En modo anotar: herramientas, interruptor de animaciones, luego post-its. Fuera: botones de la barra (incluido el interruptor), la rejilla (**una sola parada**; desde la celda enfocada, `Tab` recorre las tareas visibles de ese día y su "+N más", los demás días no suman paradas), los post-its y la bandeja (**una sola parada** para todos los chips) |
 | Flechas (en un post-it) | Mover un 1 % del calendario; con `Mayús`, un 5 % |
 | `Alt`+flechas o `[` `]` (en un post-it) | Redimensionar un 1 %; con `Mayús`, un 5 % |
 | `Supr` / `Retroceso` (en un post-it) | Borrar el post-it enfocado (una pulsación sin modificadores; dentro del texto editan el texto) |
