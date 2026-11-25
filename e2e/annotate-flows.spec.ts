@@ -69,8 +69,7 @@ test.describe('keyboard on the post-it', () => {
   test('moves and resizes with the keyboard, types, and keeps all of it after a reload', async ({ page }) => {
     await addPostIt(page)
     await page.keyboard.type('Llamar al dentista')
-    await page.keyboard.press('Escape') // leaves annotate mode: the post-it stays and is still reachable
-    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
+    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true') // the frame is only a stop in annotate mode
 
     const start = await relative(page)
     await frame(page).focus()

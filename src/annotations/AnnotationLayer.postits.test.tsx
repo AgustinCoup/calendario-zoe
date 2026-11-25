@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { AnnotationLayer } from './AnnotationLayer'
 import { DEFAULT_TOOL, type Tool } from './brush'
 import { makePostIt, makeStroke } from './fixtures'
@@ -94,5 +94,45 @@ describe('post-its in the layer', () => {
     rerender(layer('2026-12', [], december))
     expect(november).toHaveBeenCalledWith({ type: 'updatePostIt', id: 'a', patch: { text: 'nota' } })
     expect(december).not.toHaveBeenCalled()
+  })
+})
+
+describe('post-its by mode and click-away', () => {
+  it('outside annotate mode the notes are read-only: no controls, no handle', () => {
+    setup({ strokes: [], postits: [makePostIt('a')] }, { mode: false })
+    expect(screen.getByRole('textbox')).toHaveAttribute('readonly')
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(document.querySelector('.postit-handle')).toBeNull()
+  })
+
+  it('with the text focused the click on the canvas draws nothing and commits the text; the next one draws', () => {
+    const { dispatch } = setup({ strokes: [], postits: [makePostIt('a', { text: '' })] })
+    const text = screen.getByRole('textbox')
+    act(() => text.focus())
+    fireEvent.change(text, { target: { value: 'nota' } })
+    const svg = screen.getByTestId('annotation-layer')
+    fireEvent.pointerDown(svg, ptr(600, 100))
+    fireEvent.pointerMove(svg, ptr(700, 150))
+    fireEvent.pointerUp(svg, ptr(700, 150))
+    expect(types(dispatch)).toEqual(['updatePostIt'])
+    expect(text).not.toHaveFocus()
+    fireEvent.pointerDown(svg, ptr(600, 100))
+    fireEvent.pointerMove(svg, ptr(700, 150))
+    fireEvent.pointerUp(svg, ptr(700, 150))
+    expect(types(dispatch)).toEqual(['updatePostIt', 'addStroke'])
+  })
+
+  it('with the eraser the first click erases nothing either', () => {
+    const stroke = makeStroke('s1', 2, { points: [{ x: 0.6, y: 0.2 }, { x: 0.7, y: 0.2 }] })
+    const { dispatch } = setup(
+      { strokes: [stroke], postits: [makePostIt('a')] },
+      { tool: { kind: 'eraser', color: 'ink', width: 'medium' } },
+    )
+    act(() => screen.getByRole('textbox').focus())
+    const svg = screen.getByTestId('annotation-layer')
+    fireEvent.pointerDown(svg, ptr(600, 100))
+    fireEvent.pointerMove(svg, ptr(700, 100))
+    fireEvent.pointerUp(svg, ptr(700, 100))
+    expect(types(dispatch)).toEqual([])
   })
 })

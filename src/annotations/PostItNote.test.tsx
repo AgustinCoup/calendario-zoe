@@ -16,9 +16,9 @@ type Dispatch = ReturnType<typeof vi.fn<(action: AnnotationAction) => void>>
 function setup(overrides: Partial<PostIt> = {}, props: Partial<Parameters<typeof PostItNote>[0]> = {}) {
   const dispatch: Dispatch = vi.fn<(action: AnnotationAction) => void>()
   const postit = makePostIt('p1', { ...SMALL, ...overrides })
-  const view = render(<PostItNote postit={postit} selected dispatch={dispatch} bounds={BOUNDS} {...props} />)
+  const view = render(<PostItNote postit={postit} editable selected dispatch={dispatch} bounds={BOUNDS} {...props} />)
   const rerender = (next: Partial<PostIt>) =>
-    view.rerender(<PostItNote postit={{ ...postit, ...next }} selected dispatch={dispatch} bounds={BOUNDS} {...props} />)
+    view.rerender(<PostItNote postit={{ ...postit, ...next }} editable selected dispatch={dispatch} bounds={BOUNDS} {...props} />)
   const handle = () => document.querySelector<HTMLElement>('.postit-handle')!
   const grip = () => document.querySelector<HTMLElement>('.postit-resize')!
   return { dispatch, postit, view, rerender, handle, grip, note: screen.getByTestId('postit') }
@@ -64,7 +64,7 @@ describe('layout', () => {
     expect(note).not.toHaveClass('is-selected')
     fireEvent.pointerDown(note, ptr(0, 0))
     expect(onSelect).toHaveBeenCalledWith('p1')
-    view.rerender(<PostItNote postit={makePostIt('p1')} selected dispatch={vi.fn()} bounds={BOUNDS} />)
+    view.rerender(<PostItNote postit={makePostIt('p1')} editable selected dispatch={vi.fn()} bounds={BOUNDS} />)
     expect(screen.getByTestId('postit')).toHaveClass('is-selected')
   })
 })
@@ -233,9 +233,9 @@ describe('text', () => {
   it('flushes pending text when the flush key changes (annotate mode on/off)', () => {
     const dispatch: Dispatch = vi.fn<(action: AnnotationAction) => void>()
     const postit = makePostIt('p1', { text: '' })
-    const { rerender } = render(<PostItNote postit={postit} selected dispatch={dispatch} bounds={BOUNDS} flushKey={true} />)
+    const { rerender } = render(<PostItNote postit={postit} editable selected dispatch={dispatch} bounds={BOUNDS} flushKey={true} />)
     type('modo')
-    rerender(<PostItNote postit={postit} selected dispatch={dispatch} bounds={BOUNDS} flushKey={false} />)
+    rerender(<PostItNote postit={postit} editable selected dispatch={dispatch} bounds={BOUNDS} flushKey={false} />)
     expect(updates(dispatch)).toHaveLength(1)
   })
 

@@ -114,6 +114,7 @@ export function AnnotationLayer({
           onSelect={onSelectPostIt}
           autoFocus={focusPostIt === p.id}
           onFocused={onPostItFocused}
+          editable={mode}
           flushKey={mode}
           label={`Texto del post-it ${i + 1} de ${annotations.postits.length}`}
           position={{ index: i + 1, total: annotations.postits.length }}

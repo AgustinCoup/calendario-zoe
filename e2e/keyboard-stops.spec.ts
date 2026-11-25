@@ -57,6 +57,31 @@ test('a loaded month is one Tab stop for the grid (plus the tasks of that one ce
   expect(cycle.at(-1)).toBe('create')
 })
 
+test('post-its add no Tab stops outside annotate mode, and entering annotate mode makes them stops again', async ({ page }) => {
+  const notes = JSON.stringify({
+    version: 1,
+    strokes: [],
+    postits: [
+      { id: 'p1', x: 0.3, y: 0.3, w: 0.2, h: 0.2, text: 'uno', color: 'amber' },
+      { id: 'p2', x: 0.6, y: 0.5, w: 0.2, h: 0.2, text: 'dos', color: 'moss' },
+    ],
+  })
+  await page.addInitScript((value) => localStorage.setItem('calendario-zoe:notes:v1:2026-11', value), notes)
+  await open(page, BUSY)
+  await expect(page.locator('.postit')).toHaveCount(2)
+  const without = await tabCycle(page)
+  expect(without.filter((k) => k === 'textarea' || k === 'div')).toEqual([])
+  expect(without.filter((k) => k === 'cell')).toHaveLength(1)
+  expect(without.at(-1)).toBe('create')
+  // Still in the accessibility tree, as read-only text with its name.
+  await expect(page.getByRole('group', { name: 'Post-it 2 de 2' })).toHaveCount(1)
+  await expect(page.getByRole('textbox', { name: 'Texto del post-it 1 de 2' })).toHaveAttribute('readonly', '')
+
+  await page.keyboard.press('a')
+  await page.getByRole('group', { name: 'Post-it 1 de 2' }).focus()
+  await expect(page.getByRole('group', { name: 'Post-it 1 de 2' })).toBeFocused()
+})
+
 test('arrows move between panel chips; Enter opens the balloon; Esc returns to the chip', async ({ page }) => {
   await open(page, BUSY)
   for (let i = 0; i < MAX_TABS && (await describeFocus(page)) !== 'tab'; i++) await page.keyboard.press('Tab')

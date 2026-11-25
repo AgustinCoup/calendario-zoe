@@ -44,6 +44,9 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* Annotate mode: the whole note is a drag handle (the focused text and the buttons keep their own cursor). */
+.postit.is-editable { cursor: grab; touch-action: none; }
+.postit.is-editable.is-gesturing { cursor: grabbing; }
 .postit.is-selected { z-index: 2; box-shadow: 0 4px 12px #000a; }
 .postit.is-gesturing { user-select: none; }
 
@@ -51,7 +54,6 @@
   flex: 0 0 24px;
   min-height: 24px;
   cursor: grab;
-  touch-action: none; /* only the handle: the text area keeps scrolling by touch */
   background: color-mix(in srgb, var(--fill), #000 14%);
 }
 .postit.is-gesturing .postit-handle { cursor: grabbing; }
@@ -69,6 +71,19 @@
   background: transparent;
   border: 0;
   font: 15px/1.25 var(--font-body);
+  cursor: inherit;
+}
+.postit-text:focus { cursor: text; }
+/* Outside annotate mode: read-only, cut (not scrolled) with a fade at the bottom when it does not fit. */
+.postit:not(.is-editable) { cursor: default; }
+.postit:not(.is-editable) .postit-text {
+  overflow: hidden;
+  pointer-events: none; /* presses and the wheel go to the frame: the text is neither selected nor scrolled */
+  user-select: none;
+  cursor: default;
+}
+.postit:not(.is-editable) .postit-text[data-clipped="true"] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.6em), transparent);
 }
 .postit-limit {
   flex: 0 0 auto;

@@ -114,16 +114,26 @@ Un modo aparte para dibujar sin molestar al resto.
 - Las anotaciones pertenecen al **mes**: cada mes tiene las suyas, y al volver a él las
   encuentras donde las dejaste, incluso si cambias el tamaño de la ventana.
 - **Post-its:** botón "Nuevo post-it" de la tira (solo en modo anotar): aparece en el centro,
-  en ámbar, con el cursor ya en el texto. **Arrástralo por la cabecera**, **redimensiónalo
-  desde la esquina inferior derecha**, cambia su **color** (ámbar, musgo, arcilla) o **bórralo**
-  con los botones de su pie. Texto de hasta **500 caracteres** (al llegar al límite se avisa con
-  "500 máx."); hasta 100 por mes. Fuera del modo anotar siguen visibles y se editan con un clic
-  en ellos, sin tapar el resto del calendario. Un arrastre o redimensionado es un solo paso de
-  deshacer.
+  en ámbar, con el cursor ya en el texto. **Arrástralo desde cualquier parte** (cabecera, bordes,
+  relleno o texto: basta moverse más de 4 px), **redimensiónalo desde la esquina inferior
+  derecha**, cambia su **color** (ámbar, musgo, arcilla) o **bórralo** con los botones de su pie.
+  Un clic sin movimiento sobre el texto lo enfoca y pone el cursor; una vez enfocado, arrastrar
+  dentro del texto selecciona texto en lugar de mover el post-it. Texto de hasta **500 caracteres**
+  (al llegar al límite se avisa con "500 máx."); hasta 100 por mes. Un arrastre o redimensionado
+  es un solo paso de deshacer.
+- **Fuera del modo anotar los post-its son de solo lectura:** siguen visibles pero no se editan,
+  mueven, redimensionan, recolorean ni borran (sin asa, esquina ni botones; las teclas no hacen
+  nada) y un clic sobre ellos no abre el día de debajo. La rueda sobre un post-it pasa al
+  calendario. El texto que no cabe se corta con un desvanecido inferior: para leerlo entero entra
+  en modo anotar.
+- **Clic afuera inofensivo:** mientras editas el texto de un post-it, el primer clic fuera de él
+  solo confirma el texto y quita el foco (no dibuja, no borra, no abre nada); el clic siguiente
+  funciona con normalidad. Los controles de la barra superior y de la tira de herramientas actúan
+  en el primer clic.
 - **Post-its con teclado.** *En modo anotar*, `Tab` recorre primero las herramientas de la tira, el interruptor de animaciones y
   después cada post-it por orden (el propio post-it, su texto, sus tres colores y "Borrar").
-  *Fuera del modo anotar* no hay tira: los post-its (con las mismas paradas) vienen al final de la
-  rejilla (antes de la bandeja), así que en un mes cargado suman paradas de `Tab`. El post-it enfocado queda
+  *Fuera del modo anotar* no son paradas de `Tab` (siguen en el árbol de accesibilidad como texto
+  de solo lectura, "Post-it 2 de 5"). El post-it enfocado queda
   seleccionado y se anuncia como "Post-it 2 de 5". Con el foco **en el post-it** (no dentro del
   texto): **flechas** lo mueven un 1 % del calendario (`Mayús` un 5 %); **`Alt`+flechas** o
   **`[` / `]`** lo reducen / agrandan un 1 % (`Mayús` un 5 %; los corchetes existen porque
@@ -196,7 +206,7 @@ entorno de escritorio.
 | Flechas / `Inicio` / `Fin` (en la bandeja) | Moverse entre los chips de pendientes; `Intro` abre el globo del chip |
 | `Re Pág` / `Av Pág` | Con el foco en la rejilla: mes anterior / siguiente |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Deshacer / rehacer (solo en modo anotar: trazos, goma y post-its) |
-| `Tab` / `Mayús+Tab` | En modo anotar: herramientas, interruptor de animaciones, luego post-its. Fuera: botones de la barra (incluido el interruptor), la rejilla (**una sola parada**; desde la celda enfocada, `Tab` recorre las tareas visibles de ese día y su "+N más", los demás días no suman paradas), los post-its y la bandeja (**una sola parada** para todos los chips) |
-| Flechas (en un post-it) | Mover un 1 % del calendario; con `Mayús`, un 5 % |
+| `Tab` / `Mayús+Tab` | En modo anotar: herramientas, interruptor de animaciones, luego post-its. Fuera: botones de la barra (incluido el interruptor), la rejilla (**una sola parada**; desde la celda enfocada, `Tab` recorre las tareas visibles de ese día y su "+N más", los demás días no suman paradas) y la bandeja (**una sola parada** para todos los chips) |
+| Flechas (en un post-it, solo en modo anotar) | Mover un 1 % del calendario; con `Mayús`, un 5 % |
 | `Alt`+flechas o `[` `]` (en un post-it) | Redimensionar un 1 %; con `Mayús`, un 5 % |
 | `Supr` / `Retroceso` (en un post-it) | Borrar el post-it enfocado (una pulsación sin modificadores; dentro del texto editan el texto) |

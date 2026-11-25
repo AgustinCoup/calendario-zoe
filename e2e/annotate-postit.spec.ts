@@ -75,18 +75,20 @@ test('adds, types, drags, resizes and recolours a post-it, and it survives a rel
   for (const key of ['x', 'y', 'w', 'h'] as const) expect(Math.abs(after[key] - resized[key]), key).toBeLessThan(TOLERANCE)
 })
 
-test('outside annotate mode the post-it is edited by clicking, and the calendar stays clickable around it', async ({ page }) => {
+test('outside annotate mode the post-it is read-only: a click opens no day, typing does nothing, the calendar around it stays clickable', async ({ page }) => {
   await addPostIt(page)
-  await page.keyboard.press('Tab')
+  await page.keyboard.type('texto fijo')
   await page.getByRole('button', { name: 'Salir' }).click()
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
   await expect(postit(page)).toHaveCount(1)
+  await expect(postit(page).locator('button, .postit-handle, .postit-resize')).toHaveCount(0)
 
-  await text(page).click()
-  await page.keyboard.type('fuera del modo anotar')
-  await page.getByRole('button', { name: 'Color musgo' }).click()
-  await expect(postit(page)).toHaveAttribute('data-color', 'moss')
-  await expect(text(page)).toHaveValue('fuera del modo anotar')
+  await postit(page).click({ position: { x: 20, y: 20 } })
+  await expect(page.locator('.day-panel')).toHaveCount(0)
+  await expect(text(page)).not.toBeFocused()
+  await text(page).pressSequentially('no debe entrar', { delay: 0 })
+  await expect(text(page)).toHaveValue('texto fijo')
+  await expect(page.locator('form, .form-backdrop')).toHaveCount(0)
 
   // A day far from the post-it still opens, and the month navigation still works.
   await page.locator('[role="gridcell"][data-date="2026-11-02"]').click({ position: { x: 6, y: 6 } })
@@ -95,11 +97,12 @@ test('outside annotate mode the post-it is edited by clicking, and the calendar 
   await page.getByRole('button', { name: 'Mes siguiente' }).click()
   await expect(postit(page)).toHaveCount(0)
   await page.getByRole('button', { name: 'Mes anterior' }).click()
-  await expect(text(page)).toHaveValue('fuera del modo anotar')
+  await expect(text(page)).toHaveValue('texto fijo')
 })
 
 test('while annotating, drawing works around the post-it and a press on it does not draw', async ({ page }) => {
   await addPostIt(page)
+  await page.keyboard.press('Tab') // leaves the text: the click-away guard only acts while it is being edited
   const box = (await page.locator('.postit-layer').boundingBox())!
   const paths = page.locator('.annotation-layer path')
   await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.2)
@@ -109,6 +112,86 @@ test('while annotating, drawing works around the post-it and a press on it does 
   await expect(paths).toHaveCount(1)
   await dragBy(page, page.locator('.postit-handle'), 40, 20)
   await expect(paths).toHaveCount(1)
+})
+
+test('a drag from the unfocused text moves the post-it, leaving no selection and no focus', async ({ page }) => {
+  await addPostIt(page)
+  await page.keyboard.type('Comprar pan y leche')
+  await page.keyboard.press('Tab') // blur: the text is no longer being edited
+  await expect(text(page)).not.toBeFocused()
+  const start = await relative(page)
+  await dragBy(page, text(page), DRAG_PX.x, DRAG_PX.y)
+  const moved = await relative(page)
+  const layer = (await page.locator('.postit-layer').boundingBox())!
+  expect(moved.x - start.x).toBeCloseTo(DRAG_PX.x / layer.width, 2)
+  expect(moved.y - start.y).toBeCloseTo(DRAG_PX.y / layer.height, 2)
+  await expect(text(page)).not.toBeFocused()
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('')
+  expect(await page.evaluate(() => { const t = document.querySelector('textarea')!; return t.selectionStart === t.selectionEnd })).toBe(true)
+})
+
+test('a drag from the frame padding moves it, and a press without movement on the text focuses it with the caret', async ({ page }) => {
+  await addPostIt(page)
+  await page.keyboard.type('Comprar pan')
+  await page.keyboard.press('Tab')
+  const note = (await postit(page).boundingBox())!
+  const start = await relative(page)
+  const layer = (await page.locator('.postit-layer').boundingBox())!
+  await page.mouse.move(note.x + 3, note.y + note.height - 40)
+  await page.mouse.down()
+  await page.mouse.move(note.x + 3 + DRAG_PX.x, note.y + note.height - 40, { steps: MOVE_STEPS })
+  await page.mouse.up()
+  const moved = await relative(page)
+  expect(moved.x - start.x).toBeCloseTo(DRAG_PX.x / layer.width, 2)
+
+  // Press and release on the text without moving: focus and caret, nothing is moved.
+  const box = (await text(page).boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(text(page)).toBeFocused()
+  expect(await page.evaluate(() => { const t = document.querySelector('textarea')!; return [t.selectionStart, t.selectionEnd, t.value.length] }))
+    .toEqual([11, 11, 11])
+  const after = await relative(page)
+  expect(Math.abs(after.x - moved.x)).toBeLessThan(0.001)
+  expect(Math.abs(after.y - moved.y)).toBeLessThan(0.001)
+
+  // A drag inside the text that is already being edited selects it instead of moving the post-it.
+  await page.mouse.move(box.x + 4, box.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 10, box.y + 10, { steps: MOVE_STEPS })
+  await page.mouse.up()
+  expect(await page.evaluate(() => document.querySelector('textarea')!.value.slice(
+    document.querySelector('textarea')!.selectionStart, document.querySelector('textarea')!.selectionEnd).length)).toBeGreaterThan(0)
+  const still = await relative(page)
+  expect(Math.abs(still.x - moved.x)).toBeLessThan(0.001)
+})
+
+test('the click that leaves the text only commits it: it draws nothing, the next click draws', async ({ page }) => {
+  await addPostIt(page)
+  await page.keyboard.type('Nota firme')
+  const box = (await page.locator('.postit-layer').boundingBox())!
+  const paths = page.locator('.annotation-layer path')
+  const stroke = async () => {
+    await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.25, { steps: MOVE_STEPS })
+    await page.mouse.up()
+  }
+  await stroke()
+  await expect(paths).toHaveCount(0)
+  await expect(text(page)).not.toBeFocused()
+  await expect.poll(async () => JSON.parse((await page.evaluate(() => localStorage.getItem('calendario-zoe:notes:v1:2026-11')))!).postits[0].text).toBe('Nota firme')
+  await stroke()
+  await expect(paths).toHaveCount(1)
+})
+
+test('the toolbar acts on its first click while the text is edited, committing it first', async ({ page }) => {
+  await addPostIt(page)
+  await page.keyboard.type('Antes de salir')
+  await page.getByRole('button', { name: 'Salir' }).click()
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
+  await expect(text(page)).toHaveValue('Antes de salir')
+  await page.reload()
+  await expect(text(page)).toHaveValue('Antes de salir')
 })
 
 test('deletes a post-it for good', async ({ page }) => {

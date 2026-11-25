@@ -151,13 +151,14 @@ describe('Esc and selection', () => {
     expect(addButton()).toHaveFocus()
   })
 
-  it('after deleting outside annotate mode the focus moves to a neighbouring post-it', async () => {
+  it('after deleting with notes left the focus lands on the add button (it is always enabled then)', async () => {
     seed(monthKey, [makePostIt('p1'), makePostIt('p2', { text: 'vecino' })])
     render(<App />)
+    await userEvent.keyboard('a')
     await userEvent.click(within(notes()[0]).getByRole('textbox'))
     await userEvent.click(within(notes()[0]).getByRole('button', { name: 'Borrar post-it' }))
     expect(screen.getByRole('textbox')).toHaveValue('vecino')
-    expect(notes()[0]).toHaveFocus() // the neighbour's frame, never its text
+    expect(addButton()).toHaveFocus()
   })
 })
 
@@ -165,6 +166,7 @@ describe('editing', () => {
   it('drag and resize each make one history step', async () => {
     seed(monthKey, [makePostIt('p1', { x: 0.2, y: 0.3, w: 0.2, h: 0.2 })])
     render(<App />)
+    await userEvent.keyboard('a')
     const note = notes()[0]
     const handle = note.querySelector<HTMLElement>('.postit-handle')!
     const grip = note.querySelector<HTMLElement>('.postit-resize')!
@@ -175,7 +177,6 @@ describe('editing', () => {
     fireEvent.pointerMove(grip, ptr(50, 25))
     fireEvent.pointerUp(grip, ptr(100, 50))
     expect(notes()[0]).toHaveStyle({ left: '30%', top: '40%', width: '30%', height: '30%' })
-    await userEvent.keyboard('a')
     await userEvent.keyboard('{Control>}z{/Control}')
     expect(notes()[0]).toHaveStyle({ left: '30%', top: '40%', width: '20%', height: '20%' })
     await userEvent.keyboard('{Control>}z{/Control}')
@@ -220,15 +221,30 @@ describe('editing', () => {
 })
 
 describe('outside annotate mode', () => {
-  it('post-its stay visible and editable by clicking into them', async () => {
+  it('post-its stay visible but read-only: no controls, no Tab stops, typing changes nothing', async () => {
     seed(monthKey, [makePostIt('p1', { text: 'visible' })])
     render(<App />)
     expect(toggle()).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('textbox')).toHaveValue('visible')
+    expect(screen.getByRole('textbox')).toHaveAttribute('readonly')
     expect(screen.getByRole('grid')).not.toHaveAttribute('inert')
-    await userEvent.click(within(notes()[0]).getByRole('textbox'))
-    await userEvent.click(within(notes()[0]).getByRole('button', { name: 'Color musgo' }))
-    expect(notes()[0]).toHaveAttribute('data-color', 'moss')
+    expect(within(notes()[0]).queryByRole('button')).toBeNull()
+    await userEvent.click(screen.getByRole('textbox'))
+    await userEvent.keyboard('hola')
+    expect(screen.getByRole('textbox')).toHaveValue('visible')
+    expect(screen.getByRole('textbox')).not.toHaveFocus()
+  })
+
+  it('a click on a post-it does not expand the day below, and Tab skips the post-its', async () => {
+    seed(monthKey, [makePostIt('p1', { x: 0, y: 0, w: 1, h: 1 })])
+    render(<App />)
+    await userEvent.click(notes()[0])
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.querySelector('.day-expanded')).toBeNull()
+    for (let i = 0; i < 40; i++) {
+      await userEvent.tab()
+      expect(notes()[0].contains(document.activeElement)).toBe(false)
+    }
   })
 
   it('while annotating the post-it is not inert (it lives in the layer, not in the grid)', async () => {
@@ -267,6 +283,7 @@ describe('keyboard on the post-it frame', () => {
   it('moves with the arrows, saves once the burst ends and survives a remount', async () => {
     seed(monthKey, [makePostIt('p1', { x: 0.2, y: 0.3, w: 0.2, h: 0.2 })])
     const { unmount } = render(<App />)
+    await userEvent.keyboard('a')
     frame().focus()
     await userEvent.keyboard('{ArrowRight}{ArrowRight}{Shift>}{ArrowDown}{/Shift}')
     await userEvent.tab() // leaving the frame commits the burst
@@ -291,6 +308,7 @@ describe('keyboard on the post-it frame', () => {
   it('Delete on the frame removes it for good and focus does not fall to the page', async () => {
     seed(monthKey, [makePostIt('p1'), makePostIt('p2', { x: 0.6 })])
     render(<App />)
+    await userEvent.keyboard('a')
     screen.getByRole('group', { name: 'Post-it 1 de 2' }).focus()
     await userEvent.keyboard('{Delete}')
     expect(notes()).toHaveLength(1)
@@ -298,45 +316,48 @@ describe('keyboard on the post-it frame', () => {
     expect(document.activeElement).not.toBe(document.body)
   })
 
-  it('works outside annotate mode too, and Esc is then left alone', async () => {
+  it('outside annotate mode the frame is no stop and the keys do nothing', async () => {
     seed(monthKey, [makePostIt('p1', { x: 0.2, w: 0.2 })])
     render(<App />)
     expect(toggle()).toHaveAttribute('aria-pressed', 'false')
-    frame().focus()
-    await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}')
+    expect(frame()).not.toHaveAttribute('tabindex')
+    fireEvent.keyDown(frame(), { key: 'ArrowRight', shiftKey: true })
+    fireEvent.keyDown(frame(), { key: 'Delete' })
     await userEvent.tab()
-    expect(stored(monthKey)!.postits[0].x).toBeCloseTo(0.25)
+    expect(notes()).toHaveLength(1)
+    expect(stored(monthKey)!.postits[0].x).toBe(0.2)
   })
 })
 
-describe('deleting the only post-it outside annotate mode', () => {
+describe('deleting the only post-it in annotate mode', () => {
   const onlyNote = () => seed(monthKey, [makePostIt('p1')])
-  const grid = () => document.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')!
 
-  it('with the button: the focus lands on the grid, not on the page', async () => {
+  it('with the button: the focus lands on the add button, not on the page', async () => {
     onlyNote()
     render(<App />)
+    await userEvent.keyboard('a')
     await userEvent.click(within(notes()[0]).getByRole('textbox'))
     await userEvent.click(screen.getByRole('button', { name: 'Borrar post-it' }))
     expect(notes()).toHaveLength(0)
-    expect(document.activeElement).not.toBe(document.body)
-    expect(document.activeElement).toBe(grid())
+    expect(document.activeElement).toBe(addButton())
   })
 
-  it.each(['{Delete}', '{Backspace}'])('with %s on the frame: the focus lands on the grid', async (keys) => {
+  it.each(['{Delete}', '{Backspace}'])('with %s on the frame: the focus lands on the add button', async (keys) => {
     onlyNote()
     render(<App />)
+    await userEvent.keyboard('a')
     screen.getByRole('group', { name: 'Post-it 1 de 1' }).focus()
     await userEvent.keyboard(keys)
     expect(notes()).toHaveLength(0)
-    expect(document.activeElement).toBe(grid())
+    expect(document.activeElement).toBe(addButton())
   })
 
-  it('with two notes the focus lands on the neighbour frame', async () => {
+  it('with two notes the focus lands on the add button too', async () => {
     seed(monthKey, [makePostIt('p1'), makePostIt('p2', { x: 0.6 })])
     render(<App />)
+    await userEvent.keyboard('a')
     screen.getByRole('group', { name: 'Post-it 2 de 2' }).focus()
     await userEvent.keyboard('{Delete}')
-    expect(document.activeElement).toBe(notes()[0])
+    expect(document.activeElement).toBe(addButton())
   })
 })

@@ -60,15 +60,23 @@ describe('post-it stacking and pointer rules', () => {
     expect(strip(POSTITS)).not.toMatch(/postit-layer[^{]*\[data-active/)
   })
 
-  it('touch-action: none only on the drag handle and the grip, not on the text', () => {
-    expect(prop(rule(POSTITS, '.postit-handle'), 'touch-action')).toBe('none')
+  it('touch-action: none on the whole post-it, and only in annotate mode', () => {
+    expect(prop(rule(POSTITS, '.postit.is-editable'), 'touch-action')).toBe('none')
     expect(prop(rule(POSTITS, '.postit-resize'), 'touch-action')).toBe('none')
-    expect(prop(rule(POSTITS, '.postit-text'), 'touch-action')).toBeUndefined()
     expect(prop(rule(POSTITS, '.postit'), 'touch-action')).toBeUndefined()
   })
 
-  it('long text scrolls inside the post-it', () => {
+  it('cursors: grab on the editable note, text on the focused text, default when read-only', () => {
+    expect(prop(rule(POSTITS, '.postit.is-editable'), 'cursor')).toBe('grab')
+    expect(prop(rule(POSTITS, '.postit-text:focus'), 'cursor')).toBe('text')
+    expect(prop(rule(POSTITS, '.postit:not(.is-editable)'), 'cursor')).toBe('default')
+  })
+
+  it('long text scrolls inside the editable post-it and is cut with a bottom fade when read-only', () => {
     expect(prop(rule(POSTITS, '.postit-text'), 'overflow')).toBe('auto')
+    expect(prop(rule(POSTITS, '.postit:not(.is-editable) .postit-text'), 'overflow')).toBe('hidden')
+    expect(prop(rule(POSTITS, '.postit:not(.is-editable) .postit-text'), 'pointer-events')).toBe('none')
+    expect(prop(rule(POSTITS, '.postit:not(.is-editable) .postit-text[data-clipped="true"]'), 'mask-image')).toContain('transparent')
   })
 })
 
