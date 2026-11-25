@@ -233,11 +233,6 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 -4px 14px #0006;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /* No weight/size or hover animation at all, not just a very short one. */
-  *, *::before, *::after { transition: none !important; animation: none !important; }
-}
-
 /* Task popover: parchment balloon anchored to its task. */
 .popover {
   position: fixed;
@@ -293,9 +288,6 @@ button { font: inherit; color: inherit; }
 @keyframes ember-up {
   from { opacity: 1; transform: translate(0, 0); }
   to { opacity: 0; transform: translate(var(--dx), var(--dy)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .popover { animation: none; }
 }
 
 /* Item form: the popover look, centered over a dim backdrop. */

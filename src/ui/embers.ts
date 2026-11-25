@@ -1,4 +1,4 @@
-import { prefersReducedMotion } from './useGrowFrom'
+import { prefersReducedMotion } from '../prefs/motion'
 
 const EMBER_COUNT = 14
 const EMBER_LIFETIME_MS = 1300

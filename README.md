@@ -89,7 +89,7 @@ Un modo aparte para dibujar sin molestar al resto.
   "500 máx."); hasta 100 por mes. Fuera del modo anotar siguen visibles y se editan con un clic
   en ellos, sin tapar el resto del calendario. Un arrastre o redimensionado es un solo paso de
   deshacer.
-- **Post-its con teclado.** *En modo anotar*, `Tab` recorre primero las herramientas de la tira y
+- **Post-its con teclado.** *En modo anotar*, `Tab` recorre primero las herramientas de la tira, el interruptor de animaciones y
   después cada post-it por orden (el propio post-it, su texto, sus tres colores y "Borrar").
   *Fuera del modo anotar* no hay tira: los post-its (con las mismas paradas) vienen al final de la
   rejilla (antes de la bandeja), así que en un mes cargado suman paradas de `Tab`. El post-it enfocado queda
@@ -130,20 +130,29 @@ El texto de lectura usa **Lora** (servida desde el propio paquete, sin CDN); *IM
 queda para el mes, los títulos grandes y los números de los días. Las fuentes se cambian en
 `src/styles/theme.css` (`--font-body`, `--font-display`).
 
-## Si no ves animaciones
-La app respeta la preferencia del sistema **"reducir movimiento"** (`prefers-reduced-motion`).
-Si está activada, se apagan **todas** las animaciones a propósito: el crecimiento de los días,
-el globo al abrirse, las brasas al finalizar una tarea, el cambio de tamaño de filas y
-columnas y los efectos al pasar el ratón. El día expandido solo aparece con un fundido breve.
+## Animaciones y reducir movimiento
+Arriba a la derecha de la barra hay un botón pequeño (**◐ / ▶ / ■**) que decide si hay
+animaciones. Cada clic pasa al siguiente estado y el lector de pantalla lo anuncia:
+- **Animaciones: sistema** (por defecto): se sigue la preferencia del sistema **"reducir
+  movimiento"** (`prefers-reduced-motion`).
+- **Animaciones: activadas**: siempre hay animaciones, aunque el sistema pida reducirlas.
+- **Animaciones: desactivadas**: nunca hay animaciones, aunque el sistema las permita.
 
-En Windows 10/11 esa preferencia se activa cuando **"Mostrar animaciones en Windows"** está
+Sin animaciones se apagan **todas**, a propósito: el crecimiento de los días, el globo al
+abrirse, las brasas al finalizar una tarea, el cambio de tamaño de filas y columnas y los
+efectos al pasar el ratón; el día expandido solo aparece con un fundido breve. La elección se
+recuerda en este navegador (si no se puede guardar, se vuelve a "sistema" al recargar). El botón
+sigue visible en el modo anotar, a la derecha de la tira del pincel.
+
+Si crees que **no ves animaciones** estando en "sistema", es el sistema el que las desactiva.
+En Windows 10/11 la preferencia se activa cuando **"Mostrar animaciones en Windows"** está
 desactivado:
 - Windows 11: *Configuración > Accesibilidad > Efectos visuales > Efectos de animación*.
 - Windows 10: *Configuración > Accesibilidad > Pantalla > Mostrar animaciones en Windows*.
 
-Actívalo y recarga la página. En macOS es *Ajustes del Sistema > Accesibilidad > Pantalla >
-Reducir movimiento* (debe estar desactivado), y en Linux depende del entorno de escritorio.
-No hay un interruptor propio dentro de la app: se sigue la preferencia del sistema.
+Actívalo y recarga la página, o simplemente pulsa el botón hasta "activadas". En macOS es
+*Ajustes del Sistema > Accesibilidad > Pantalla > Reducir movimiento*, y en Linux depende del
+entorno de escritorio.
 
 ## Teclado
 | Tecla | Acción |
@@ -155,7 +164,7 @@ No hay un interruptor propio dentro de la app: se sigue la preferencia del siste
 | Flechas / `Enter` | Moverse entre días y abrir el seleccionado |
 | `Re Pág` / `Av Pág` | Con el foco en la rejilla: mes anterior / siguiente |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Deshacer / rehacer (solo en modo anotar: trazos, goma y post-its) |
-| `Tab` / `Mayús+Tab` | En modo anotar: herramientas, luego post-its. Fuera: rejilla, post-its y bandeja |
+| `Tab` / `Mayús+Tab` | En modo anotar: herramientas, interruptor de animaciones, luego post-its. Fuera: botones de la barra (incluido el interruptor), rejilla, post-its y bandeja |
 | Flechas (en un post-it) | Mover un 1 % del calendario; con `Mayús`, un 5 % |
 | `Alt`+flechas o `[` `]` (en un post-it) | Redimensionar un 1 %; con `Mayús`, un 5 % |
 | `Supr` / `Retroceso` (en un post-it) | Borrar el post-it enfocado (una pulsación sin modificadores; dentro del texto editan el texto) |

@@ -2,7 +2,8 @@ import { renderHook } from '@testing-library/react'
 import { animate } from 'motion'
 import { vi } from 'vitest'
 import { burstEmbers } from './embers'
-import { prefersReducedMotion, useGrowFrom } from './useGrowFrom'
+import { applyMotionPref, prefersReducedMotion } from '../prefs/motion'
+import { useGrowFrom } from './useGrowFrom'
 
 vi.mock('motion', () => ({ animate: vi.fn(() => ({ stop: vi.fn(), then: vi.fn() })) }))
 
@@ -19,6 +20,7 @@ function mountGrow() {
 }
 
 afterEach(() => {
+  delete document.documentElement.dataset.motion
   vi.unstubAllGlobals()
   vi.clearAllMocks()
   document.body.innerHTML = ''
@@ -69,5 +71,21 @@ describe('prefers-reduced-motion', () => {
     revealOptions.onComplete()
     frames.forEach((run) => run(0))
     expect(panel.style.clipPath).toBe('')
+  })
+
+  it('with the switch on, embers and the day-panel grow run even though the system asks to reduce', () => {
+    setReducedMotion(true)
+    applyMotionPref('on')
+    burstEmbers(origin)
+    expect(document.querySelectorAll('.ember').length).toBeGreaterThan(0)
+    expect(mountGrow().result.current).toBe('grow')
+  })
+
+  it('with the switch off, there are no embers and the day panel only fades even though the system allows motion', () => {
+    setReducedMotion(false)
+    applyMotionPref('off')
+    burstEmbers(origin)
+    expect(document.querySelectorAll('.ember')).toHaveLength(0)
+    expect(mountGrow().result.current).toBe('fade')
   })
 })

@@ -22,8 +22,8 @@
 /* Explicit: the layer is positioned against this box, which must not depend on the .app > * rule. */
 .month { position: relative; }
 
-/* Visually hidden live region (announces annotate mode on and off). */
-.app > .sr-only {
+/* Visually hidden live regions (annotate mode on and off, the animation switch). */
+.sr-only {
   position: absolute;
   width: 1px;
   height: 1px;

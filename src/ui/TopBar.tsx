@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { MotionToggle } from './MotionToggle'
 
 const MONTH_NAMES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -39,6 +40,7 @@ export function TopBar({ month, onShift, onCreate, isAnnotating, onToggleAnnotat
         ✎
       </button>
       {isAnnotating && toolbar}
+      <MotionToggle />
     </header>
   )
 }

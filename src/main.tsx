@@ -16,7 +16,11 @@ import './styles/tray.css'
 import './styles/annotations.css'
 import './styles/postits.css'
 import './styles/focus.css'
+import './styles/motion.css'
+import { initMotionPref } from './prefs/motion'
 import { App } from './ui/App'
+
+initMotionPref()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

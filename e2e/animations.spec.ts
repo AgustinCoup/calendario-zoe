@@ -90,3 +90,59 @@ test.describe('with prefers-reduced-motion: reduce (e.g. Windows "Mostrar animac
     expect((await running(page)).filter((n) => n === 'grid-template-rows')).toEqual([])
   })
 })
+
+const switchButton = (page: Page) => page.getByRole('button', { name: /^Animaciones:/ })
+
+test.describe('the animation switch in the top bar', () => {
+  test('"Activadas" runs the animations although the system asks to reduce them', async ({ page }) => {
+    await start(page, 'reduce')
+    await expect(page.locator('.grid')).toHaveCSS('transition-property', 'none')
+
+    await switchButton(page).click() // sistema -> activadas
+    await expect(switchButton(page)).toHaveAccessibleName('Animaciones: activadas')
+    await expect(page.locator('.grid')).toHaveCSS('transition-property', 'grid-template-rows, grid-template-columns')
+    await expect(cell(page, TODAY).locator('.task')).toHaveCSS('transition-property', 'filter, transform')
+
+    await cell(page, TODAY).locator('[data-item-id="t1"]').click()
+    await expect(page.locator('.popover')).toHaveCSS('animation-name', 'pop-in')
+    await page.getByRole('button', { name: 'Dar por cumplida' }).click()
+    await expect(page.locator('.ember')).toHaveCount(EMBER_COUNT)
+    expect((await running(page)).filter((n) => n === 'ember-up')).toHaveLength(EMBER_COUNT)
+
+    await page.keyboard.press('Escape')
+    await cell(page, TODAY).click({ position: { x: 5, y: 5 } })
+    await expect.poll(() => page.locator('.day-panel').evaluate((el) => getComputedStyle(el).clipPath)).toMatch(/^inset\(/)
+  })
+
+  test('"Desactivadas" stops them although the system allows motion, and the choice survives a reload', async ({ page }) => {
+    await start(page, 'no-preference')
+    await switchButton(page).click() // activadas
+    await switchButton(page).click() // desactivadas
+    await expect(switchButton(page)).toHaveAccessibleName('Animaciones: desactivadas')
+    await expect(page.locator('.grid')).toHaveCSS('transition-property', 'none')
+
+    await cell(page, TODAY).locator('[data-item-id="t1"]').click()
+    await expect(page.locator('.popover')).toHaveCSS('animation-name', 'none')
+    await page.getByRole('button', { name: 'Dar por cumplida' }).click()
+    await expect(cell(page, TODAY).locator('[data-item-id="t1"]')).toHaveClass(/done/)
+    await expect(page.locator('.ember')).toHaveCount(0)
+
+    await page.reload()
+    await expect(switchButton(page)).toHaveAccessibleName('Animaciones: desactivadas')
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+  })
+
+  test('is still reachable in annotate mode, inside the 28px bar', async ({ page }) => {
+    await start(page, 'no-preference')
+    await page.keyboard.press('a')
+    const box = await switchButton(page).boundingBox()
+    const bar = await page.locator('.topbar').boundingBox()
+    expect(box!.width).toBeGreaterThanOrEqual(24)
+    expect(box!.height).toBeGreaterThanOrEqual(24)
+    expect(box!.y).toBeGreaterThanOrEqual(bar!.y)
+    expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y + bar!.height)
+    expect(bar!.height).toBe(28)
+    await switchButton(page).click()
+    await expect(switchButton(page)).toHaveAccessibleName('Animaciones: activadas')
+  })
+})

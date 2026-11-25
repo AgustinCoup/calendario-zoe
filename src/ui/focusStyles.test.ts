@@ -26,10 +26,22 @@ describe('visible focus', () => {
   })
 })
 
-describe('prefers-reduced-motion stylesheet', () => {
-  it('switches transitions and animations off (grid weights, hover, embers, popover)', () => {
-    const block = /@media \(prefers-reduced-motion: reduce\)\s*\{([^@]*?)\n\}/.exec(readStyle('base.css'))![1]
-    expect(block).toMatch(/transition:\s*none\s*!important/)
-    expect(block).toMatch(/animation:\s*none\s*!important/)
+describe('reduced-motion stylesheet', () => {
+  const motion = readStyle('motion.css').replace(/\/\*[\s\S]*?\*\//g, '')
+
+  it('switches transitions and animations off (grid weights, hover, embers, popover, day backdrop)', () => {
+    expect(motion).toMatch(/transition:\s*none\s*!important/)
+    expect(motion).toMatch(/animation:\s*none\s*!important/)
+  })
+
+  it('answers the in-app switch: forced off, or system reduce unless forced on', () => {
+    expect(motion).toMatch(/:root\[data-motion="off"\]/)
+    expect(motion).toMatch(/@media \(prefers-reduced-motion: reduce\)[^{]*\{[^@]*:root:not\(\[data-motion="on"\]\)/)
+  })
+
+  it('is the only stylesheet with reduced-motion rules', () => {
+    for (const sheet of ['base.css', 'day.css', 'tray.css', 'annotations.css', 'postits.css', 'focus.css']) {
+      expect(readStyle(sheet), sheet).not.toMatch(/prefers-reduced-motion/)
+    }
   })
 })

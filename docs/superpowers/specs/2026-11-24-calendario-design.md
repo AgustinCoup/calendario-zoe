@@ -214,7 +214,13 @@ para ver el look, el reparto de espacio y las interacciones; no se reutiliza su 
 - **Bandeja inferior:** tira de madera cálida con filo de latón, chips con el color
   de prioridad.
 - **Movimiento:** transiciones de 200–500 ms con easing suave; respetar
-  `prefers-reduced-motion`.
+  `prefers-reduced-motion`. Un botón de 24 px al final de la barra superior (visible también
+  en modo anotar, tras la tira del pincel) cicla "sistema / activadas / desactivadas" y se
+  guarda en `calendario-zoe:prefs:v1` (validado con zod; si falta, está dañado o el
+  almacenamiento no está disponible, se sigue al sistema sin avisos). La elección vive en
+  `<html data-motion>`: `src/styles/motion.css` apaga transiciones y animaciones con
+  `data-motion="off"` o con el sistema reducido salvo `data-motion="on"`, y
+  `prefersReducedMotion()` (`src/prefs/motion.ts`, único) lee el mismo atributo.
 - **Contraste y foco (ajustes de la Tarea 11):** la atenuación por `opacity` no puede
   mantener AA (a 0,45 el texto tinta sobre un día cálido queda en ~2:1 y ni con 0,99 llega
   a 4,5). Cambios mínimos: (1) los días de otros meses se atenúan mezclando su color de

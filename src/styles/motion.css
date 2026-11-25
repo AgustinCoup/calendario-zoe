@@ -1,0 +1,35 @@
+/*
+ * Every reduced-motion rule lives here. Motion is reduced when the in-app switch (<html data-motion>)
+ * says "off", or when it says "system" and the system asks for less motion; "on" keeps it running.
+ * No weight/size or hover animation at all is left, not just a very short one. The two selector
+ * groups carry the same one declaration; it is the cheapest way to answer both the switch and the media query.
+ */
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"]) *,
+  :root:not([data-motion="on"]) *::before,
+  :root:not([data-motion="on"]) *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* The switch sits last in the top bar and stays there in annotate mode (where the brush strip takes the free area). */
+.topbar .motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  font-size: 12px;
+}
+/* The brush strip already pushes itself to the right; the switch then simply follows it. */
+.topbar .brush-toolbar ~ .motion-toggle { margin-left: 0; }

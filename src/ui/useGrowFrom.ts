@@ -1,15 +1,13 @@
 import { useLayoutEffect, useState } from 'react'
 import type { RefObject } from 'react'
 import { animate } from 'motion'
+import { prefersReducedMotion } from '../prefs/motion'
 import { growFromRect } from './growFromRect'
 
 const GROW_SECONDS = 0.32
 const FADE_SECONDS = 0.18
 const CONTENT_DELAY = GROW_SECONDS * 0.4
 const EASE = [0.2, 0.8, 0.3, 1] as const
-
-export const prefersReducedMotion = () =>
-  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * Reveals `panel` from the origin rect outwards with a clip-path (no scaling, so text never distorts)

@@ -28,6 +28,24 @@ describe('TopBar', () => {
   it('has no view switcher: only the month view exists', () => {
     render(<Harness start={{ year: 2026, monthIndex: 10 }} />)
     expect(screen.queryByText(/Semana|Día/)).not.toBeInTheDocument()
-    expect(screen.getByRole('banner')).toHaveTextContent(/^‹›Noviembre2026\+✎$/)
+    expect(screen.getByRole('banner')).toHaveTextContent(/^‹›Noviembre2026\+✎◐$/)
+  })
+})
+
+describe('TopBar animation switch', () => {
+  it('stays in the bar, after the brush strip, in annotate mode', () => {
+    render(
+      <TopBar
+        month={{ year: 2026, monthIndex: 10 }}
+        onShift={() => {}}
+        onCreate={() => {}}
+        isAnnotating
+        onToggleAnnotate={() => {}}
+        toolbar={<div data-testid="strip" />}
+      />,
+    )
+    const toggle = screen.getByRole('button', { name: /^Animaciones:/ })
+    const strip = screen.getByTestId('strip')
+    expect(strip.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

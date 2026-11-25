@@ -152,21 +152,23 @@ test.describe('keyboard on the post-it', () => {
     await expect(postit(page)).toHaveCount(0)
   })
 
-  test('Tab walks the toolbar tools, then every post-it (frame, text, colours, delete) in order', async ({ page }) => {
+  test('Tab walks the toolbar tools and the animation switch, then every post-it (frame, text, colours, delete) in order', async ({ page }) => {
     await addPostIt(page)
     await addPostIt(page)
     await page.getByRole('button', { name: 'Salir' }).focus()
     const names: string[] = []
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 13; i++) {
       await page.keyboard.press('Tab')
       names.push(await activeName(page))
     }
     expect(names).toEqual([
-      'Post-it 1 de 2', 'Texto del post-it 1 de 2', 'Color ámbar', 'Color musgo', 'Color arcilla', 'Borrar post-it',
+      'Animaciones: sistema', 'Post-it 1 de 2', 'Texto del post-it 1 de 2', 'Color ámbar', 'Color musgo', 'Color arcilla', 'Borrar post-it',
       'Post-it 2 de 2', 'Texto del post-it 2 de 2', 'Color ámbar', 'Color musgo', 'Color arcilla', 'Borrar post-it',
     ])
-    // ... and back to the tools.
+    // ... and back to the switch, then the tools.
     await frame(page, 1).focus()
+    await page.keyboard.press('Shift+Tab')
+    await expect(page.getByRole('button', { name: /^Animaciones:/ })).toBeFocused()
     await page.keyboard.press('Shift+Tab')
     await expect(page.getByRole('button', { name: 'Salir' })).toBeFocused()
   })
