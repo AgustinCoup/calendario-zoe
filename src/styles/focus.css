@@ -26,3 +26,5 @@
   outline-offset: 2px;
 }
 .storage-banner button:focus-visible { outline-color: var(--ink); }
+/* The brush strip scrolls and clips, so its ring sits inside the buttons. */
+.topbar .brush-toolbar button:focus-visible { outline-offset: -2px; }

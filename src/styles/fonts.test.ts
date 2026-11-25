@@ -1,5 +1,5 @@
 // @ts-expect-error @types/node is not installed; vitest runs in Node so the module exists.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { readStyle } from '../test-utils/cssSource'
 
 const STYLES = ['base.css', 'day.css', 'tray.css', 'annotations.css', 'postits.css', 'focus.css']
@@ -28,6 +28,7 @@ describe('typography', () => {
     for (const subset of ['latin', 'latin-ext']) {
       for (const face of ['400', '500', '600', '400-italic']) {
         expect(main).toContain(`@fontsource/lora/${subset}-${face}.css`)
+        expect(existsSync(`node_modules/@fontsource/lora/${subset}-${face}.css`), `${subset}-${face}`).toBe(true)
       }
     }
   })

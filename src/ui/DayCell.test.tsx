@@ -16,7 +16,7 @@ const makeItem = (n: number, over: Partial<Item> = {}): Item => ({
 function setup(items: Item[], fitCount: number, today?: string) {
   const onOpenDay = vi.fn()
   const onOpenTask = vi.fn()
-  render(
+  const view = render(
     <DayCell
       dateKey="2026-11-10"
       inMonth
@@ -31,7 +31,7 @@ function setup(items: Item[], fitCount: number, today?: string) {
       onOpenTask={onOpenTask}
     />,
   )
-  return { onOpenDay, onOpenTask }
+  return { onOpenDay, onOpenTask, unmount: view.unmount, cell: () => screen.getByRole('gridcell') }
 }
 
 describe('DayCell', () => {
@@ -69,7 +69,6 @@ describe('DayCell', () => {
 
   describe('date proximity', () => {
     const label = () => screen.getByRole('gridcell').getAttribute('aria-label')!
-    const background = () => screen.getByRole('gridcell').style.getPropertyValue('--bgc')
 
     it.each([
       ['2026-11-10', 'vence hoy'],
@@ -84,17 +83,14 @@ describe('DayCell', () => {
     it('adds no words and no extra red for a date 21 or more days away', () => {
       setup([makeItem(1)], 5, '2026-10-20')
       expect(label()).toBe('martes 10 de noviembre de 2026, 1 tarea')
-      setup([makeItem(1)], 5)
     })
 
     it('is redder with a close date than with a far one', () => {
-      const { unmount } = render(<span />)
-      unmount()
-      setup([makeItem(1)], 5, '2026-10-01')
-      const far = background()
-      document.body.innerHTML = ''
-      setup([makeItem(1)], 5, '2026-11-10')
-      expect(background()).not.toBe(far)
+      const far = setup([makeItem(1)], 5, '2026-10-01')
+      const farBackground = far.cell().style.getPropertyValue('--bgc')
+      far.unmount()
+      const close = setup([makeItem(1)], 5, '2026-11-10')
+      expect(close.cell().style.getPropertyValue('--bgc')).not.toBe(farBackground)
     })
 
     it('says nothing when every task is finished', () => {

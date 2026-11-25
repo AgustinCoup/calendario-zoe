@@ -142,7 +142,7 @@ Sin animaciones se apagan **todas**, a propósito: el crecimiento de los días, 
 abrirse, las brasas al finalizar una tarea, el cambio de tamaño de filas y columnas y los
 efectos al pasar el ratón; el día expandido solo aparece con un fundido breve. La elección se
 recuerda en este navegador (si no se puede guardar, se vuelve a "sistema" al recargar). El botón
-sigue visible en el modo anotar, a la derecha de la tira del pincel.
+sigue visible en el modo anotar, fijo a la derecha de la tira del pincel. En pantallas estrechas (hasta 560 px) el título del mes se oculta mientras anotas y la tira del pincel se desplaza de lado (el foco con `Tab` la desplaza sola), así el interruptor y todas las herramientas siguen a mano.
 
 Si crees que **no ves animaciones** estando en "sistema", es el sistema el que las desactiva.
 En Windows 10/11 la preferencia se activa cuando **"Mostrar animaciones en Windows"** está

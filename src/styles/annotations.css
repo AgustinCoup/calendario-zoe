@@ -42,6 +42,16 @@
   gap: 3px;
   min-width: 0;
   margin-left: auto;
+  /* On narrow screens the strip scrolls sideways (focus scrolls it too) while the switch stays pinned after it. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.brush-toolbar::-webkit-scrollbar { display: none; }
+.topbar .brush-toolbar button,
+.topbar .annotate-toggle { flex-shrink: 0; }
+/* Narrow: the month title gives way while annotating so the strip has room (nav, pencil, strip, switch). */
+@media (max-width: 560px) {
+  .topbar[data-annotating="true"] h1 { display: none; }
 }
 .topbar .brush-toolbar button {
   display: inline-flex;

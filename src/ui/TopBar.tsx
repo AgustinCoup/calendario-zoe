@@ -18,7 +18,7 @@ interface Props {
 
 export function TopBar({ month, onShift, onCreate, isAnnotating, onToggleAnnotate, toolbar }: Props) {
   return (
-    <header className="topbar">
+    <header className="topbar" data-annotating={isAnnotating}>
       <div className="nav">
         <button type="button" aria-label="Mes anterior" onClick={() => onShift(-1)}>‹</button>
         <button type="button" aria-label="Mes siguiente" onClick={() => onShift(1)}>›</button>

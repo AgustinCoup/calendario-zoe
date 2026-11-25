@@ -88,3 +88,27 @@ test('keyboard journey: Tab into the grid, arrows, Enter expands, Esc returns to
   await expect(page.locator('.day-panel')).toHaveCount(0)
   await expect(cell(page, '2026-12-02')).toBeFocused()
 })
+
+test('a 320x480 viewport in annotate mode keeps the animation switch and every brush control inside the 28px bar', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 })
+  await open(page, DENSE)
+  await page.keyboard.press('a')
+  await expect(page.locator('.brush-toolbar')).toBeVisible()
+
+  const bar = (await page.locator('.topbar').boundingBox())!
+  expect(bar.height).toBe(28)
+  const controls = page.locator('.topbar button:visible')
+  const count = await controls.count()
+  expect(count).toBeGreaterThan(10)
+  for (let i = 0; i < count; i++) {
+    const control = controls.nth(i)
+    const name = (await control.getAttribute('aria-label')) ?? (await control.textContent()) ?? `#${i}`
+    await control.scrollIntoViewIfNeeded()
+    const box = (await control.boundingBox())!
+    expect(box.x, name).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width, name).toBeLessThanOrEqual(320)
+    expect(box.y, name).toBeGreaterThanOrEqual(bar.y)
+    expect(box.y + box.height, name).toBeLessThanOrEqual(bar.y + bar.height)
+  }
+  expect((await page.getByRole('button', { name: /^Animaciones:/ }).boundingBox())!.width).toBeGreaterThanOrEqual(24)
+})
