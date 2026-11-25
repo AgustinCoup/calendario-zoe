@@ -17,6 +17,7 @@ export const GRADIENT_LIGHTEN = 0.14
 export const FAR_CHROMA_SHARE = 0.4
 const NUDGE_STEP = 0.02
 const MAX_NUDGES = 50
+const BISECT_STEPS = 20
 
 export interface CellColors {
   background: string
@@ -31,7 +32,24 @@ const clamp01 = (n: number): number => Math.min(1, Math.max(0, n))
  * grows from `FAR_CHROMA_SHARE` of its value (far date) to all of it (today or overdue).
  */
 export function cellColors(tone: string, body: number, proximity: number): CellColors {
-  return withContrast(tintColor(tone, body, proximity))
+  const start = clamp01(body)
+  const readable = (b: number): boolean => passesAA(tintColor(tone, b, proximity))
+  if (readable(start)) return withContrast(tintColor(tone, start, proximity))
+  // Too light for any text at the lightened stop: take MORE body (the colour only gets darker and further from
+  // parchment, so a heavier cell never looks lighter than a lighter one). If even full body fails, darken it.
+  if (!readable(1)) return withContrast(tintColor(tone, 1, proximity))
+  return withContrast(tintColor(tone, firstReadableBody(readable, start), proximity))
+}
+
+/** Smallest body in (from, 1] for which `readable` holds (bisection: readability grows with the body). */
+function firstReadableBody(readable: (body: number) => boolean, from: number): number {
+  let [low, high] = [from, 1]
+  for (let i = 0; i < BISECT_STEPS; i++) {
+    const middle = (low + high) / 2
+    if (readable(middle)) high = middle
+    else low = middle
+  }
+  return high
 }
 
 /** The cell background before the AA adjustment: parchment moved toward the tone, then its chroma scaled by the sharpness. */
@@ -53,15 +71,18 @@ export function dimColors(background: string): CellColors {
 const reachesAA = (fg: string, base: string): boolean =>
   contrastRatio(fg, base) >= AA_TEXT && contrastRatio(fg, mix(base, WHITE, GRADIENT_LIGHTEN)) >= AA_TEXT
 
-/** The text colour for `base`; if it fails on the lightened stop the background is nudged (lighter for ink, darker for cream). */
+const passesAA = (background: string): boolean => reachesAA(textColorOn(background), background)
+
+/**
+ * The text colour for `base`; if it fails on the lightened stop the background is nudged DARKER, never lighter: a lighter
+ * nudge would pull a heavier cell back toward parchment (the body of a cell must never look lighter than with less load).
+ */
 function withContrast(base: string): CellColors {
   const foreground = textColorOn(base)
   if (reachesAA(foreground, base)) return { background: base, foreground }
 
   for (let i = 1; i <= MAX_NUDGES; i++) {
-    const lighter = mix(base, WHITE, i * NUDGE_STEP)
     const darker = mix(base, BLACK, i * NUDGE_STEP)
-    if (reachesAA(INK_TEXT, lighter)) return { background: lighter, foreground: INK_TEXT }
     if (reachesAA(CREAM_TEXT, darker)) return { background: darker, foreground: CREAM_TEXT }
   }
   return { background: base, foreground }

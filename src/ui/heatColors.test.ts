@@ -1,6 +1,7 @@
 import { FOLDER_PALETTE } from '../domain/folders'
 import { toOklab } from '../domain/colorMix'
 import { GRADIENT_LIGHTEN, INK_TEXT, PARCHMENT, cellColors, contrastRatio, dimColors, tintColor } from './heatColors'
+import { loadBody } from '../domain/heat'
 import { mix } from './contrast'
 
 const MIN = 4.5
@@ -34,6 +35,20 @@ describe('cellColors', () => {
         for (const body of STEPS) {
           const away = awayFromParchment(tintColor(tone, body, p))
           expect(away, `${tone} body ${body} proximity ${p}`).toBeGreaterThanOrEqual(previous - 1e-9)
+          previous = away
+        }
+      }
+    }
+  })
+
+  it('never looks lighter-toward-parchment with more pending tasks, on the FINAL colour (after the AA adjustment)', () => {
+    const PROXIMITIES = Array.from({ length: 21 }, (_, i) => i / 20)
+    for (const tone of TONES) {
+      for (const p of PROXIMITIES) {
+        let previous = -1
+        for (let pending = 0; pending <= 7; pending++) {
+          const away = awayFromParchment(cellColors(tone, loadBody(pending), p).background)
+          expect(away, `${tone} pending ${pending} proximity ${p}`).toBeGreaterThanOrEqual(previous - 1e-9)
           previous = away
         }
       }
