@@ -148,6 +148,17 @@ describe('createLocalItemStorage', () => {
     expect(JSON.parse(s.getItem(KEY)!)).toEqual({ version: 1, items: [item], settings: { theme: 'x' } })
   })
 
+  it('forgets the extra fields once the key is gone, so they are not written back', () => {
+    const s = fakeStorage()
+    s.setItem(KEY, JSON.stringify({ version: 1, items: [item], settings: 1 }))
+    const st = createLocalItemStorage(s)
+    st.load()
+    s.removeItem(KEY)
+    expect(st.load().status).toBe('empty')
+    st.save([item])
+    expect(JSON.parse(s.getItem(KEY)!)).toEqual({ version: 1, items: [item] })
+  })
+
   it('still flags a newer version as corrupt with extra top-level fields', () => {
     const s = fakeStorage()
     s.setItem(KEY, JSON.stringify({ version: 2, items: [], settings: 1 }))

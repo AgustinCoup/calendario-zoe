@@ -64,7 +64,10 @@ export function createLocalItemStorage(
     key,
     load() {
       const read = readRaw(resolve, key)
-      if (read.status !== 'raw') return read
+      if (read.status !== 'raw') {
+        extras = {} // a cleared key has no fields left to preserve
+        return read
+      }
       const parsed = parseDocument(read.raw)
       extras = parsed.extras
       return parsed.result

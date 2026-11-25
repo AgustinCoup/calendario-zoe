@@ -107,9 +107,9 @@ Un modo aparte para dibujar sin molestar al resto.
 - Se guardan solo en el **almacenamiento local de tu navegador**. Borrar los datos del
   sitio los elimina. Las anotaciones se guardan aparte, **un documento por mes**.
 - Si los datos guardados resultan ilegibles, la app **no los sobrescribe**: guarda una
-  copia de respaldo (en las claves `…:corrupt-backup` del almacenamiento local; para leerla:
-  DevTools > Aplicación/Almacenamiento > Almacenamiento local > clave que termina en
-  `:corrupt-backup`, o `localStorage.getItem(clave)` en la consola), te lo avisa y te deja elegir **"Empezar de cero"**. Lo mismo vale para
+  copia de respaldo (en una clave que empieza por `…:corrupt-backup` del almacenamiento local; las copias posteriores llevan un sufijo `:<marca de tiempo>`; para leerla:
+  DevTools > Aplicación/Almacenamiento > Almacenamiento local > clave que empieza por
+  `…:corrupt-backup`, o `localStorage.getItem(clave)` en la consola), te lo avisa y te deja elegir **"Empezar de cero"**. Lo mismo vale para
   las anotaciones: un aviso propio ("Las anotaciones de este mes están dañadas…") afecta solo a
   ese mes, no se sobrescribe nada mientras dure y "Empezar de cero" recupera únicamente ese
   mes. Si no se pudo hacer la copia, pide una segunda confirmación antes de borrar lo ilegible.

@@ -34,8 +34,8 @@ interface Options {
 }
 
 /**
- * Keyboard control of the post-it frame: arrows move by 1 % of the layer (Shift 5 %), Alt+arrows resize by the
- * same steps, Delete removes it. Only keys pressed on the frame itself count: inside the text area (or on a button)
+ * Keyboard control of the post-it frame: arrows move by 1 % of the layer (Shift 5 %), Alt+arrows or `[` / `]`
+ * resize by the same steps, a plain single Delete or Backspace removes it. Only keys pressed on the frame itself count: inside the text area (or on a button)
  * they keep their own meaning. Each press shows at once (`pending`); the burst is committed as ONE update.
  */
 export function usePostItKeys({ postit, size, onCommit, onRemove }: Options) {

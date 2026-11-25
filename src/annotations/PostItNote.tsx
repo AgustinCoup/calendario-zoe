@@ -86,7 +86,9 @@ export function PostItNote({ postit, selected, dispatch, bounds, onSelect, autoF
 
   const remove = () => {
     // The neighbour's FRAME, not its text: a key still held down must not go on editing someone else's text.
-    const neighbour = (root.current?.nextElementSibling ?? root.current?.previousElementSibling ?? null) as HTMLElement | null
+    // Only a real post-it frame counts: the layer also holds the hint span, which cannot take the focus.
+    const sibling = root.current?.nextElementSibling ?? root.current?.previousElementSibling ?? null
+    const neighbour = sibling?.matches('.postit') ? (sibling as HTMLElement) : null
     dispatch({ type: 'removePostIt', id: postit.id })
     focusAfterDelete(neighbour)
   }

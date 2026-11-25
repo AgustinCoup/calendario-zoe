@@ -308,3 +308,35 @@ describe('keyboard on the post-it frame', () => {
     expect(stored(monthKey)!.postits[0].x).toBeCloseTo(0.25)
   })
 })
+
+describe('deleting the only post-it outside annotate mode', () => {
+  const onlyNote = () => seed(monthKey, [makePostIt('p1')])
+  const grid = () => document.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')!
+
+  it('with the button: the focus lands on the grid, not on the page', async () => {
+    onlyNote()
+    render(<App />)
+    await userEvent.click(within(notes()[0]).getByRole('textbox'))
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar post-it' }))
+    expect(notes()).toHaveLength(0)
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement).toBe(grid())
+  })
+
+  it.each(['{Delete}', '{Backspace}'])('with %s on the frame: the focus lands on the grid', async (keys) => {
+    onlyNote()
+    render(<App />)
+    screen.getByRole('group', { name: 'Post-it 1 de 1' }).focus()
+    await userEvent.keyboard(keys)
+    expect(notes()).toHaveLength(0)
+    expect(document.activeElement).toBe(grid())
+  })
+
+  it('with two notes the focus lands on the neighbour frame', async () => {
+    seed(monthKey, [makePostIt('p1'), makePostIt('p2', { x: 0.6 })])
+    render(<App />)
+    screen.getByRole('group', { name: 'Post-it 2 de 2' }).focus()
+    await userEvent.keyboard('{Delete}')
+    expect(document.activeElement).toBe(notes()[0])
+  })
+})
