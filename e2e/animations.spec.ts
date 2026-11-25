@@ -19,9 +19,10 @@ const running = (page: Page) =>
 
 async function addTaskOn(page: Page, date: string) {
   await page.keyboard.press('n')
-  await page.getByLabel('Título').fill('Nueva')
-  await page.getByLabel('Fecha').fill(date)
-  await page.getByRole('button', { name: 'Guardar' }).click()
+  const form = page.getByRole('dialog')
+  await form.getByLabel('Título').fill('Nueva')
+  await form.getByLabel('Fecha').fill(date)
+  await form.getByRole('button', { name: 'Guardar' }).click()
 }
 
 async function start(page: Page, motion: Motion) {

@@ -8,7 +8,7 @@ const over = (id: string) => ({ id, rect: {} as never, disabled: false, data: { 
 
 describe('describeTarget', () => {
   it.each([
-    ['tray', 'pendientes'],
+    ['tray', 'sin fecha'],
     ['panel:day', 'el final de la lista del día'],
     ['dayitem:zz', 'otra tarea del día'],
     ['folder:zz', 'una carpeta'],
@@ -42,7 +42,7 @@ describe('screen reader announcements', () => {
   const a = active('Pintar')
   it('announces lift, hover, drop and cancel in Spanish', () => {
     expect(announcements.onDragStart!({ active: a as never })).toBe('Tarea Pintar recogida.')
-    expect(announcements.onDragOver!({ active: a as never, over: over('tray') as never })).toBe('Tarea Pintar sobre pendientes.')
+    expect(announcements.onDragOver!({ active: a as never, over: over('tray') as never })).toBe('Tarea Pintar sobre sin fecha.')
     expect(announcements.onDragEnd!({ active: a as never, over: over('day:2026-11-25') as never })).toBe(
       'Tarea Pintar soltada sobre miércoles 25 de noviembre.',
     )

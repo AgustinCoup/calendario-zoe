@@ -186,6 +186,7 @@ test('cancelling an edit with Esc or Cancelar focuses the task block', async () 
 test('editing an undated tray chip returns focus to that chip', async () => {
   seed({ date: null })
   render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: /^Sin fecha/ }))
   await userEvent.click(await screen.findByTestId('tray-chip'))
   await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
   await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))

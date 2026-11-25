@@ -134,7 +134,7 @@ test('the form saves folder, start and duration; the month shows HH:MM and the p
   await open(page, [], [{ id: 'work', name: 'Trabajo', color: '#35629a', createdAt: 1 }])
   await page.keyboard.press('n')
   await page.getByLabel('Título').fill('Reunión')
-  await page.getByLabel('Carpeta').selectOption('work')
+  await page.getByRole('dialog').getByLabel('Carpeta').selectOption('work')
   await page.getByLabel('Hora').fill('09:30')
   await page.getByLabel('Duración (min)').fill('20')
   await page.getByRole('button', { name: 'Guardar' }).click()

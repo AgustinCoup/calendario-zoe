@@ -1,0 +1,129 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { FOLDER_PALETTE, GENERAL_FOLDER } from '../domain/folders'
+import type { Folder } from '../domain/types'
+import { FolderDialog } from './FolderDialog'
+import { FoldersContext } from './FoldersContext'
+
+const work: Folder = { id: 'work', name: 'Trabajo', color: '#35629a', createdAt: 2 }
+const FOLDERS = [GENERAL_FOLDER, work]
+
+const setup = (folder?: Folder) => {
+  const onSubmit = vi.fn()
+  const onCancel = vi.fn()
+  render(
+    <FoldersContext.Provider value={FOLDERS}>
+      <FolderDialog folder={folder} onSubmit={onSubmit} onCancel={onCancel} />
+    </FoldersContext.Provider>,
+  )
+  return { onSubmit, onCancel }
+}
+const nameInput = () => screen.getByLabelText('Nombre')
+const colorInput = () => screen.getByLabelText('Otro color (#rrggbb)')
+
+describe('creating', () => {
+  it('shows the 12 palette colours and focuses the name', () => {
+    setup()
+    expect(screen.getByRole('dialog', { name: 'Nueva carpeta' })).toBeInTheDocument()
+    expect(screen.getAllByRole('radio')).toHaveLength(FOLDER_PALETTE.length)
+    expect(nameInput()).toHaveFocus()
+  })
+
+  it('submits the cleaned name with the chosen palette colour', async () => {
+    const { onSubmit } = setup()
+    await userEvent.type(nameInput(), '  Casa  ')
+    await userEvent.click(screen.getByRole('radio', { name: FOLDER_PALETTE[4] }))
+    await userEvent.click(screen.getByRole('button', { name: 'Crear' }))
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: 'Casa', color: FOLDER_PALETTE[4] })
+  })
+
+  it('accepts a free #rrggbb colour and marks no palette swatch', async () => {
+    const { onSubmit } = setup()
+    await userEvent.type(nameInput(), 'Casa')
+    await userEvent.clear(colorInput())
+    await userEvent.type(colorInput(), '#12ab9f')
+    expect(screen.queryByRole('radio', { checked: true })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Crear' }))
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: 'Casa', color: '#12ab9f' })
+  })
+
+  it.each(['rojo', '#12', '#12ab9', '#12ab9g', '12ab9f'])('rejects the colour %s with a Spanish error', async (bad) => {
+    const { onSubmit } = setup()
+    await userEvent.type(nameInput(), 'Casa')
+    await userEvent.clear(colorInput())
+    await userEvent.type(colorInput(), bad)
+    await userEvent.click(screen.getByRole('button', { name: 'Crear' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('El color debe tener el formato #rrggbb')
+    expect(colorInput()).toHaveFocus()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('rejects an empty name', async () => {
+    const { onSubmit } = setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Crear' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('El nombre no puede estar vacío')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('rejects a name over 40 characters', async () => {
+    const { onSubmit } = setup()
+    await userEvent.type(nameInput(), 'x'.repeat(41))
+    await userEvent.click(screen.getByRole('button', { name: 'Crear' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('40')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('rejects a duplicate name ignoring case and spaces', async () => {
+    const { onSubmit } = setup()
+    await userEvent.type(nameInput(), '  tRABAJO ')
+    await userEvent.click(screen.getByRole('button', { name: 'Crear' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Ya existe una carpeta con ese nombre')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('Esc and Cancelar close without saving', async () => {
+    const { onSubmit, onCancel } = setup()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(onCancel).toHaveBeenCalledTimes(2)
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('traps Tab inside the dialog', async () => {
+    setup()
+    const cancel = screen.getByRole('button', { name: 'Cancelar' })
+    cancel.focus()
+    await userEvent.tab()
+    expect(nameInput()).toHaveFocus()
+    await userEvent.tab({ shift: true })
+    expect(cancel).toHaveFocus()
+  })
+})
+
+describe('editing', () => {
+  it('starts from the folder and allows keeping its own name', async () => {
+    const { onSubmit } = setup(work)
+    expect(nameInput()).toHaveValue('Trabajo')
+    expect(screen.getByRole('radio', { name: '#35629a', checked: true })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: FOLDER_PALETTE[0] }))
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: 'Trabajo', color: FOLDER_PALETTE[0] })
+  })
+
+  it('renames', async () => {
+    const { onSubmit } = setup(work)
+    await userEvent.clear(nameInput())
+    await userEvent.type(nameInput(), 'Oficina')
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: 'Oficina', color: '#35629a' })
+  })
+
+  it('General only changes colour: the name is fixed and says why', async () => {
+    const { onSubmit } = setup(GENERAL_FOLDER)
+    expect(screen.queryByLabelText('Nombre')).toBeNull()
+    expect(screen.getByText(/nombre de General no se puede cambiar/i)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: FOLDER_PALETTE[2] }))
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: 'General', color: FOLDER_PALETTE[2] })
+  })
+})

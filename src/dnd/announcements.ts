@@ -8,7 +8,7 @@ import { folderIdOfDrop, isDayItemDropId, PANEL_DROP_ID } from './resolveDrop'
 
 export const SCREEN_READER_INSTRUCTIONS = {
   draggable:
-    'Para mover esta tarea pulsa M, muévete con las flechas entre días, pendientes y carpetas ' +
+    'Para mover esta tarea pulsa M, muévete con las flechas entre días, «sin fecha» y carpetas ' +
     '(en el panel de un día, entre sus tareas sin hora), ' +
     'suelta con Espacio o Intro y cancela con Escape. También puedes cambiar la fecha al editarla.',
 }
@@ -21,7 +21,7 @@ export interface TargetNames {
 
 /** Spanish description of a drop target id (day, tray, folder tab, or the open day panel and its rows). */
 export function describeTarget(overId: string, names: TargetNames = {}): string {
-  if (overId === 'tray') return 'pendientes'
+  if (overId === 'tray') return 'sin fecha'
   if (overId === PANEL_DROP_ID) return 'el final de la lista del día'
   if (isDayItemDropId(overId)) {
     const title = names.items?.find((i) => `dayitem:${i.id}` === overId)?.title

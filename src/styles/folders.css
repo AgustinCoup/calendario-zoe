@@ -1,0 +1,34 @@
+/* Folder dialogs: the create/edit popover above the strip and the delete confirmation. */
+.folder-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--scrim);
+}
+/* The popover keeps the calendar visible: no dimming, anchored above the strip's left end. */
+.folder-popover-backdrop { align-items: flex-end; justify-content: flex-start; background: transparent; padding: 0 10px calc(var(--tray-h) + 12px); }
+.folder-popover { width: min(320px, calc(100vw - 16px)); }
+.folder-fixed-name { margin: 0; font-size: 15px; color: var(--ink-soft); }
+.folder-label { margin-top: 6px; font-size: 15px; font-weight: 700; }
+.folder-palette { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.folder-swatch-btn {
+  height: 28px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  border: 1px solid #0006;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.folder-swatch-btn[aria-checked="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+.folder-swatch-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 4px var(--brass2); }
+.folder-popover .pop-actions button:focus-visible, .folder-delete .pop-actions button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.folder-popover .folder-pick input { flex: 1; min-width: 0; }
+.folder-delete { width: min(380px, calc(100vw - 16px)); }
+.folder-delete-text { margin: 0; font-size: 16px; line-height: 1.3; }
+.folder-pick { display: flex; align-items: center; gap: 8px; }
+.folder-pick select { flex: 1; min-width: 0; }
+.folder-swatch { flex: none; width: 18px; height: 18px; border: 1px solid #0006; border-radius: 3px; }

@@ -3,7 +3,10 @@ import { shiftMonth } from '../domain/dates'
 import type { DateKey, Item } from '../domain/types'
 import { createItem } from '../state/itemsReducer'
 import type { ItemDraft } from '../state/itemsReducer'
+import { filterByFolder, useFolderFilter } from '../state/useFolderFilter'
 import { useItems } from '../state/useItems'
+import type { FolderPatch } from '../state/folderActions'
+import type { Folder } from '../domain/types'
 import { createLocalItemStorage } from '../storage/itemStorage'
 import { DndShell } from '../dnd/DndShell'
 import { AnnotationLayer } from '../annotations/AnnotationLayer'
@@ -21,7 +24,8 @@ import { ItemForm } from './ItemForm'
 import { MonthGrid } from './MonthGrid'
 import { StorageBanner } from './StorageBanner'
 import { TaskPopover } from './TaskPopover'
-import { Tray } from './Tray'
+import { FolderStrip } from './FolderStrip'
+import type { DeleteMode } from './FolderDeleteDialog'
 import { TopBar } from './TopBar'
 import { useCreateHotkey } from './useCreateHotkey'
 import { useToday } from './useToday'
@@ -41,6 +45,9 @@ type FormState = { key: string; initial?: Item; defaultDate: string | null }
 export function App() {
   const { items, folders, dispatch, storageIssue, startFresh, backupOk } = useItems(storage)
   const today = useToday()
+  const { activeFolderId, setFilter } = useFolderFilter(folders)
+  const visibleItems = useMemo(() => filterByFolder(items, activeFolderId), [items, activeFolderId])
+  const [isFolderDialogOpen, setIsFolderDialogOpen] = useState(false)
   const [month, setMonth] = useState(currentMonth)
   const monthKey = `${month.year}-${String(month.monthIndex + 1).padStart(2, '0')}`
   const {
@@ -74,7 +81,7 @@ export function App() {
     }
   }, [])
   const [day, setDay] = useState<OpenDay | null>(null)
-  const dayItems = useMemo(() => (day ? items.filter((i) => i.date === day.key) : []), [items, day])
+  const dayItems = useMemo(() => (day ? visibleItems.filter((i) => i.date === day.key) : []), [visibleItems, day])
   const closeDay = useCallback(() => {
     setOpen(null)
     setDay(null)
@@ -119,7 +126,7 @@ export function App() {
   const createToday = useCallback(() => openCreate(today), [openCreate, today])
   // N: the expanded day if there is one, else today.
   const createForDay = useCallback(() => openCreate(day?.key ?? today), [openCreate, day, today])
-  useCreateHotkey(createForDay, !form && !dragActive && !isAnnotating)
+  useCreateHotkey(createForDay, !form && !dragActive && !isAnnotating && !isFolderDialogOpen)
 
   const { announcement, rememberFocus } = useAnnotateFocus(isAnnotating)
   const enterAnnotate = useCallback(() => {
@@ -136,7 +143,7 @@ export function App() {
   const toggleAnnotate = isAnnotating ? exitAnnotate : enterAnnotate
   useAnnotateHotkeys({
     isAnnotating,
-    canEnter: !form && !open && !day && !dragActive,
+    canEnter: !form && !open && !day && !dragActive && !isFolderDialogOpen,
     isFormOpen: form !== null,
     canUndo: canUndoNow,
     canRedo: canRedoNow,
@@ -145,6 +152,11 @@ export function App() {
     onUndo: undo,
     onRedo: redo,
   })
+
+  const addFolder = useCallback((folder: Folder) => dispatch({ type: 'addFolder', folder }), [dispatch])
+  const updateFolder = useCallback((id: string, patch: FolderPatch) => dispatch({ type: 'updateFolder', id, patch }), [dispatch])
+  // The one door for deleting a folder: the delete animation (Task 23) hooks in here before the dispatch.
+  const deleteFolder = useCallback((id: string, mode: DeleteMode) => dispatch({ type: 'deleteFolder', id, mode }), [dispatch])
 
   const submitForm = (draft: ItemDraft) => {
     if (form?.initial) dispatch({ type: 'update', id: form.initial.id, patch: { note: undefined, start: undefined, durationMin: undefined, ...draft } })
@@ -214,7 +226,7 @@ export function App() {
         />
         <MonthGrid
           month={month}
-          items={items}
+          items={visibleItems}
           today={today}
           onOpenDay={openDay}
           onOpenTask={openTask}
@@ -257,12 +269,25 @@ export function App() {
             }}
           />
         )}
-        <Tray items={items} onOpenTask={openTask} onCreate={() => openCreate(null)} isInert={isAnnotating} />
+        <FolderStrip
+          items={items}
+          activeFolderId={activeFolderId}
+          onFilterChange={setFilter}
+          onOpenTask={openTask}
+          onCreate={() => openCreate(null)}
+          onAddFolder={addFolder}
+          onUpdateFolder={updateFolder}
+          onDeleteFolder={deleteFolder}
+          isInert={isAnnotating}
+          isLayerOpen={!!form || !!open || !!day}
+          onDialogChange={setIsFolderDialogOpen}
+        />
         {form && (
           <ItemForm
             key={form.key}
             initial={form.initial}
             defaultDate={form.defaultDate}
+            defaultFolderId={activeFolderId ?? undefined}
             onSubmit={submitForm}
             onCancel={closeForm}
           />

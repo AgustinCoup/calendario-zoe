@@ -36,12 +36,16 @@ test('a plain click on a task still opens its popover', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible()
 })
 
-test('dragging a task to the tray leaves it undated', async ({ page }) => {
+const undatedTab = (page: Page) => page.locator('[data-folder-tab="undated"]')
+
+test('dragging a task to "Sin fecha" leaves it undated', async ({ page }) => {
   await open(page, [{ id: 't1', title: 'Mover', date: '2026-11-24' }])
-  await drag(page, cell(page, '2026-11-24').locator('[data-item-id="t1"]'), page.locator('.tray'))
-  await expect(page.locator('[data-tray-id="t1"]')).toBeVisible()
+  await drag(page, cell(page, '2026-11-24').locator('[data-item-id="t1"]'), undatedTab(page))
   await expect.poll(async () => (await storedItem(page, 't1')).date).toBeNull()
+  await undatedTab(page).click()
+  await expect(page.locator('[data-tray-id="t1"]')).toBeVisible()
   await page.reload()
+  await undatedTab(page).click()
   await expect(page.locator('[data-tray-id="t1"]')).toBeVisible()
 })
 
@@ -59,6 +63,7 @@ test('dropping on a spanned cell moves the task to the spanning cell\'s own day'
 
 test('dragging a chip from the tray onto a day dates it', async ({ page }) => {
   await open(page, [{ id: 't1', title: 'Pendiente', date: null }])
+  await undatedTab(page).click()
   await drag(page, page.locator('[data-tray-id="t1"]'), cell(page, '2026-11-27'))
   await expect(cell(page, '2026-11-27').locator('[data-item-id="t1"]')).toBeVisible()
   await expect.poll(async () => (await storedItem(page, 't1')).date).toBe('2026-11-27')
@@ -134,14 +139,15 @@ test('keyboard: M, arrows and Space move a task to another day and it persists',
   await expect(cell(page, '2026-11-26').locator('[data-item-id="t1"]')).toBeVisible()
 })
 
-test('keyboard: M, arrows and Space send a task to the tray', async ({ page }) => {
+test('keyboard: M, arrows and Space send a task to "Sin fecha"', async ({ page }) => {
   await open(page, [{ id: 't1', title: 'Mover', date: '2026-11-24' }])
   // Tab from the page start: today's cell is the grid's tab stop and its tasks follow it.
   await tabTo(page, cell(page, '2026-11-24').locator('[data-item-id="t1"]'))
   await page.keyboard.press('m')
-  await arrowUntil(page, 'ArrowDown', /pendientes/)
+  await arrowUntil(page, 'ArrowDown', /sin fecha/)
   await page.keyboard.press('Space')
   await expect.poll(async () => (await storedItem(page, 't1')).date).toBeNull()
+  await undatedTab(page).click()
   await expect(page.locator('[data-tray-id="t1"]')).toBeVisible()
 })
 

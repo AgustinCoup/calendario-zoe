@@ -3,9 +3,9 @@ import { GENERAL_FOLDER } from '../domain/folders'
 import { DEFAULT_STORAGE_KEY } from '../storage/itemStorage'
 import { App } from './App'
 
-test('renders the month title and the tray strip', () => {
+test('renders the month title and the folder strip', () => {
   render(<App />)
-  expect(screen.getByText('Pendientes')).toBeInTheDocument()
+  expect(screen.getByText('Carpetas')).toBeInTheDocument()
   expect(screen.getByRole('grid')).toBeInTheDocument()
 })
 
@@ -73,6 +73,7 @@ async function seedTray() {
     JSON.stringify({ version: 2, folders: [GENERAL_FOLDER], items: [{ id: 'p', title: 'Sin fecha', date: null, folderId: 'general', done: false, createdAt: 1 }] }),
   )
   render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: /^Sin fecha/ }))
   await userEvent.click(await screen.findByTestId('tray-chip'))
   return userEvent
 }
@@ -103,7 +104,7 @@ test('finishing or deleting from the tray popover updates the tray', async () =>
   await userEvent.click(screen.getByRole('button', { name: 'Borrar' }))
   await userEvent.click(screen.getByRole('button', { name: 'Sí, borrar' }))
   expect(screen.queryByTestId('tray-chip')).toBeNull()
-  expect(screen.getByText('Sin pendientes')).toBeInTheDocument()
+  expect(screen.getByText('No hay tareas aquí')).toBeInTheDocument()
 })
 
 describe('today moves on at midnight', () => {

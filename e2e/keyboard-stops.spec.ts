@@ -20,6 +20,8 @@ const describeFocus = (page: Page) =>
     if (el.getAttribute('role') === 'gridcell') return 'cell'
     if (el.matches('.task')) return `task@${el.closest('[role="gridcell"]')?.getAttribute('data-date')}`
     if (el.matches('.more')) return 'more'
+    if (el.matches('.strip-tab')) return 'tab'
+    if (el.matches('.strip-add')) return 'addfolder'
     if (el.matches('.tray-chip')) return 'chip'
     if (el.matches('.tray-create')) return 'create'
     return el.tagName.toLowerCase()
@@ -40,11 +42,13 @@ async function tabCycle(page: Page): Promise<string[]> {
   throw new Error(`Tab never completed a cycle: ${cycle.join(', ')}`)
 }
 
-test('a loaded month is one Tab stop for the grid (plus the tasks of that one cell) and one for the tray chips', async ({ page }) => {
+test('a loaded month is one Tab stop for the grid (plus the tasks of that one cell) and one for the folder tabs', async ({ page }) => {
   await open(page, BUSY)
   const cycle = await tabCycle(page)
   expect(cycle.filter((k) => k === 'cell')).toHaveLength(1)
-  expect(cycle.filter((k) => k === 'chip')).toHaveLength(1)
+  expect(cycle.filter((k) => k === 'tab')).toHaveLength(1)
+  expect(cycle.filter((k) => k === 'chip')).toHaveLength(0)
+  expect(cycle.slice(-2)).toEqual(['addfolder', 'create'])
   // Only the focused cell's tasks (and its "+N más") join the cycle; other days add nothing.
   const tasks = cycle.filter((k) => k.startsWith('task'))
   expect(tasks.length).toBeGreaterThan(0)
@@ -53,9 +57,12 @@ test('a loaded month is one Tab stop for the grid (plus the tasks of that one ce
   expect(cycle.at(-1)).toBe('create')
 })
 
-test('arrows move between tray chips; Enter opens the balloon; Esc returns to the chip', async ({ page }) => {
+test('arrows move between panel chips; Enter opens the balloon; Esc returns to the chip', async ({ page }) => {
   await open(page, BUSY)
-  for (let i = 0; i < MAX_TABS && (await describeFocus(page)) !== 'chip'; i++) await page.keyboard.press('Tab')
+  for (let i = 0; i < MAX_TABS && (await describeFocus(page)) !== 'tab'; i++) await page.keyboard.press('Tab')
+  await page.keyboard.press('End') // "Sin fecha"
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('button', { name: 'Pendiente uno' })).toBeFocused()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('button', { name: 'Pendiente dos' })).toBeFocused()

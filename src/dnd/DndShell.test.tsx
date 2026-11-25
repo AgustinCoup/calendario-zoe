@@ -5,13 +5,26 @@ import type { Action } from '../state/itemsReducer'
 import { DayCell } from '../ui/DayCell'
 import { DayExpanded } from '../ui/DayExpanded'
 import { TaskBlock } from '../ui/TaskBlock'
-import { Tray } from '../ui/Tray'
+import { FolderStrip } from '../ui/FolderStrip'
 import { GENERAL_FOLDER } from '../domain/folders'
 import { textColorOn } from '../ui/folderColors'
 import { FoldersContext } from '../ui/FoldersContext'
 import { collisionDetection, DndShell, handleDragEnd } from './DndShell'
 import { DragPreview } from './DragPreview'
 import { scopeToOpenPanel } from './dropScope'
+
+const Strip = ({ items, onOpenTask = vi.fn() }: { items: Item[]; onOpenTask?: () => void }) => (
+  <FolderStrip
+    items={items}
+    activeFolderId={null}
+    onFilterChange={vi.fn()}
+    onOpenTask={onOpenTask}
+    onCreate={vi.fn()}
+    onAddFolder={vi.fn()}
+    onUpdateFolder={vi.fn()}
+    onDeleteFolder={vi.fn()}
+  />
+)
 
 const makeItem = (over: Partial<Item> = {}): Item => ({
   id: 'a',
@@ -126,9 +139,9 @@ describe('drop targets', () => {
     expect(dropIds()).toEqual(['day:2026-11-25'])
   })
 
-  test('the tray is a target (also when empty)', () => {
-    shell(<Tray items={[]} onOpenTask={vi.fn()} onCreate={vi.fn()} />)
-    expect(dropIds()).toEqual(['tray'])
+  test('the folder tabs and "Sin fecha" are targets (also when empty)', () => {
+    shell(<Strip items={[]} />)
+    expect(dropIds()).toEqual(['folder:general', 'tray'])
   })
 
   test('the day panel list and each pending untimed row are targets', () => {
@@ -163,9 +176,10 @@ describe('click versus drag', () => {
     const pending = makeItem({ date: null })
     render(
       <DndShell items={[pending]} dispatch={vi.fn()}>
-        <Tray items={[pending]} onOpenTask={onOpenTask} onCreate={vi.fn()} />
+        <Strip items={[pending]} onOpenTask={onOpenTask} />
       </DndShell>,
     )
+    await userEvent.click(screen.getByRole('button', { name: /^Sin fecha/ }))
     await userEvent.click(screen.getByTestId('tray-chip'))
     expect(onOpenTask).toHaveBeenCalledTimes(1)
   })
@@ -201,15 +215,16 @@ describe('keyboard lift', () => {
   })
 })
 
-describe('lifting a tray chip', () => {
+describe('lifting a panel chip', () => {
   test('arrows choose the drop target and do not move focus between chips; Escape cancels', async () => {
     const pending = [makeItem({ id: 'p1', date: null, title: 'Uno' }), makeItem({ id: 'p2', date: null, title: 'Dos' })]
     const dispatch = vi.fn()
     render(
       <DndShell items={pending} dispatch={dispatch}>
-        <Tray items={pending} onOpenTask={vi.fn()} onCreate={vi.fn()} />
+        <Strip items={pending} />
       </DndShell>,
     )
+    await userEvent.click(screen.getByRole('button', { name: /^Sin fecha/ }))
     const [first] = screen.getAllByTestId('tray-chip')
     first.focus()
     await userEvent.keyboard('m')

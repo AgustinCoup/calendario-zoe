@@ -139,7 +139,7 @@ describe('while annotating the calendar is inert', () => {
     render(<App />)
     await userEvent.keyboard('a')
     expect(screen.getByRole('grid')).toHaveAttribute('inert')
-    expect(screen.getByText('Pendientes').closest('[inert]')).not.toBeNull()
+    expect(screen.getByText('Carpetas').closest('[inert]')).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Mes siguiente' }).closest('[inert]')).toBeNull()
     expect(screen.getByRole('button', { name: 'Salir' }).closest('[inert]')).toBeNull()
   })

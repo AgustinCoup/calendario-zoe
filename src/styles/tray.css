@@ -1,3 +1,4 @@
+/* Folder strip: tabs scroll sideways in the 26px bar; the expanded panel floats above it. */
 /* Tray "+" button. */
 .tray-create {
   width: 24px;
@@ -25,10 +26,79 @@
   overflow-y: hidden;
   white-space: nowrap;
 }
-/* Scroll cue, one mechanism per engine. Chromium/WebKit: a 4px brass bar (chip 20px + 4px fits the 25px content box). */
+/* Scroll cue, one mechanism per engine. Chromium/WebKit: a 4px brass bar (tab 20px + 4px fits the 25px content box). */
 .tray-scroll::-webkit-scrollbar { height: 4px; }
 .tray-scroll::-webkit-scrollbar-track { background: transparent; }
 .tray-scroll::-webkit-scrollbar-thumb { background: var(--brass); border-radius: 2px; }
+.strip-tabs { display: flex; align-items: center; gap: 4px; }
+.strip-tab {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 170px;
+  height: 20px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 13px;
+  font-style: normal;
+  line-height: 20px;
+  white-space: nowrap;
+  border: 1px solid #0005;
+  border-radius: 3px 3px 0 0;
+  cursor: pointer;
+}
+.strip-tab-name { overflow: hidden; text-overflow: ellipsis; }
+.strip-tab-count { flex: none; font-size: 12px; font-weight: 700; opacity: 0.85; }
+.strip-tab.active { font-weight: 700; box-shadow: inset 0 -3px 0 var(--brass2); }
+.strip-tab.drop-over { outline: 2px solid var(--brass2); outline-offset: -2px; }
+.strip-add {
+  flex: none;
+  height: 20px;
+  margin-left: 8px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 13px;
+  font-style: normal;
+  color: var(--brass2);
+  background: transparent;
+  border: 1px solid var(--brass);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.strip-add:hover { background: color-mix(in srgb, var(--brass) 27%, transparent); }
+
+/* The expanded panel: parchment shelf above the bar, never changing its 26px. */
+.strip-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  z-index: 3;
+  box-sizing: border-box;
+  max-height: 38vh;
+  overflow-y: auto;
+  padding: 6px 10px 8px;
+  font-style: normal;
+  color: var(--ink);
+  background: var(--panel-bg);
+  border-top: 1px solid var(--edge);
+  box-shadow: 0 -6px 16px #0006;
+}
+.strip-panel-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 14px; }
+.strip-panel-title { flex: 1; font-weight: 700; }
+.strip-panel-head button {
+  padding: 1px 9px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: #efe2b6;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.strip-panel .tray-list { flex-wrap: wrap; }
+.strip-panel .tray-empty { color: var(--ink-soft); opacity: 1; }
 .tray-list { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .tray-list li { flex: none; }
 .tray-chip {
@@ -50,8 +120,8 @@
 .tray-chip.done { text-decoration: line-through; }
 .tray-empty { color: var(--brass2); opacity: 0.7; font-size: 13px; }
 
-/* Firefox: its thin bar is about 8px, so the chips shrink to 16px to stay unclipped. */
+/* Firefox: its thin bar is about 8px, so the tabs shrink to 16px to stay unclipped. */
 @supports not selector(::-webkit-scrollbar) {
   .tray-scroll { scrollbar-width: thin; scrollbar-color: var(--brass) transparent; }
-  .tray-chip { height: 16px; line-height: 16px; font-size: 12px; }
+  .strip-tab { height: 16px; line-height: 16px; font-size: 12px; }
 }
