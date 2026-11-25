@@ -39,11 +39,13 @@ interface Props {
   item: Item
   anchor: HTMLElement
   dispatch: (action: Action) => void
+  /** Deletes the task (the app burns it); without it the popover just dispatches the removal. */
+  onRemove?: (item: Item, anchor: HTMLElement) => void
   onClose: () => void
   onEdit: (item: Item) => void
 }
 
-export function TaskPopover({ item, anchor, dispatch, onClose, onEdit }: Props) {
+export function TaskPopover({ item, anchor, dispatch, onRemove, onClose, onEdit }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
   const [isConfirming, setIsConfirming] = useState(false)
@@ -111,7 +113,8 @@ export function TaskPopover({ item, anchor, dispatch, onClose, onEdit }: Props) 
 
   const handleDelete = () => {
     if (!isConfirming) return setIsConfirming(true)
-    dispatch({ type: 'remove', id: item.id })
+    if (onRemove) onRemove(item, anchor)
+    else dispatch({ type: 'remove', id: item.id })
     onClose()
   }
 

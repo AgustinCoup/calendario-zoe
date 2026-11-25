@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { shiftMonth } from '../domain/dates'
 import type { DateKey, Item } from '../domain/types'
+import { prefersReducedMotion } from '../prefs/motion'
 import { createItem } from '../state/itemsReducer'
 import type { ItemDraft } from '../state/itemsReducer'
 import { filterByFolder, useFolderFilter } from '../state/useFolderFilter'
@@ -26,6 +27,9 @@ import { StorageBanner } from './StorageBanner'
 import { TaskPopover } from './TaskPopover'
 import { FolderStrip } from './FolderStrip'
 import type { DeleteMode } from './FolderDeleteDialog'
+import { BurnLayer } from './burn/BurnLayer'
+import { collectBurnTargets } from './burn/burnTimeline'
+import { useBurnQueue } from './burn/useBurnQueue'
 import { TopBar } from './TopBar'
 import { useCreateHotkey } from './useCreateHotkey'
 import { useToday } from './useToday'
@@ -155,8 +159,31 @@ export function App() {
 
   const addFolder = useCallback((folder: Folder) => dispatch({ type: 'addFolder', folder }), [dispatch])
   const updateFolder = useCallback((id: string, patch: FolderPatch) => dispatch({ type: 'updateFolder', id, patch }), [dispatch])
-  // The one door for deleting a folder: the delete animation (Task 23) hooks in here before the dispatch.
-  const deleteFolder = useCallback((id: string, mode: DeleteMode) => dispatch({ type: 'deleteFolder', id, mode }), [dispatch])
+  const burn = useBurnQueue()
+  const { startBurn, announce } = burn
+  // Deleting is immediate; the ghost is drawn from what is on screen right now, so it is read before the dispatch.
+  const burnTasks = useCallback(
+    (doomed: readonly Item[], preferred?: HTMLElement) => {
+      if (!prefersReducedMotion()) collectBurnTargets(doomed, preferred).forEach((t) => startBurn(t.rect, t.snapshot))
+      if (doomed.length > 0) announce(doomed.length === 1 ? 'Tarea eliminada' : `${doomed.length} tareas eliminadas`)
+    },
+    [startBurn, announce],
+  )
+  const removeTask = useCallback(
+    (item: Item, anchor: HTMLElement) => {
+      burnTasks([item], anchor)
+      dispatch({ type: 'remove', id: item.id })
+    },
+    [burnTasks, dispatch],
+  )
+  // The one door for deleting a folder: removing it burns its tasks, moving them burns nothing.
+  const deleteFolder = useCallback(
+    (id: string, mode: DeleteMode) => {
+      if (mode === 'remove') burnTasks(items.filter((i) => i.folderId === id))
+      dispatch({ type: 'deleteFolder', id, mode })
+    },
+    [burnTasks, items, dispatch],
+  )
 
   const submitForm = (draft: ItemDraft) => {
     if (form?.initial) dispatch({ type: 'update', id: form.initial.id, patch: { note: undefined, start: undefined, durationMin: undefined, ...draft } })
@@ -191,6 +218,7 @@ export function App() {
     <DndShell items={items} dispatch={dispatch} onDragActiveChange={changeDragActive} isDisabled={isAnnotating}>
       <div className="app">
         <div className="sr-only" role="status" aria-live="polite" aria-label="Estado del modo anotar">{announcement}</div>
+        <BurnLayer ghosts={burn.ghosts} announcement={burn.announcement} onDone={burn.finishBurn} />
         {storageIssue && (
           <StorageBanner issue={storageIssue} onStartFresh={startFresh} backupOk={backupOk} />
         )}
@@ -263,6 +291,7 @@ export function App() {
             item={openItem}
             anchor={open.anchor}
             dispatch={dispatch}
+            onRemove={removeTask}
             onClose={closePopover}
             onEdit={(item) => {
               openForm({ initial: item, defaultDate: item.date })
