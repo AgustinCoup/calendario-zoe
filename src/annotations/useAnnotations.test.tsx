@@ -265,6 +265,64 @@ describe('useAnnotations', () => {
   })
 })
 
+describe('useAnnotations keeps render free of side effects', () => {
+  const corruptStorage = (backupCorrupt: AnnotationStorage['backupCorrupt']): AnnotationStorage => ({
+    keyOf,
+    load: () => ({ status: 'corrupt', raw: '{broken' }),
+    save: () => ({ ok: true }),
+    backupCorrupt,
+  })
+
+  it('writes the backup of unreadable data after the first render, not during it', () => {
+    const backup = vi.fn(() => true)
+    const backupsSeenByRender: number[] = []
+    renderHook(() => {
+      const r = useAnnotations(corruptStorage(backup), '2026-11')
+      backupsSeenByRender.push(backup.mock.calls.length)
+      return r
+    })
+    expect(backupsSeenByRender[0]).toBe(0)
+    expect(backup).toHaveBeenCalledTimes(1)
+    expect(backup).toHaveBeenCalledWith('{broken', '2026-11')
+  })
+
+  it('backs up once under StrictMode, and once per corrupt month visited', () => {
+    const backup = vi.fn(() => true)
+    const storage = corruptStorage(backup)
+    const { rerender } = renderHook(({ month }) => useAnnotations(storage, month), {
+      wrapper: StrictMode,
+      initialProps: { month: '2026-11' },
+    })
+    expect(backup).toHaveBeenCalledTimes(1)
+    rerender({ month: '2026-12' })
+    expect(backup).toHaveBeenCalledTimes(2)
+    rerender({ month: '2026-11' })
+    rerender({ month: '2026-12' })
+    expect(backup).toHaveBeenCalledTimes(2)
+  })
+
+  it('reports a failed backup after the effects have run', () => {
+    const { result } = renderHook(() => useAnnotations(corruptStorage(() => false), '2026-11'), { wrapper: StrictMode })
+    expect(result.current.storageIssue).toBe('corrupt')
+    expect(result.current.backupOk).toBe(false)
+  })
+
+  it('loads a month once per visit, under StrictMode as well, and never writes it back', () => {
+    localStorage.setItem(keyOf('2026-11'), JSON.stringify({ version: 1, strokes: [makeStroke('a')], postits: [] }))
+    const inner = createLocalAnnotationStorage()
+    const save = vi.fn(inner.save)
+    const { result } = renderHook(() => useAnnotations({ ...inner, save }, '2026-11'), { wrapper: StrictMode })
+    expect(result.current.annotations.strokes.map((s) => s.id)).toEqual(['a'])
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('shows empty history controls for a month never visited before the effects run', () => {
+    const { result } = setup()
+    expect(result.current.canUndo).toBe(false)
+    expect(result.current.canRedo).toBe(false)
+  })
+})
+
 describe('useAnnotations with another tab open (storage event)', () => {
   const fire = (key: string | null) => act(() => { window.dispatchEvent(new StorageEvent('storage', { key })) })
   const write = (month: string, strokes: unknown[]) =>
