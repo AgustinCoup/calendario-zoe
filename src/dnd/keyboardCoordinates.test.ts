@@ -49,12 +49,12 @@ describe('pickNeighbour', () => {
 describe('jumpToNeighbourTarget', () => {
   const rect = (left: number, top: number) => ({ left, top, width: SIZE, height: SIZE })
   const key = (code: string) => ({ code, preventDefault: vi.fn() }) as unknown as KeyboardEvent
-  const args = (collisionRect: object | null, rects: Record<string, object>) =>
+  const args = (collisionRect: object | null, rects: Record<string, object>, ids = Object.keys(rects)) =>
     ({
       context: {
         collisionRect,
         droppableRects: new Map(Object.entries(rects)),
-        droppableContainers: { getEnabled: () => Object.keys(rects).map((id) => ({ id })) },
+        droppableContainers: { getEnabled: () => ids.map((id) => ({ id })) },
       },
       currentCoordinates: { x: 1000, y: 1000 },
     }) as never
@@ -67,8 +67,7 @@ describe('jumpToNeighbourTarget', () => {
   })
 
   test('a container without a measured rect is ignored', () => {
-    const context = args(rect(0, 0), { 'day:b': rect(100, 0) })
-    context.context.droppableContainers = { getEnabled: () => [{ id: 'day:ghost' }, { id: 'day:b' }] }
+    const context = args(rect(0, 0), { 'day:b': rect(100, 0) }, ['day:ghost', 'day:b'])
     expect(jumpToNeighbourTarget(key('ArrowRight'), context)).toEqual({ x: 1100, y: 1000 })
   })
 
