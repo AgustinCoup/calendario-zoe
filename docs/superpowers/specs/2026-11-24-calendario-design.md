@@ -201,8 +201,15 @@ para ver el look, el reparto de espacio y las interacciones; no se reutiliza su 
   accesible de la celda añade "vencida", "vence hoy", "vence mañana" o "vence en N días".
 - **Prioridad (relleno de toda la tarea):** alta `#9a3329`, media `#d9a23c`, baja `#4d6e3a`.
 - **Acentos:** latón `#c9a85c`/`#ecd391`; hoy en ámbar `#f0a73a` con brillo.
-- **Tipografía:** *IM Fell English* para títulos y números; *Cormorant Garamond* para
-  texto. (Servirlas localmente, no desde un CDN.)
+- **Tipografía:** *Lora* (400, 500, 600 y cursiva 400; subsets latin y latin-ext por tildes y
+  ñ) para todo el texto de lectura y de interfaz menor de 20 px: títulos de tarea, notas,
+  formularios, globos, bandeja, panel del día, días de la semana y barra superior. *IM Fell
+  English* se queda solo en las cabeceras (mes, título del globo, título del día) y en los
+  números de los días, donde el acento de imprenta antigua no daña la lectura (revisado a
+  ojo en `reference/screenshots/typography-lora.jpg`). Los dos nombres viven solo en
+  `theme.css` (`--font-body`, `--font-display`); ningún texto baja de 12 px. (Servirlas
+  localmente, no desde un CDN.) Sustituye a *Cormorant Garamond*, de x-height pequeña y poco
+  legible a tamaños de celda.
 - **Globo de detalle:** pergamino claro con sombra profunda; botón verde "Dar por cumplida".
 - **Bandeja inferior:** tira de madera cálida con filo de latón, chips con el color
   de prioridad.

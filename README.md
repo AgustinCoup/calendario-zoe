@@ -125,6 +125,11 @@ Un modo aparte para dibujar sin molestar al resto.
   conservará al recargar: "El almacenamiento está lleno. Tus últimas anotaciones no se
   guardaron."
 
+## Tipografía
+El texto de lectura usa **Lora** (servida desde el propio paquete, sin CDN); *IM Fell English*
+queda para el mes, los títulos grandes y los números de los días. Las fuentes se cambian en
+`src/styles/theme.css` (`--font-body`, `--font-display`).
+
 ## Si no ves animaciones
 La app respeta la preferencia del sistema **"reducir movimiento"** (`prefers-reduced-motion`).
 Si está activada, se apagan **todas** las animaciones a propósito: el crecimiento de los días,

@@ -68,12 +68,12 @@
   color: var(--ink);
   background: transparent;
   border: 0;
-  font: 15px/1.25 var(--font-text);
+  font: 15px/1.25 var(--font-body);
 }
 .postit-limit {
   flex: 0 0 auto;
   padding: 0 6px;
-  font: 600 12px/1.4 var(--font-text);
+  font: 600 12px/1.4 var(--font-body);
   color: var(--ink);
   border-top: 1px solid color-mix(in srgb, var(--fill), #000 35%);
 }
@@ -100,7 +100,7 @@
   background: transparent;
   border: 1px solid color-mix(in srgb, var(--fill), #000 45%);
   border-radius: 50%;
-  font: 14px/1 var(--font-text);
+  font: 14px/1 var(--font-body);
   cursor: pointer;
 }
 .postit-controls .postit-color[data-color="amber"] { background: var(--postit-amber); }
