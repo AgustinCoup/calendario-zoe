@@ -31,6 +31,44 @@ describe('validateTitle', () => {
   })
 })
 
+describe('ItemForm note limit', () => {
+  const noteField = () => screen.getByLabelText('Nota') as HTMLTextAreaElement
+
+  it('shows a counter that follows the text', async () => {
+    setup()
+    expect(screen.getByText('0/1000')).toBeInTheDocument()
+    await userEvent.type(noteField(), 'hola')
+    expect(screen.getByText('4/1000')).toBeInTheDocument()
+  })
+
+  it('cuts a pasted text at once, by code points', () => {
+    setup()
+    fireEvent.change(noteField(), { target: { value: '😀'.repeat(1200) } })
+    expect(noteField().value).toBe('😀'.repeat(1000))
+    expect(screen.getByText('1000/1000')).toBeInTheDocument()
+  })
+
+  it('submits at most 1000 code points', async () => {
+    const { onSubmit } = setup()
+    await userEvent.type(titleField(), 'T')
+    fireEvent.change(noteField(), { target: { value: 'x'.repeat(2000) } })
+    await submit()
+    expect(onSubmit.mock.calls[0][0].note).toHaveLength(1000)
+  })
+
+  it('shows an existing longer note as it is until it is edited, and counts it', () => {
+    setup({ initial: { id: 'a', title: 'T', note: 'y'.repeat(1500), date: null, priority: 'low', done: false, createdAt: 1 } })
+    expect(noteField().value).toHaveLength(1500)
+    expect(screen.getByText('1500/1000')).toBeInTheDocument()
+  })
+
+  it('the counter is a polite status only at the limit', () => {
+    setup()
+    fireEvent.change(noteField(), { target: { value: 'x'.repeat(1000) } })
+    expect(screen.getByText('1000/1000')).toHaveAttribute('role', 'status')
+  })
+})
+
 describe('ItemForm', () => {
   it('is a named dialog with focus on the title', () => {
     setup()

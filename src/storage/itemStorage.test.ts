@@ -20,6 +20,13 @@ describe('createLocalItemStorage', () => {
     expect(st.load()).toEqual({ status: 'ok', items: [item] })
   })
 
+  it('loads a note longer than the form limit exactly as stored', () => {
+    const long: Item = { ...item, note: 'n'.repeat(5000) }
+    const s = fakeStorage()
+    s.setItem(KEY, JSON.stringify({ version: 1, items: [long] }))
+    expect(createLocalItemStorage(s).load()).toEqual({ status: 'ok', items: [long] })
+  })
+
   it('flags invalid JSON as corrupt and keeps the raw text via backupCorrupt', () => {
     const s = fakeStorage()
     s.setItem(KEY, '{not json')

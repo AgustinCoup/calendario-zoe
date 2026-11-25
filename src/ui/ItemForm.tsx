@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { FormEvent, KeyboardEvent } from 'react'
+import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { isRealDateKey, MAX_DATE_KEY, MIN_DATE_KEY } from '../domain/dates'
-import { validateTitle } from '../domain/validateTitle'
+import { NOTE_MAX_LENGTH, clipNote, codePointCount, validateTitle } from '../domain/validateTitle'
 import type { DateKey, Item, Priority } from '../domain/types'
 import type { ItemDraft } from '../state/itemsReducer'
 import { PRIORITY_TAG, UNPRESSED_BUTTON } from './priorityPalette'
@@ -26,6 +26,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
   const uid = useId()
   const titleRef = useRef<HTMLInputElement>(null)
+  const noteRef = useRef<HTMLTextAreaElement>(null)
   const [title, setTitle] = useState(initial?.title ?? '')
   const [note, setNote] = useState(initial?.note ?? '')
   const [date, setDate] = useState((initial ? initial.date : defaultDate) ?? '')
@@ -43,6 +44,18 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
   }, [])
 
   const clearError = (field: keyof Errors) => setErrors((prev) => ({ ...prev, [field]: undefined }))
+
+  // A paste past the limit is cut at once; the caret goes back to where the paste ended.
+  const changeNote = (e: ChangeEvent<HTMLTextAreaElement>) => {
+    const { value, selectionStart } = e.target
+    const next = clipNote(value)
+    setNote(next)
+    if (next !== value) {
+      const at = Math.min(selectionStart, next.length)
+      queueMicrotask(() => noteRef.current?.setSelectionRange(at, at))
+    }
+  }
+  const noteCount = codePointCount(note)
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -101,7 +114,17 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel }: Props) {
         />
         <FieldError id={`${uid}-title-err`} message={errors.title} />
         <label htmlFor={`${uid}-n`}>Nota</label>
-        <textarea id={`${uid}-n`} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+        <textarea
+          id={`${uid}-n`}
+          ref={noteRef}
+          rows={3}
+          value={note}
+          aria-describedby={`${uid}-n-count`}
+          onChange={changeNote}
+        />
+        <span id={`${uid}-n-count`} className="note-count" role={noteCount >= NOTE_MAX_LENGTH ? 'status' : undefined}>
+          {noteCount}/{NOTE_MAX_LENGTH}
+        </span>
         <div className="form-row">
           <div>
             <label htmlFor={`${uid}-d`}>Fecha</label>

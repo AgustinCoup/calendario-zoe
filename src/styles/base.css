@@ -330,6 +330,7 @@ button { font: inherit; color: inherit; }
 .item-form textarea { resize: vertical; }
 .form-row { display: flex; gap: 10px; }
 .form-row > div { display: flex; flex-direction: column; flex: 1; }
+.note-count { align-self: flex-end; font-size: 13px; color: var(--ink-soft); }
 .form-error { margin: 0; font-size: 15px; font-weight: 700; color: #7a1f16; }
 .form-priority { display: flex; gap: 6px; margin-top: 10px; }
 .form-priority button {

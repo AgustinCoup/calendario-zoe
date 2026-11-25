@@ -1,4 +1,6 @@
 export const MAX_TITLE_LENGTH = 120
+/** A task's note holds at most this many Unicode code points (the form and the reducer cut at it). */
+export const NOTE_MAX_LENGTH = 1000
 
 export type TitleResult = { ok: true; title: string } | { ok: false; error: string }
 
@@ -22,3 +24,19 @@ export function validateTitle(raw: string): TitleResult {
   }
   return { ok: true, title }
 }
+
+export const codePointCount = (text: string): number => {
+  let count = 0
+  for (const _ of text) count++
+  return count
+}
+
+/** Cuts `text` to `max` code points (never inside a surrogate pair); shorter text comes back as is. */
+export function clipToCodePoints(text: string, max: number): string {
+  // A string of `max` or fewer UTF-16 units has at most `max` code points.
+  if (text.length <= max) return text
+  const points = Array.from(text)
+  return points.length <= max ? text : points.slice(0, max).join('')
+}
+
+export const clipNote = (note: string): string => clipToCodePoints(note, NOTE_MAX_LENGTH)

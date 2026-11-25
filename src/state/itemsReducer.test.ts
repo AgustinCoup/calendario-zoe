@@ -20,6 +20,34 @@ describe('createItem', () => {
   })
 })
 
+describe('note limit', () => {
+  const long = 'n'.repeat(1500)
+  const stored: Item[] = [{ id: 'a', title: 'A', date: null, priority: 'low', done: false, createdAt: 1, note: long }]
+
+  it('createItem cuts the note at 1000 code points', () => {
+    expect(createItem({ title: 'X', date: null, priority: 'low', note: long }, 'i', 1).note).toBe('n'.repeat(1000))
+    expect(createItem({ title: 'X', date: null, priority: 'low', note: '😀'.repeat(1001) }, 'i', 1).note).toBe('😀'.repeat(1000))
+  })
+
+  it('createItem leaves a missing note missing', () => {
+    expect('note' in createItem({ title: 'X', date: null, priority: 'low' }, 'i', 1)).toBe(false)
+  })
+
+  it('update cuts a long note but accepts clearing it and other patches', () => {
+    const next = itemsReducer(stored, { type: 'update', id: 'a', patch: { note: 'm'.repeat(1200) } })
+    expect(next[0].note).toBe('m'.repeat(1000))
+    expect(itemsReducer(stored, { type: 'update', id: 'a', patch: { note: undefined } })[0].note).toBeUndefined()
+  })
+
+  it('a patch without a note leaves an already long stored note as it is', () => {
+    expect(itemsReducer(stored, { type: 'update', id: 'a', patch: { title: 'B' } })[0].note).toBe(long)
+  })
+
+  it('replaceAll keeps long stored notes untouched', () => {
+    expect(itemsReducer([], { type: 'replaceAll', items: stored })[0].note).toBe(long)
+  })
+})
+
 describe('itemsReducer', () => {
   it('adds an item without mutating the input', () => {
     const state = frozen()

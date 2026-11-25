@@ -127,6 +127,9 @@ Item { id, title, note?, date: 'YYYY-MM-DD' | null, time?: 'HH:mm',
 **Tareas**
 - Crear: botón "+" en la barra superior, doble clic en un día, y tecla `N`; abre el
   formulario en el globo/día expandido. Campos: título, nota, fecha, hora, prioridad.
+  **[mi decisión]** La nota admite hasta **1 000 puntos de código**: el formulario muestra el
+  contador "N/1000" y corta de inmediato lo que se pega de más; crear y editar (reductor)
+  también la cortan. Lo ya guardado se conserva tal cual al cargar: solo editar la recorta.
 - Tocar una tarea → **globo** anclado a ella: título, hora, prioridad, nota completa,
   "Finalizar", editar, borrar. Se cierra al hacer clic fuera o con `Esc`.
 - Finalizar → la tarea se tacha, se atenúa y salen brasas; deja de contar para el calor.

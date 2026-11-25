@@ -39,7 +39,9 @@ accesible de la celda dice "vence hoy", "vence mañana", "vence en N días" o "v
 
 ### Tareas y eventos
 - **Crear:** botón **+** de la barra superior, tecla **`N`**, o el **+** dentro de un día
-  expandido. Se rellenan título (obligatorio, hasta 120 caracteres), nota, fecha, hora y
+  expandido. Se rellenan título (obligatorio, hasta 120 caracteres), nota (hasta **1 000** caracteres, con
+  contador "N/1000"; lo que se pega de más se corta, y una nota ya guardada más larga se
+  conserva hasta que la edites), fecha, hora y
   prioridad. Sin fecha, la tarea va a la bandeja de pendientes.
 - **Prioridad:** cada tarea se pinta con el color de su prioridad: **rojo** (alta),
   **ámbar** (media) o **verde** (baja). Dentro de un día se ordenan por prioridad, luego

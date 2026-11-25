@@ -1,4 +1,5 @@
 import { newId } from '../domain/id'
+import { clipNote } from '../domain/validateTitle'
 import type { DateKey, Item, Priority } from '../domain/types'
 
 export type ItemDraft = Omit<Item, 'id' | 'createdAt' | 'done'>
@@ -18,7 +19,8 @@ export function createItem(
   id: string = newId(),
   now: number = Date.now(),
 ): Item {
-  return { ...draft, id, createdAt: now, done: false }
+  const note = draft.note === undefined ? {} : { note: clipNote(draft.note) }
+  return { ...draft, ...note, id, createdAt: now, done: false }
 }
 
 function mapItem(state: Item[], id: string, change: (item: Item) => Item): Item[] {
@@ -33,7 +35,12 @@ export function itemsReducer(state: Item[], action: Action): Item[] {
     case 'add':
       return [...state, action.item]
     case 'update':
-      return mapItem(state, action.id, (item) => ({ ...item, ...action.patch }))
+      return mapItem(state, action.id, (item) => ({
+        ...item,
+        ...action.patch,
+        // Only editing cuts a note: stored longer notes are kept until the user changes them.
+        ...(action.patch.note === undefined ? {} : { note: clipNote(action.patch.note) }),
+      }))
     case 'remove':
       if (!state.some((item) => item.id === action.id)) return state
       return state.filter((item) => item.id !== action.id)
