@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { cell, monthSettled as settledStep, open } from './helpers'
+import { STORAGE_KEY, cell, monthSettled as settledStep, open } from './helpers'
 
 const heading = (page: Page) => page.locator('h1')
 const pager = (page: Page) => page.locator('.month-pager')
@@ -8,7 +8,11 @@ const monthSettled = settledStep
 const status = (page: Page) => page.getByRole('status', { name: 'Mes mostrado' })
 
 test.beforeEach(async ({ page }) => {
-  await open(page, [{ id: 'a', title: 'Tarea A', date: '2026-11-24' }])
+  await open(page, [
+    { id: 'a', title: 'Tarea A', date: '2026-11-24' },
+    // Also shown by the November grid (30 Nov - 6 Dec rows): mounted twice while stepping.
+    { id: 'b', title: 'Tarea B', date: '2026-12-02' },
+  ])
 })
 
 test('one wheel notch advances exactly one month, downward = future, and the grid keeps 42 cells', async ({ page }) => {
@@ -86,4 +90,57 @@ test('reduced motion: the step is immediate, with no second month mounted', asyn
   await page.getByRole('button', { name: 'Mes siguiente' }).click()
   await expect(page.locator('.pager-pane')).toHaveCount(1)
   await expect(heading(page)).toContainText('Diciembre')
+})
+
+/** Highest scrollTop the clipped pager reaches while the step runs (it must stay 0: the track slides by transform only). */
+async function maxPagerScroll(page: Page, trigger: () => Promise<void>) {
+  await page.evaluate(() => {
+    const el = document.querySelector('.month-pager')!
+    const w = window as unknown as { __maxScroll: number; __recording: boolean }
+    w.__maxScroll = 0
+    w.__recording = true
+    const tick = () => {
+      w.__maxScroll = Math.max(w.__maxScroll, el.scrollTop)
+      if (w.__recording) requestAnimationFrame(tick)
+    }
+    tick()
+  })
+  await trigger()
+  await expect(page.locator('.pager-track[data-stepping="true"]')).toHaveCount(1)
+  await monthSettled(page)
+  return page.evaluate(() => {
+    const w = window as unknown as { __maxScroll: number; __recording: boolean }
+    w.__recording = false
+    return w.__maxScroll
+  })
+}
+
+test('focusing the new cell during a PageDown step never scrolls the clipped pager', async ({ page }) => {
+  await cell(page, '2026-11-17').focus()
+  expect(await maxPagerScroll(page, () => page.keyboard.press('PageDown'))).toBe(0)
+})
+
+test('a wheel step with the grid focused never scrolls the clipped pager', async ({ page }) => {
+  await cell(page, '2026-11-17').focus()
+  const box = (await pager(page).boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  expect(await maxPagerScroll(page, () => page.mouse.wheel(0, 100))).toBe(0)
+  await expect(page.locator('[role="gridcell"]:focus')).toHaveAttribute('data-date', '2026-12-17')
+})
+
+test('after a step a task can be dragged to another day of the new month and it lands there', async ({ page }) => {
+  await page.getByRole('button', { name: 'Mes siguiente' }).click()
+  await monthSettled(page)
+  const task = cell(page, '2026-12-02').locator('[data-item-id="b"]')
+  await expect(task).toHaveCount(1)
+  await task.hover()
+  const to = (await cell(page, '2026-12-12').boundingBox())!
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 })
+  await page.mouse.up()
+  await expect(cell(page, '2026-12-12').locator('[data-item-id="b"]')).toBeVisible()
+  await expect(cell(page, '2026-12-02').locator('[data-item-id="b"]')).toHaveCount(0)
+  await expect
+    .poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').items.find((i: { id: string }) => i.id === 'b').date, STORAGE_KEY))
+    .toBe('2026-12-12')
 })

@@ -55,7 +55,7 @@ export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenT
 
   const focusCell = (key: DateKey) => {
     setFocusKey(key)
-    gridRef.current?.querySelector<HTMLElement>(`[data-date="${key}"]`)?.focus()
+    gridRef.current?.querySelector<HTMLElement>(`[data-date="${key}"]`)?.focus({ preventScroll: true })
   }
 
   // After a month change the destination cell only exists once the new month has rendered.
