@@ -44,7 +44,9 @@ accesible de la celda dice "vence hoy", "vence mañana", "vence en N días" o "v
 - **Prioridad:** cada tarea se pinta con el color de su prioridad: **rojo** (alta),
   **ámbar** (media) o **verde** (baja). Dentro de un día se ordenan por prioridad, luego
   por hora.
-- **Ver el detalle:** toca una tarea y se abre un globo con su información completa.
+- **Ver el detalle:** toca una tarea y se abre un globo con su información completa. Con
+  teclado: enfoca el día en la rejilla, pulsa **`Intro`** (se abre el día) y, dentro del panel,
+  `Tab` hasta la tarea y `Intro` o `Espacio` abren su globo.
 - **Finalizar:** en el globo, **"Dar por cumplida"**. La tarea se tacha, se atenúa y deja de
   contar para el color del día. Se puede **deshacer** con el mismo botón.
 - **Editar o borrar:** desde el mismo globo. Cierra con **`Esc`** o haciendo clic fuera.
@@ -58,11 +60,14 @@ accesible de la celda dice "vence hoy", "vence mañana", "vence en N días" o "v
   para dejarla sin fecha. Arrastra un chip de la bandeja a un día para agendarlo.
 - En un día expandido, arrastrar una tarea entre los grupos de prioridad le **cambia la
   prioridad**.
-- Con teclado: enfoca una tarea o chip y pulsa **`M`** para levantarla, mueve con las
+- Con teclado: enfoca una tarea o chip (los chips de la bandeja: `Tab` hasta la bandeja y
+  **flechas ← →**, `Inicio` / `Fin` entre ellos; las tareas de la rejilla se alcanzan abriendo
+  el día con `Intro`, o con un clic) y pulsa **`M`** para levantarla, mueve con las
   **flechas** entre días, bandeja y prioridades, suelta con **`Espacio`** o **`Intro`** y
   cancela con **`Esc`** (en un día expandido, `Esc` solo cancela el arrastre). `Intro` o
-  `Espacio` sobre una tarea siguen abriéndola. También puedes editar la tarea desde su globo
-  y cambiar la fecha.
+  `Espacio` sobre una tarea siguen abriéndola. Desde el panel de un día solo se cambia la
+  prioridad; para cambiar la **fecha** con teclado, abre el globo de la tarea, **Editar** y el
+  campo de fecha.
 - Con el dedo: el arrastre táctil no está optimizado; usa el campo de fecha al editar.
 
 ### Anotar encima del calendario
@@ -161,10 +166,11 @@ entorno de escritorio.
 | `A` | Entrar o salir del modo anotar |
 | `Esc` | Cerrar globo, día expandido o modo anotar (también desde un post-it o su texto) |
 | `M` | Levantar la tarea enfocada para moverla; flechas para elegir destino, `Espacio`/`Intro` para soltar, `Esc` para cancelar |
-| Flechas / `Enter` | Moverse entre días y abrir el seleccionado |
+| Flechas / `Enter` | Moverse entre días y abrir el seleccionado (con el foco en la celda; sus tareas se alcanzan dentro del panel del día) |
+| Flechas / `Inicio` / `Fin` (en la bandeja) | Moverse entre los chips de pendientes; `Intro` abre el globo del chip |
 | `Re Pág` / `Av Pág` | Con el foco en la rejilla: mes anterior / siguiente |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Deshacer / rehacer (solo en modo anotar: trazos, goma y post-its) |
-| `Tab` / `Mayús+Tab` | En modo anotar: herramientas, interruptor de animaciones, luego post-its. Fuera: botones de la barra (incluido el interruptor), rejilla, post-its y bandeja |
+| `Tab` / `Mayús+Tab` | En modo anotar: herramientas, interruptor de animaciones, luego post-its. Fuera: botones de la barra (incluido el interruptor), la rejilla (**una sola parada**, sus tareas y "+N más" no son paradas), los post-its y la bandeja (**una sola parada** para todos los chips) |
 | Flechas (en un post-it) | Mover un 1 % del calendario; con `Mayús`, un 5 % |
 | `Alt`+flechas o `[` `]` (en un post-it) | Redimensionar un 1 %; con `Mayús`, un 5 % |
 | `Supr` / `Retroceso` (en un post-it) | Borrar el post-it enfocado (una pulsación sin modificadores; dentro del texto editan el texto) |

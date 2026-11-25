@@ -43,3 +43,13 @@ describe('finished task stripe', () => {
     )
   })
 })
+
+describe('tab stops', () => {
+  it('is focusable by script and click but not a tab stop (the grid is one stop)', () => {
+    renderBlock(makeItem())
+    const block = screen.getByTestId('task-block')
+    expect(block).toHaveAttribute('tabindex', '-1')
+    block.focus()
+    expect(block).toHaveFocus()
+  })
+})

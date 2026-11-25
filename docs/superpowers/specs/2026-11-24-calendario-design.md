@@ -175,8 +175,14 @@ No hay scroll dentro de las celdas.
 - Finalizar se puede **deshacer** con el mismo botón. Los finalizados permanecen en su
   día, atenuados y al final de la lista del día; se pueden mover y borrar.
 
-**Teclado:** la rejilla usa *roving tabindex*: flechas mueven entre días, `Enter`
-expande, `Esc` cierra globo o día expandido. La alternativa de teclado al arrastre
+**Teclado:** la rejilla usa *roving tabindex* y es **una sola parada de `Tab`**: flechas
+mueven entre días, `Enter` expande, `Esc` cierra globo o día expandido. Los bloques de tarea
+y "+N más" llevan `tabindex=-1` (siguen enfocables por clic y por código, p. ej. al volver
+el foco tras un arrastre); el teclado llega a una tarea abriendo su día (`Enter` en la
+celda), donde las tareas sí son paradas de `Tab` y `Enter`/`Espacio` abren su globo, y `M`
+las levanta. La bandeja es otra única parada con *roving tabindex* entre sus chips
+(←/→/Inicio/Fin; `Enter` abre el globo). Los marcos de post-it fuera del modo anotar
+conservan una parada cada uno. La alternativa de teclado al arrastre
 (mover item a otro día) se diseña en la implementación.
 
 **Despliegue:** sitio estático con `base` relativa; sin host fijado todavía.
@@ -242,7 +248,8 @@ para ver el look, el reparto de espacio y las interacciones; no se reutiliza su 
 ## 9. Restricciones de calidad
 
 - Contraste de texto AA en todas las combinaciones de prioridad y calor.
-- Todo utilizable con teclado (navegar días, abrir/cerrar globo, finalizar, mover).
+- Todo utilizable con teclado (navegar días, abrir/cerrar globo, finalizar, mover), con una
+  parada de `Tab` para la rejilla y otra para la bandeja (no una por tarea).
 - Estados vacíos, errores de almacenamiento y datos corruptos manejados sin pérdida
   silenciosa (aviso claro; no sobrescribir datos ilegibles).
 - Sin secretos ni servicios externos en el MVP; fuentes locales.
@@ -287,7 +294,9 @@ Pendientes de decisión o de revisión humana; no se implementan hasta resolverl
 - **Cuatro aspectos visuales nunca revisados a ojo:** las celdas de otro mes atenuadas, las
   tareas finalizadas apagadas, la animación de apertura del día expandido y las capturas de
   referencia.
-- **Paradas de `Tab` en meses cargados:** bloques de tarea, chips de la bandeja y marcos de
-  post-it suman muchas paradas; es un compromiso de usabilidad (recorrido completo por teclado
-  frente a rapidez) que conviene revisar con uso real.
+- **Paradas de `Tab` en meses cargados** *(Resuelto parcialmente)*: la rejilla y la bandeja son
+  una parada cada una (ver §7 y §9). Siguen siendo una parada por post-it fuera del modo
+  anotar; a revisar con uso real. Coste asumido: desde la rejilla, mover una tarea a otro día
+  con `M` exige abrir antes el día (y ahí `M` solo cambia la prioridad); la fecha se cambia
+  con Editar en el globo.
 

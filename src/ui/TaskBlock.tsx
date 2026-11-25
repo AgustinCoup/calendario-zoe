@@ -32,6 +32,8 @@ export function TaskBlock({ item, onOpen }: Props) {
     <button
       ref={drag.ref}
       {...drag.bind}
+      // Reachable by click and by script, not by Tab: the grid is one tab stop and Enter on a cell opens its day.
+      tabIndex={-1}
       type="button"
       data-testid="task-block"
       data-item-id={item.id}

@@ -29,7 +29,6 @@
 .tray-scroll::-webkit-scrollbar { height: 4px; }
 .tray-scroll::-webkit-scrollbar-track { background: transparent; }
 .tray-scroll::-webkit-scrollbar-thumb { background: var(--brass); border-radius: 2px; }
-.tray-scroll:focus-visible { outline: 2px solid var(--brass2); outline-offset: -2px; }
 .tray-list { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .tray-list li { flex: none; }
 .tray-chip {

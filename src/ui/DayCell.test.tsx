@@ -44,6 +44,12 @@ describe('DayCell', () => {
     expect(onOpenDay).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps "+N más" and the tasks out of the tab order; the cell is the stop', () => {
+    setup(Array.from({ length: 5 }, (_, i) => makeItem(i)), 2)
+    expect(screen.getByRole('button', { name: '+3 más' })).toHaveAttribute('tabindex', '-1')
+    for (const block of screen.getAllByTestId('task-block')) expect(block).toHaveAttribute('tabindex', '-1')
+  })
+
   it('shows no overflow button when everything fits', () => {
     setup([makeItem(1), makeItem(2)], 5)
     expect(screen.queryByText(/más$/)).toBeNull()

@@ -98,7 +98,7 @@ describe('layout', () => {
   test('the scroller is keyboard-focusable and chips use an inset focus outline', () => {
     const { container } = renderTray([makeItem(1)])
     const scroller = container.querySelector('.tray-scroll') as HTMLElement
-    expect(scroller).toHaveAttribute('tabindex', '0')
+    expect(scroller).not.toHaveAttribute('tabindex') // the chips are the one tab stop, not the strip
     // The ring lives in focus.css (shared with tasks); it is inset so the tray's clipping cannot cut it.
     expect(readStyle('focus.css')).toMatch(/\.tray-chip:focus-visible[^{]*{[^}]*outline-offset:\s*-/)
   })
@@ -195,5 +195,70 @@ describe('chips are never clipped by the scrollbar', () => {
     expect(firefoxCss).toMatch(/scrollbar-width:\s*thin/)
     expect(chipHeight(firefoxCss)).toBeLessThan(chipHeight(mainCss))
     expect(chipHeight(firefoxCss) + FIREFOX_THIN_BAR_PX).toBeLessThanOrEqual(contentBox)
+  })
+})
+
+describe('roving tab stop', () => {
+  const many = () => [makeItem(1), makeItem(2), makeItem(3)]
+  const stops = () => chips().filter((c) => c.getAttribute('tabindex') === '0')
+
+  test('exactly one chip is a tab stop: the first by default', () => {
+    renderTray(many())
+    expect(stops()).toEqual([chips()[0]])
+    expect(chips().slice(1).every((c) => c.getAttribute('tabindex') === '-1')).toBe(true)
+  })
+
+  test('arrows, Home and End move focus and the stop between chips; the ends stay put', async () => {
+    renderTray(many())
+    chips()[0].focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(chips()[1]).toHaveFocus()
+    expect(stops()).toEqual([chips()[1]])
+    await userEvent.keyboard('{End}')
+    expect(chips()[2]).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(chips()[2]).toHaveFocus()
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}')
+    expect(chips()[0]).toHaveFocus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(chips()[0]).toHaveFocus()
+    await userEvent.keyboard('{End}{Home}')
+    expect(chips()[0]).toHaveFocus()
+  })
+
+  test('Tab leaves the strip after one stop and returns to the last focused chip', async () => {
+    renderTray(many())
+    await userEvent.tab()
+    expect(chips()[0]).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}')
+    await userEvent.tab()
+    expect(screen.getByRole('button', { name: 'Nueva tarea en la bandeja' })).toHaveFocus()
+    await userEvent.tab({ shift: true })
+    expect(chips()[1]).toHaveFocus()
+  })
+
+  test('clicking a chip makes it the stop, and Enter opens it', async () => {
+    const onOpenTask = vi.fn()
+    renderTray(many(), { onOpenTask })
+    await userEvent.click(chips()[2])
+    expect(stops()).toEqual([chips()[2]])
+    onOpenTask.mockClear()
+    chips()[1].focus()
+    await userEvent.keyboard('{Enter}')
+    expect(onOpenTask).toHaveBeenCalledExactlyOnceWith('i2', chips()[1])
+  })
+
+  test('when the stop chip leaves the tray the first chip takes over', () => {
+    const { rerender } = renderTray(many())
+    chips()[1].focus()
+    rerender(<Tray items={[makeItem(1), makeItem(3)]} onOpenTask={vi.fn()} onCreate={vi.fn()} />)
+    expect(stops()).toEqual([chips()[0]])
+  })
+
+  test('arrows do nothing to the focus while another key combination is held', async () => {
+    renderTray(many())
+    chips()[0].focus()
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+    expect(chips()[0]).toHaveFocus()
   })
 })

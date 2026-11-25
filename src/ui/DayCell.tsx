@@ -103,7 +103,7 @@ export function DayCell(props: Props) {
             className="more"
             data-fit-more
             style={hiddenCount > 0 ? undefined : { visibility: 'hidden' }}
-            tabIndex={hiddenCount > 0 ? undefined : -1}
+            tabIndex={-1}
             aria-hidden={hiddenCount > 0 ? undefined : true}
             onClick={(e) => {
               e.stopPropagation()

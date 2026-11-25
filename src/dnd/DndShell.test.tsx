@@ -179,6 +179,29 @@ describe('keyboard lift', () => {
   })
 })
 
+describe('lifting a tray chip', () => {
+  test('arrows choose the drop target and do not move focus between chips; Escape cancels', async () => {
+    const pending = [makeItem({ id: 'p1', date: null, title: 'Uno' }), makeItem({ id: 'p2', date: null, title: 'Dos' })]
+    const dispatch = vi.fn()
+    render(
+      <DndShell items={pending} dispatch={dispatch}>
+        <Tray items={pending} onOpenTask={vi.fn()} onCreate={vi.fn()} />
+      </DndShell>,
+    )
+    const [first] = screen.getAllByTestId('tray-chip')
+    first.focus()
+    await userEvent.keyboard('m')
+    expect(await screen.findByText(/recogida/)).toBeInTheDocument()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(first).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(await screen.findByText(/cancelado/i)).toBeInTheDocument()
+    expect(dispatch).not.toHaveBeenCalled()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getAllByTestId('tray-chip')[1]).toHaveFocus()
+  })
+})
+
 describe('Esc inside the day panel', () => {
   const renderPanel = (onClose: () => void, dispatch: (a: Action) => void = vi.fn()) =>
     render(
