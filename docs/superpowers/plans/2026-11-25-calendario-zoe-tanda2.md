@@ -2,13 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace priorities with colour folders, tint days by their tasks' colours (tone by folders, body by load, sharpness by proximity), add hour-aware 1–3 week views, stepped vertical scrolling, and a burn-to-ash delete animation.
+**Goal:** Replace priorities with colour folders, tint days by their tasks' colours (tone by folders, body by load, sharpness by proximity), add hour-aware 1–3 week views, stepped vertical scrolling, a burn-to-ash delete animation, and post-it fixes (read-only outside annotate mode, drag from anywhere, harmless click-away).
 
-**Architecture:** Incremental phases on the existing engine (React 19 + Vite + TS, localStorage, dnd-kit, `motion`). Data v2 (`folders`, `order`, `start`, `durationMin`) first, then colour, folder strip, burn animation, vertical month scroll, week views, hour drag, week scroll. Every phase leaves the app usable with all tests green.
+**Architecture:** Incremental phases on the existing engine (React 19 + Vite + TS, localStorage, dnd-kit, `motion`). Data v2 (`folders`, `order`, `start`, `durationMin`) first, then colour, folder strip, burn animation, post-it fixes, vertical month scroll, week views, hour drag, week scroll. Every phase leaves the app usable with all tests green.
+
+**Execution order:** 19, 20, 21, 22, 23, **28**, 24, 25, 26, 27. Task 28 was added after execution started (Task 19 already committed); it is numbered 28 so `task-brief` extracts it cleanly, and it runs before Task 24 because Task 24 relies on the wheel passing through post-its outside annotate mode.
 
 **Tech Stack:** unchanged (React, Vite, TypeScript, zod v4, date-fns, `motion`, `@dnd-kit/core`, Vitest, Testing Library, Playwright).
 
-**Spec:** `docs/superpowers/specs/2026-11-25-tanda2-design.md` (binding; §3 folders, §4 colour, §5 hours, §6 views, §7 data, §11 details, §12/12b filter and burn). Base spec: `docs/superpowers/specs/2026-11-24-calendario-design.md`. Base plan (done): `docs/superpowers/plans/2026-11-24-calendario-zoe.md`.
+**Spec:** `docs/superpowers/specs/2026-11-25-tanda2-design.md` (binding; §3 folders, §4 colour, §5 hours, §6 views, §7 data, §11 details incl. §11.12 filter, §12b burn, §12c post-its). Base spec: `docs/superpowers/specs/2026-11-24-calendario-design.md`. Base plan (done): `docs/superpowers/plans/2026-11-24-calendario-zoe.md`.
 
 ## Global Constraints
 - Spanish UI copy with tildes; names/identifiers in English. Commits `<type>: <desc>` ending with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; never commit `.superpowers/`, `ideasynotas.md` or Playwright output.
@@ -24,6 +26,7 @@
 3. Same-day tasks with equal hours, overlapping blocks, 24:00 boundaries, a DST-change Sunday (wall-clock timeline must not show 23/25-hour artefacts), 00:00 tasks and 15-minute steps at day edges.
 4. Wheel/trackpad/PageDown while a day is expanded, a popover/form/dialog is open, annotate mode is on, or a drag is active must not scroll or lose state; month step during the 320 ms reveal.
 5. Free folder colours at the AA extremes (pure white/black/yellow) on cells and blocks; a day with 1 vs 20 pending tasks of mixed folders stays legible.
+6. Post-its: outside annotate mode nothing edits, moves, resizes, recolours or deletes them (pointer AND keyboard) and a click on one never opens the day below; in annotate mode a drag from the text (unfocused) moves it while a drag in the focused text selects text; the click that leaves an editing post-it neither draws, erases, opens nor drags, but top-bar/toolbar buttons still act on that first click.
 
 ---
 
@@ -116,6 +119,31 @@
 - [ ] **Step 4: Run** vitest, tsc, build, ALL Playwright → PASS.
 - [ ] **Step 5: Commit** `feat: burn deleted tasks to ash`.
 
+### Task 28: Post-its — read-only outside annotate mode, drag from anywhere, harmless click-away (run after Task 23, before Task 24)
+
+**Files:**
+- Modify: `src/annotations/PostItNote.tsx`, `src/annotations/usePostItGesture.ts`, `src/annotations/usePostItKeys.ts`, `src/annotations/AnnotationLayer.tsx`, `src/ui/App.tsx` (pass the mode down if needed), `src/styles/postits.css`, README (post-it section and the keyboard table rows for `Tab` and post-it keys)
+- Create: `src/annotations/useOutsideClickGuard.ts`
+- Test: `src/annotations/PostItNote.test.tsx`, `src/annotations/AnnotationLayer.postits.test.tsx`, `src/annotations/usePostItGesture.test.tsx`, `src/annotations/useOutsideClickGuard.test.tsx`, `e2e/annotate-postit.spec.ts`, `e2e/keyboard-stops.spec.ts`
+
+**Interfaces:**
+- Consumes: spec §12c; the existing post-it gesture/keys/text hooks; annotate `mode` from `AnnotationLayer` (today passed to `PostItNote` only as `flushKey`).
+- Produces:
+  - `PostItNote` gains `editable: boolean` (= annotate mode). When `false`: textarea `readOnly` and `tabIndex={-1}`, frame not focusable (no `tabIndex`), no handle, no resize corner, no colour/delete controls, `usePostItKeys` inert (arrows, `Alt`+arrows, `[` `]`, `Supr`/`Retroceso` do nothing), text overflow hidden with a bottom fade, `cursor: default`; a pointer press on the post-it does nothing and does not reach the cell below; wheel events are NOT stopped (they reach the calendar). The frame keeps `role="group"` and its "Post-it N de M" name.
+  - `usePostItGesture`: the move handlers go on the whole frame; `POSTIT_DRAG_THRESHOLD_PX = 4`; a press becomes a move only after the threshold (below it the release is a click: nothing is committed). Presses on the resize corner resize; presses on `button`s and on the textarea that already has focus start nothing (native selection). A press on the unfocused textarea that turns into a move must not leave a text selection or a focused textarea behind; a press without movement focuses the textarea with the caret (technique is the builder's choice, e.g. `preventDefault` on pointer-down plus manual focus on click; document it in the report). One gesture = one `updatePostIt` = one undo step (unchanged).
+  - `useOutsideClickGuard({ active: boolean; root: RefObject<HTMLElement | null>; allowSelector: string; onDismiss(): void })`: while `active` (the post-it textarea has focus and `editable`), a capture-phase `pointerdown` listener on `document` whose target is outside `root` and does not match `allowSelector` calls `preventDefault()` + `stopPropagation()`, runs `onDismiss` (commits the text through the existing blur path and blurs) and swallows the matching `click` once; targets matching `allowSelector` (top bar and brush toolbar; use the real class names) proceed normally after the text is committed. Listeners are removed when inactive or unmounted.
+  - CSS: in annotate mode `cursor: grab` on the post-it, `cursor: text` on the focused textarea, `touch-action: none` on the whole post-it.
+
+- [ ] **Step 1: Write failing tests** —
+  - Read-only outside mode: no handle/resize/controls rendered; textarea `readOnly` and not focusable; typing changes nothing; arrow/`Alt`+arrow/`[`/`]`/`Supr` dispatch nothing; a pointer drag on the frame dispatches nothing; a click on a post-it does not expand the day below (App-level test); `Tab` from the grid goes straight to the tray with post-its present (update `e2e/keyboard-stops.spec.ts` and the README rows that say post-its add Tab stops outside annotate mode); entering annotate mode restores every control and stop.
+  - Drag from anywhere (annotate mode): a drag from the unfocused text moves the post-it by the pointer delta and leaves no text selection; a drag from the frame padding moves it; a press without movement (< 4 px) moves nothing and focuses the text; a drag inside the focused text does not move the post-it; the resize corner still resizes; colour and delete buttons still act; one gesture = one undo step.
+  - Click-away: with the text focused, a click on the annotation canvas with the brush adds no stroke and with the eraser removes none, and the text is committed (stored); the next click draws normally; "Salir" / "Nuevo post-it" / undo in the toolbar act on the first click and the text is committed first; with the frame (not the text) focused the click is not swallowed; exiting annotate mode (`A`, `Esc`, button) while editing commits the text and opens nothing; no listeners remain after unmount.
+  - e2e (Chromium): read-only outside mode (clicking a post-it opens no day, typing does nothing); drag from the text moves it; click-away draws nothing and the second click draws.
+- [ ] **Step 2: Run** `npx vitest run src/annotations` → FAIL.
+- [ ] **Step 3: Implement** the `editable` prop, the thresholded whole-frame gesture, the guard hook and the CSS; keep every existing post-it behaviour in annotate mode (keyboard moves/resizes, `Esc` leaving annotate mode from a post-it, IME composition, the 500-char limit, focus after delete, flush on mode change, cross-tab sync). Update README.
+- [ ] **Step 4: Run** vitest, `tsc -b`, build, ALL Playwright → PASS.
+- [ ] **Step 5: Commit** `fix: make post-its read-only outside annotate mode, draggable from anywhere and safe to click away from`.
+
 ### Task 24: Stepped vertical scrolling for months
 
 **Files:**
@@ -127,7 +155,7 @@
 - Produces: `useStepScroll({ enabled: boolean; onStep(direction: 1 | -1): void; stepMs: number }): { handlers }` (wheel with accumulated delta threshold + cooldown during the animation, touchpad inertia absorbed, PageUp/PageDown from the grid, top-bar ↑/↓ buttons); `MonthPager` renders the visible month plus off-screen neighbours (annotations drawn only for the settled visible month); focus after a step keeps the same day number clamped.
 - Consumes: spec §11 items 5–7.
 
-- [ ] **Step 1: Write failing tests** — one wheel gesture = exactly one step (inertial tail ignored); `enabled=false` with day panel/popover/form/dialog/annotate/drag open → no step and no `preventDefault` on text fields; PageUp/PageDown keep working in the grid; animation skipped under reduced motion; after a step the layout engine for the new month produces 42 cells with no overlap (existing e2e invariant); annotation layers: only the settled month editable; focus/`aria-live` announces the new month.
+- [ ] **Step 1: Write failing tests** — one wheel gesture = exactly one step (inertial tail ignored); `enabled=false` with day panel/popover/form/dialog/annotate/drag open → no step and no `preventDefault` on text fields; PageUp/PageDown keep working in the grid; a wheel gesture over a post-it outside annotate mode steps the month (Task 28 lets it through); animation skipped under reduced motion; after a step the layout engine for the new month produces 42 cells with no overlap (existing e2e invariant); annotation layers: only the settled month editable; focus/`aria-live` announces the new month.
 - [ ] **Step 2: Run** → FAIL.
 - [ ] **Step 3: Implement** with a controlled transform (or scroll-snap, builder's choice documented in the report), virtualised to ≤ 3 mounted months.
 - [ ] **Step 4: Run** vitest, tsc, build, ALL Playwright → PASS.
@@ -176,8 +204,8 @@
 **Interfaces:**
 - Consumes: `useStepScroll` (Task 24), `weeksFrom` (Task 25). Produces: in week views the scroll advances exactly one week per step (rows shift, infinite in both directions), disabled under the same layer rules.
 
-- [ ] **Step 1: Write failing tests** — one wheel gesture = one week; PageUp/PageDown = one week; layers/annotate/drag disable it; top-bar label follows; folder filter, colours, burn and drag keep working after stepping; end-to-end journey: create folder, tasks with hours, week view, drag across hours, step weeks, switch to month, delete with burn, reload.
+- [ ] **Step 1: Write failing tests** — one wheel gesture = one week; PageUp/PageDown = one week; layers/annotate/drag disable it; top-bar label follows; folder filter, colours, burn and drag keep working after stepping; end-to-end journey: create folder, tasks with hours, a post-it edited in annotate mode and read-only outside it, week view, drag across hours, step weeks, switch to month, delete with burn, reload.
 - [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3: Implement** week stepping; update README (folders, colours, hours, views, scroll, burn, shortcuts `1`–`4`, `R`), remove obsolete priority text, update the ledger/spec statuses.
+- [ ] **Step 3: Implement** week stepping; update README (folders, colours, hours, views, scroll, burn, post-its editable only in annotate mode, shortcuts `1`–`4`, `R`), remove obsolete priority text, update the ledger/spec statuses.
 - [ ] **Step 4: Run** `npx vitest run`, `npx playwright test`, `npm run test:cov` (≥ 80 %), `npx tsc -b`, `npm run build` → PASS.
 - [ ] **Step 5: Commit** `feat: step week views one week at a time and document tanda 2`.
