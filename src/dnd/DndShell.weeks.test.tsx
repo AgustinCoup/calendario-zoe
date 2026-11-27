@@ -121,7 +121,7 @@ describe('DndShell in the weeks', () => {
     const rect = (col: number) => ({ left: col * 100, top: 0, width: 100, height: 1000 })
     const args = {
       context: {
-        active: { data: { current: { itemId: 'a', title: 'Tarea', date: '2026-12-03', start: '09:00' } } },
+        active: { id: 'grid-drag:a', data: { current: { itemId: 'a', title: 'Tarea', date: '2026-12-03', start: '09:00' } } },
         collisionRect: { left: 0, top: 400, width: 100, height: 50 },
         droppableRects: new Map([['day:2026-12-03', rect(0)], ['day:2026-12-04', rect(1)]]),
         droppableContainers: { get: (id: string) => containers.get(id), getEnabled: () => [...containers.values()] },

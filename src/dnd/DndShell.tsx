@@ -101,7 +101,7 @@ export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = fal
   // A keyboard drag in the weeks lands on its cursor's day whatever the preview's geometry says.
   const collide: CollisionDetection = useCallback((args) => {
     const container = cursor.current && !args.pointerCoordinates
-      ? args.droppableContainers.find((c) => c.id === dayDropId((cursor.current as TimeCursor).date))
+      ? scopeToOpenPanel(args.droppableContainers).find((c) => c.id === dayDropId((cursor.current as TimeCursor).date))
       : undefined
     return container ? [{ id: container.id, data: { droppableContainer: container, value: 1 } }] : collisionDetection(args)
   }, [])

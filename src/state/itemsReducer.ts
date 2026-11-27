@@ -1,5 +1,5 @@
 import { GENERAL_FOLDER_ID } from '../domain/folders'
-import { clampDuration, isStrictStart, toMinutes } from '../domain/duration'
+import { clampDuration, formatMinutes, isStrictStart, latestStartMin, toMinutes } from '../domain/duration'
 import { newId } from '../domain/id'
 import { NOTE_MAX_LENGTH, clipNote, clipToCodePoints, codePointCount } from '../domain/validateTitle'
 import type { DateKey, Item, ItemsState } from '../domain/types'
@@ -81,10 +81,12 @@ function schedule(state: ItemsState, action: Extract<Action, { type: 'scheduleIt
   if (!item || (action.start !== undefined && !isStrictStart(action.start))) return state
   const { start: _start, durationMin: _duration, ...rest } = item
   const duration = action.durationMin ?? item.durationMin
+  // A start with less than one step before 24:00 (23:50) moves back to 23:45 instead of ending after midnight.
+  const startMin = action.start === undefined ? null : Math.min(toMinutes(action.start), latestStartMin)
   const timing =
-    action.start === undefined
+    startMin === null
       ? {}
-      : { start: action.start, ...(duration === undefined ? {} : { durationMin: clampDuration(toMinutes(action.start), duration) }) }
+      : { start: formatMinutes(startMin), ...(duration === undefined ? {} : { durationMin: clampDuration(startMin, duration) }) }
   const next = place(item, { ...rest, ...timing, date: action.date }, state.items.filter((i) => i.id !== item.id))
   const isSame = (['date', 'start', 'durationMin', 'order'] as const).every((key) => next[key] === item[key])
   return isSame ? state : { ...state, items: state.items.map((i) => (i.id === item.id ? next : i)) }

@@ -44,10 +44,14 @@ export function resolveTimeDrop(pointerY: number, cellRect: { top: number; heigh
  */
 export function stepCursor(cursor: TimeCursor, code: string, isShift: boolean, range: TimeRange): TimeCursor {
   if (code === 'ArrowLeft' || code === 'ArrowRight') {
-    return { ...cursor, date: shiftDays(cursor.date, code === 'ArrowRight' ? 1 : -1) }
+    const date = shiftDays(cursor.date, code === 'ArrowRight' ? 1 : -1)
+    const minutes = cursor.minutes === null ? null : Math.min(range.endMin - DURATION_STEP_MIN, Math.max(range.startMin, cursor.minutes))
+    return { date, minutes }
   }
   if (cursor.minutes === null) return { date: cursor.date, minutes: range.startMin }
-  const next = cursor.minutes + (code === 'ArrowDown' ? 1 : -1) * (isShift ? SHIFT_STEP_MIN : DURATION_STEP_MIN)
+  // A task outside the visible hours (00:00-05:45 on the "day" range) first comes into range: down must go later.
+  const here = Math.min(range.endMin - DURATION_STEP_MIN, Math.max(range.startMin, cursor.minutes))
+  const next = here + (code === 'ArrowDown' ? 1 : -1) * (isShift ? SHIFT_STEP_MIN : DURATION_STEP_MIN)
   if (next >= range.endMin) return { date: shiftDays(cursor.date, 1), minutes: range.startMin }
   if (next < range.startMin) return { date: shiftDays(cursor.date, -1), minutes: range.endMin - DURATION_STEP_MIN }
   return { date: cursor.date, minutes: next }

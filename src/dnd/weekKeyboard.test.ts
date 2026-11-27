@@ -13,7 +13,7 @@ const key = (code: string, shiftKey = false) => ({ code, shiftKey, preventDefaul
 const argsFor = (data: object | undefined, at = { x: 150, y: 400 }) =>
   ({
     context: {
-      active: data ? { data: { current: data } } : null,
+      active: data ? { id: 'grid-drag:a', data: { current: data } } : null,
       collisionRect: { left: 100, top: 350, width: 100, height: 100 },
       droppableRects: new Map(DAYS.map((d, i) => [`day:${d}`, cellRect(i)])),
       droppableContainers: { get: (id: string) => containers.get(id), getEnabled: () => [...containers.values()] },
@@ -89,5 +89,33 @@ describe('createWeekKeyboardGetter', () => {
     expect(ref.current).toBeNull()
     // The neighbour jump goes to the next cell centre to the right of the item (150 -> 250).
     expect(next.x).toBeGreaterThan(150)
+  })
+})
+
+describe('createWeekKeyboardGetter only serves drags lifted from a week block', () => {
+  const withId = (id: string, panel = false) => {
+    const a = argsFor(lifted) as unknown as { context: Record<string, unknown> }
+    const all = [...containers.values(), ...(panel ? [{ id: 'panel:day', data: { current: undefined } }] : [])]
+    a.context.active = { id, data: { current: lifted } }
+    a.context.droppableContainers = { get: (k: string) => containers.get(k), getEnabled: () => all }
+    return a as never
+  }
+
+  it.each(['day-drag:a', 'tray-drag:a'])('%s keeps the neighbour jumps and leaves the cursor alone', (id) => {
+    const { ref, getter } = setup()
+    getter(key('ArrowDown'), withId(id))
+    expect(ref.current).toBeNull()
+  })
+
+  it('with the day panel open even a grid drag keeps the neighbour jumps', () => {
+    const { ref, getter } = setup()
+    getter(key('ArrowDown'), withId('grid-drag:a', true))
+    expect(ref.current).toBeNull()
+  })
+
+  it('a grid block drag uses the cursor', () => {
+    const { ref, getter } = setup()
+    getter(key('ArrowDown'), withId('grid-drag:a'))
+    expect(ref.current).not.toBeNull()
   })
 })

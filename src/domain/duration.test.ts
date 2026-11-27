@@ -1,4 +1,4 @@
-import { DURATION_MAX_MIN, DURATION_STEP_MIN, endTimeOf, formatDuration, toMinutes } from './duration'
+import { DURATION_MAX_MIN, DURATION_STEP_MIN, clampDuration, endTimeOf, formatDuration, toMinutes } from './duration'
 
 describe('duration helpers', () => {
   it('keeps the spec constants', () => {
@@ -18,5 +18,17 @@ describe('duration helpers', () => {
     expect(endTimeOf('09:30', 90)).toBe('11:00')
     expect(endTimeOf('23:00', 60)).toBe('24:00')
     expect(endTimeOf('00:00', 1440)).toBe('24:00')
+  })
+})
+
+describe('clampDuration keeps a whole number of steps that ends by 24:00', () => {
+  it('snaps an off-grid duration and floors the room left in the day', () => {
+    expect(clampDuration(10 * 60 + 7, 83)).toBe(90)
+    expect(clampDuration(22 * 60 + 7, 120)).toBe(105)
+    expect(clampDuration(22 * 60 + 7, 113)).toBe(105)
+  })
+
+  it('has at least one step even when less than one step is left', () => {
+    expect(clampDuration(23 * 60 + 50, 60)).toBe(15)
   })
 })

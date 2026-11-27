@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { CSSProperties } from 'react'
-import { toMinutes } from '../../domain/duration'
+import { DURATION_STEP_MIN, toMinutes } from '../../domain/duration'
 import type { Item } from '../../domain/types'
 import { prefersReducedMotion } from '../../prefs/motion'
 import { TaskBlock } from '../TaskBlock'
@@ -45,8 +45,9 @@ export function DayTimeline({ items, range, onOpenTask, isTabStop, ghost = null,
   }, [ghost?.start, revealGhost])
   const ghostStyle = (spec: GhostSpec): CSSProperties => {
     const from = Math.max(range.startMin, toMinutes(spec.start))
-    const to = Math.min(range.endMin, toMinutes(spec.start) + spec.durationMin)
-    return { top: toPercent((from - range.startMin) / total), height: toPercent(Math.max(0, to - from) / total) }
+    // Before the range start the ghost is pinned at the top, one step tall (as the blocks are).
+    const to = Math.max(from + DURATION_STEP_MIN, Math.min(range.endMin, toMinutes(spec.start) + spec.durationMin))
+    return { top: toPercent((from - range.startMin) / total), height: toPercent((to - from) / total) }
   }
   return (
     <div className="day-timeline" data-testid="day-timeline" style={{ '--hours': total / MINUTES_PER_HOUR } as CSSProperties}>

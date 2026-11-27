@@ -21,9 +21,18 @@ export function endTimeOf(start: string, durationMin: number): string {
   return formatMinutes(toMinutes(start) + durationMin)
 }
 
-/** A duration that fits the day: at least one step, and the end no later than 24:00 for a task starting at `startMin`. */
-export const clampDuration = (startMin: number, durationMin: number): number =>
-  Math.max(DURATION_STEP_MIN, Math.min(durationMin, DURATION_MAX_MIN - startMin))
+/**
+ * A duration the document accepts: a whole number of steps, at least one, and ending no later than 24:00 for a task
+ * starting at `startMin` (an off-grid start such as 22:07 leaves 105 minutes, not 113). A start with less than a step
+ * left still gets one step; the caller moves such a start back (see `latestStartMin`).
+ */
+export const clampDuration = (startMin: number, durationMin: number): number => {
+  const room = Math.floor((DURATION_MAX_MIN - startMin) / DURATION_STEP_MIN) * DURATION_STEP_MIN
+  return Math.max(DURATION_STEP_MIN, Math.min(Math.round(durationMin / DURATION_STEP_MIN) * DURATION_STEP_MIN, room))
+}
+
+/** The latest start that still leaves one step before 24:00 (23:45). */
+export const latestStartMin = DURATION_MAX_MIN - DURATION_STEP_MIN
 
 /** Strict `HH:MM` that is a real time of day (00:00-23:59). */
 export const isStrictStart = (value: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(value)

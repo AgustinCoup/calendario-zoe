@@ -119,27 +119,32 @@ describe('keyboard resize (R)', () => {
 })
 
 describe('pointer resize (bottom handle)', () => {
-  const drag = (to: number) => {
+  // 10:00 + 60 min ends at 11:00 = minute 660 = pixel 400 (one pixel per minute, timeline top at 100).
+  const PRESS = 400
+  const press = () => {
     const handle = screen.getByTestId('handle')
-    fireEvent.pointerDown(handle, { clientY: 0, pointerId: 1 })
+    fireEvent.pointerDown(handle, { clientY: PRESS, pointerId: 1 })
+    return handle
+  }
+  const dragTo = (to: number) => {
+    const handle = press()
     fireEvent.pointerMove(handle, { clientY: to, pointerId: 1 })
     return handle
   }
 
-  it('sets the end from the pointer, snapped to 15 minutes', () => {
+  it('changes the duration by how far the pointer moved, snapped to 15 minutes', () => {
     mockTimeline()
     const { onResize, block } = setup()
-    // 10:00 + 90 min = 11:30 is minute 690: pixel 100 + (690 - 360) = 430; 435 snaps back to 11:30.
-    const handle = drag(435)
+    const handle = dragTo(PRESS + 35)
     expect(block).toHaveTextContent('90')
-    fireEvent.pointerUp(handle, { clientY: 435, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: PRESS + 35, pointerId: 1 })
     expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 90)
   })
 
   it('clamps to 15 minutes and to the end of the day', () => {
     mockTimeline()
     const { onResize, block } = setup()
-    const handle = drag(0)
+    const handle = dragTo(0)
     expect(block).toHaveTextContent('15')
     fireEvent.pointerMove(handle, { clientY: 99999, pointerId: 1 })
     expect(block).toHaveTextContent('840')
@@ -147,14 +152,35 @@ describe('pointer resize (bottom handle)', () => {
     expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 840)
   })
 
-  it('does not commit an unchanged duration, and a cancelled gesture restores it', () => {
+  it('a click without movement (or a tiny wobble) changes nothing, wherever on the handle it lands', () => {
+    mockTimeline()
+    const { onResize, block } = setup(mk({ durationMin: 15 }))
+    const handle = press()
+    fireEvent.pointerUp(handle, { clientY: PRESS, pointerId: 1 })
+    expect(onResize).not.toHaveBeenCalled()
+    fireEvent.pointerDown(handle, { clientY: PRESS - 5, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: PRESS - 3, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: PRESS - 3, pointerId: 1 })
+    expect(onResize).not.toHaveBeenCalled()
+    expect(block).toHaveTextContent('idle')
+  })
+
+  it('a click without movement does not touch an off-grid stored duration', () => {
+    mockTimeline()
+    const { onResize } = setup(mk({ durationMin: 83 }))
+    const handle = press()
+    fireEvent.pointerUp(handle, { clientY: PRESS, pointerId: 1 })
+    expect(onResize).not.toHaveBeenCalled()
+  })
+
+  it('an unchanged duration is not committed, and a cancelled gesture restores it', () => {
     mockTimeline()
     const { onResize, block } = setup()
-    // 11:00 is minute 660: pixel 400.
-    const handle = drag(400)
-    fireEvent.pointerUp(handle, { clientY: 400, pointerId: 1 })
+    const handle = dragTo(PRESS + 20)
+    fireEvent.pointerMove(handle, { clientY: PRESS, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: PRESS, pointerId: 1 })
     expect(onResize).not.toHaveBeenCalled()
-    drag(500)
+    dragTo(PRESS + 100)
     fireEvent.pointerCancel(handle, { pointerId: 1 })
     expect(block).toHaveTextContent('idle')
     expect(onResize).not.toHaveBeenCalled()
@@ -178,3 +204,43 @@ describe('pointer resize (bottom handle)', () => {
     expect(onParentClick).not.toHaveBeenCalled()
   })
 })
+
+describe('off-grid starts', () => {
+  it('pointer resize of a 10:07 task saves a whole number of steps', () => {
+    mockTimeline()
+    const { onResize } = setup(mk({ start: '10:07', durationMin: 60 }))
+    const handle = screen.getByTestId('handle')
+    fireEvent.pointerDown(handle, { clientY: 400, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: 430, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: 430, pointerId: 1 })
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 90)
+  })
+
+  it('a 22:07 task cannot be stretched past 24:00 (105 min, not 113)', () => {
+    mockTimeline()
+    const { onResize } = setup(mk({ start: '22:07', durationMin: 60 }))
+    const handle = screen.getByTestId('handle')
+    fireEvent.pointerDown(handle, { clientY: 400, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: 9999, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: 9999, pointerId: 1 })
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 105)
+  })
+
+  it('R on a 22:07 task of 120 min starts from 105 and never goes above it', () => {
+    const { block } = setup(mk({ start: '22:07', durationMin: 120 }))
+    press2(block, 'r')
+    expect(block).toHaveTextContent('105')
+    press2(block, 'ArrowDown')
+    expect(block).toHaveTextContent('105')
+  })
+
+  it('R on a 23:50 task gives 15', () => {
+    const { block } = setup(mk({ start: '23:50', durationMin: 15 }))
+    press2(block, 'r')
+    press2(block, 'ArrowDown')
+    expect(block).toHaveTextContent('15')
+  })
+})
+function press2(el: HTMLElement, key: string) {
+  fireEvent.keyDown(el, { key })
+}

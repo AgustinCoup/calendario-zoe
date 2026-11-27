@@ -85,3 +85,21 @@ describe('stepCursor (keyboard drag in weeks)', () => {
     expect(stepCursor(at('2026-12-03', null), 'ArrowUp', false, FULL)).toEqual(at('2026-12-03', 0))
   })
 })
+
+describe('stepCursor with a task before the range start', () => {
+  const at = (date: string, minutes: number | null) => ({ date, minutes })
+
+  it('down moves later (never back a day) from 00:00 and 03:00', () => {
+    expect(stepCursor(at('2026-12-03', 0), 'ArrowDown', false, DAY)).toEqual(at('2026-12-03', 375))
+    expect(stepCursor(at('2026-12-03', 180), 'ArrowDown', false, DAY)).toEqual(at('2026-12-03', 375))
+  })
+
+  it('up goes to the previous day at 23:45', () => {
+    expect(stepCursor(at('2026-12-03', 180), 'ArrowUp', false, DAY)).toEqual(at('2026-12-02', 1425))
+  })
+
+  it('left and right bring the hour into the visible range', () => {
+    expect(stepCursor(at('2026-12-03', 180), 'ArrowRight', false, DAY)).toEqual(at('2026-12-04', 360))
+    expect(stepCursor(at('2026-12-03', 0), 'ArrowLeft', false, DAY)).toEqual(at('2026-12-02', 360))
+  })
+})

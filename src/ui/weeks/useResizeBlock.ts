@@ -6,6 +6,8 @@ import { DEFAULT_DURATION_MIN } from './timelineLayout'
 import type { TimelineRange } from './timelineLayout'
 
 const TIMELINE_SELECTOR = '.day-timeline'
+/** A press that moves less than this is a click, not a resize. */
+const MOVE_THRESHOLD_PX = 3
 
 /**
  * Changing the duration of a timed block, by pointer (the bottom-edge handle) or by keyboard (`R`, then up and
@@ -16,6 +18,8 @@ export function useResizeBlock(item: Item, range: TimelineRange | undefined, onR
   const [durationMin, setDurationMin] = useState<number | null>(null)
   const live = useRef<number | null>(null)
   const isPointer = useRef(false)
+  // The press: where it was and how long the block lasted, so the gesture is relative and a click changes nothing.
+  const press = useRef({ y: 0, durationMin: 0, isMoved: false })
   const start = item.start ? toMinutes(item.start) : null
   const current = item.durationMin ?? DEFAULT_DURATION_MIN
 
@@ -62,10 +66,12 @@ export function useResizeBlock(item: Item, range: TimelineRange | undefined, onR
   const follow = (e: PointerEvent<HTMLElement>) => {
     const timeline = e.currentTarget.closest(TIMELINE_SELECTOR)
     if (!timeline || !range || start === null) return
-    const { top, height } = timeline.getBoundingClientRect()
-    const fraction = height > 0 ? (e.clientY - top) / height : 0
-    const end = Math.round((range.startMin + fraction * (range.endMin - range.startMin)) / DURATION_STEP_MIN) * DURATION_STEP_MIN
-    set(clampDuration(start, end - start))
+    const dy = e.clientY - press.current.y
+    if (!press.current.isMoved && Math.abs(dy) <= MOVE_THRESHOLD_PX) return
+    press.current.isMoved = true
+    const { height } = timeline.getBoundingClientRect()
+    const minutes = height > 0 ? (dy / height) * (range.endMin - range.startMin) : 0
+    set(clampDuration(start, press.current.durationMin + minutes))
   }
 
   const handle = {
@@ -75,7 +81,7 @@ export function useResizeBlock(item: Item, range: TimelineRange | undefined, onR
       if (start === null || !range) return
       e.preventDefault()
       isPointer.current = true
-      set(clampDuration(start, current))
+      press.current = { y: e.clientY, durationMin: current, isMoved: false }
       e.currentTarget.setPointerCapture?.(e.pointerId)
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
@@ -84,7 +90,8 @@ export function useResizeBlock(item: Item, range: TimelineRange | undefined, onR
     onPointerUp: (e: PointerEvent<HTMLElement>) => {
       if (!isPointer.current) return
       follow(e)
-      commit()
+      if (press.current.isMoved) commit()
+      else cancel()
     },
     onPointerCancel: cancel,
     onClick: (e: { stopPropagation: () => void }) => e.stopPropagation(),

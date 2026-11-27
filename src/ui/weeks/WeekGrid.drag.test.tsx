@@ -52,6 +52,13 @@ describe('the drop ghost', () => {
     expect(cell('2026-11-26').querySelector('.drop-ghost.allday')).toBeInTheDocument()
   })
 
+  it('a target before the range start is pinned at the top and stays visible', () => {
+    renderWeeks([], { target: { date: '2026-11-26', start: '03:00' }, durationMin: 60 })
+    const ghost = cell('2026-11-26').querySelector('.drop-ghost') as HTMLElement
+    expect(parseFloat(ghost.style.top)).toBe(0)
+    expect(parseFloat(ghost.style.height)).toBeGreaterThan(0)
+  })
+
   it('nothing is drawn without a target', () => {
     renderWeeks([TIMED, ALLDAY])
     expect(document.querySelector('.drop-ghost')).toBeNull()

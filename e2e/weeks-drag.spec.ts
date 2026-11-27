@@ -111,14 +111,38 @@ test('dragging the bottom edge of a block changes its duration in 15-minute step
   await handle.hover()
   const box = (await handle.boundingBox())!
   await page.mouse.down()
-  // The handle is the bottom 6 px of the block: its centre is 3 px above the end, and one hour is 28 px.
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 3 + HOUR_PX, { steps: DRAG_STEPS })
+  // The gesture is relative to the press: one hour is 28 px.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + HOUR_PX, { steps: DRAG_STEPS })
   await page.mouse.up()
   await expect.poll(async () => (await storedItem(page, 't1')).durationMin).toBe(120)
   expect((await storedItem(page, 't1')).start).toBe('10:00')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.reload()
   await expect(block(page, '2026-11-24', 't1')).toBeVisible()
+})
+
+test('a click on the handle without moving changes nothing, even on a 15-minute block', async ({ page }) => {
+  await openWeek(page, [{ id: 't1', title: 'Corta', date: '2026-11-24', start: '10:00', durationMin: 15 }])
+  const handle = block(page, '2026-11-24', 't1').locator('.resize-handle')
+  await handle.hover()
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect((await storedItem(page, 't1')).durationMin).toBe(15)
+})
+
+test('resizing an off-grid task keeps a valid document (it reloads)', async ({ page }) => {
+  await openWeek(page, [{ id: 't1', title: 'Rara', date: '2026-11-24', start: '10:07', durationMin: 60 }])
+  const handle = block(page, '2026-11-24', 't1').locator('.resize-handle')
+  await handle.hover()
+  const box = (await handle.boundingBox())!
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + HOUR_PX, { steps: DRAG_STEPS })
+  await page.mouse.up()
+  await expect.poll(async () => (await storedItem(page, 't1')).durationMin).toBe(120)
+  await page.reload()
+  await expect(block(page, '2026-11-24', 't1')).toBeVisible()
+  await expect(page.locator('.storage-banner')).toHaveCount(0)
 })
 
 test('a block cannot be stretched past midnight nor below 15 minutes', async ({ page }) => {
@@ -217,4 +241,32 @@ test('keyboard: R resizes with the arrows, Enter accepts and Escape cancels', as
   await page.keyboard.press('Escape')
   expect((await storedItem(page, 't1')).durationMin).toBe(90)
   await expect(page.getByRole('status').filter({ hasText: 'Duración' })).toHaveCount(0)
+})
+
+test('day panel open in the weeks: keyboard lift reorders inside the panel (no hour cursor)', async ({ page }) => {
+  await openWeek(page, [
+    { id: 'a', title: 'Primera', date: '2026-11-24', order: 0 },
+    { id: 'b', title: 'Segunda', date: '2026-11-24', order: 1 },
+    { id: 'c', title: 'Tercera', date: '2026-11-24', order: 2 },
+  ])
+  await cell(page, '2026-11-24').click({ position: { x: 4, y: 4 } })
+  const row = page.getByRole('dialog').locator('[data-item-id="a"]')
+  await row.focus()
+  await page.keyboard.press('m')
+  await arrowUntil(page, 'ArrowDown', /sobre la tarea Tercera/)
+  await page.keyboard.press('Space')
+  await expect.poll(async () => [(await storedItem(page, 'b')).order, (await storedItem(page, 'c')).order, (await storedItem(page, 'a')).order]).toEqual([0, 1, 2])
+  const a = await storedItem(page, 'a')
+  expect(a.date).toBe('2026-11-24')
+  expect(a.start).toBeUndefined()
+})
+
+test('a dated chip lifted from the tray in the weeks still reaches "Sin fecha" with the keyboard', async ({ page }) => {
+  await openWeek(page, [{ id: 't1', title: 'Pendiente', date: '2026-11-24' }])
+  await page.locator('[data-folder-tab="general"]').click()
+  await page.locator('[data-tray-id="t1"]').focus()
+  await page.keyboard.press('m')
+  await arrowUntil(page, 'ArrowRight', /sin fecha/)
+  await page.keyboard.press('Space')
+  await expect.poll(async () => (await storedItem(page, 't1')).date).toBeNull()
 })

@@ -1,8 +1,9 @@
 import type { KeyboardCoordinateGetter } from '@dnd-kit/core'
 import type { MutableRefObject } from 'react'
+import { GRID_DRAG_PREFIX } from './dragData'
 import type { DragData } from './dragData'
 import { jumpToNeighbourTarget } from './keyboardCoordinates'
-import { dayDropId } from './resolveDrop'
+import { dayDropId, isPanelDropId } from './resolveDrop'
 import { stepCursor } from './timeDrop'
 import type { TimeCursor } from './timeDrop'
 import { cursorOf, weekRangeOf } from './weekDrag'
@@ -25,6 +26,9 @@ export function createWeekKeyboardGetter(cursor: MutableRefObject<TimeCursor | n
     if (!ARROWS.includes(event.code)) return undefined
     const { context, currentCoordinates } = args
     const containers = context.droppableContainers
+    // Panel rows and tray chips keep their own keys, and so does everything while the day panel is open.
+    const isGridDrag = String(context.active?.id ?? '').startsWith(GRID_DRAG_PREFIX)
+    if (!isGridDrag || containers.getEnabled().some((c) => isPanelDropId(String(c.id)))) return jumpToNeighbourTarget(event, args)
     const origin = cursor.current ?? cursorOf(context.active?.data.current as DragData | undefined)
     const originContainer = origin && containers.get(dayDropId(origin.date))
     const range = originContainer ? weekRangeOf({ id: originContainer.id, data: originContainer.data }) : null
