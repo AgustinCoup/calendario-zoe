@@ -71,7 +71,8 @@ describe('WeekAnnotations', () => {
     const top = Number((container.querySelector('.week-band') as HTMLElement).style.getPropertyValue('--band-top'))
     expect(top).toBeLessThan(4 * SIXTH) // the busy row is heavier than a sixth, so the rows above it are lighter
   })
-it('squeezes a band taller than its week row so the note stays inside the row, and never stretches a shorter one', () => {
+
+  it('squeezes a band taller than its week row so the note stays inside the row, and never stretches a shorter one', () => {
     const busy = Array.from({ length: 4 }, (_, i) => ({ id: `t${i}`, title: 'x', date: '2026-11-24', folderId: 'general', done: false, createdAt: i }))
     const scaleOf = (count: 1 | 3) => {
       const { container } = render(<WeekAnnotations storage={storageWith({ '2026-11': [note('a', 4)] })} weeks={weeksFrom('2026-11-24', count)} items={busy} />)

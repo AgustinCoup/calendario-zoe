@@ -175,3 +175,29 @@ test('a month note is drawn only over the week row of its own band, under the da
   await page.keyboard.press('2') // one week: the week of the 24th, same band
   await expect(page.locator('.week-annotations [data-postit-id="p"]')).toHaveCount(1)
 })
+
+test('notes are painted under the blocks: a full-size post-it never covers a block', async ({ page }) => {
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'calendario-zoe:notes:v1:2026-11',
+      JSON.stringify({ version: 1, strokes: [], postits: [{ id: 'big', x: 0, y: 0, w: 1, h: 1, text: 'Cubre todo', color: 'amber' }] }),
+    ),
+  )
+  await page.reload()
+  await expect(page.locator('[role="gridcell"]')).toHaveCount(42)
+  await page.keyboard.press('2')
+  await expect(page.locator('.week-annotations [data-postit-id="big"]')).toHaveCount(1)
+  // The note layer ignores the pointer (none + inert); let it take hits so the paint order shows.
+  await page.addStyleTag({ content: '.week-annotations, .week-annotations * { pointer-events: auto !important }' })
+  await page.evaluate(() => document.querySelector('.week-annotations')?.removeAttribute('inert')) // inert also hides it from hit testing
+  const block = weekBlock(page, 'Reunión')
+  const box = await block.boundingBox()
+  expect(box).not.toBeNull()
+  const top = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-testid="task-block"]')?.textContent ?? '', {
+    x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
+    y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
+  })
+  expect(top).toContain('Reunión')
+  const noteBox = await page.locator('.week-annotations [data-postit-id="big"]').boundingBox()
+  expect(noteBox && box && noteBox.y < box.y + box.height && noteBox.y + noteBox.height > box.y).toBe(true) // it does overlap
+})

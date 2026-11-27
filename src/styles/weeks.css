@@ -44,16 +44,17 @@
 .day-timeline .task.timed .task-title em { font-size: 11px; margin-right: 3px; }
 .day-timeline .task.timed .task-note { display: none; }
 /* An ink outline keeps a block apart from a day tinted with its own folder colour. */
-.week-cell .task { border-color: var(--ink); }
+.week-cell .task { position: relative; z-index: 6; border-color: var(--ink); }
 .week-cell .allday-strip .task { padding: 1px 4px; }
 .week-cell .allday-strip .task-title { font-size: 12px; }
 .week-cell .allday-strip .task-note { display: none; }
 /*
  * Annotations of the visible months, cut to week rows (WeekAnnotations): the root is a size container so a band
  * layer can be as tall as the whole area (100cqh) and be shifted up to its band. Faint, over the grid but never
- * in the way (no pointer events); the low opacity keeps the block text readable under a stroke.
+ * in the way (no pointer events). It sits between the cell tint and the blocks: no cell, scroller or timeline
+ * makes a stacking context, so the blocks' z-index (above) lifts them over the notes and their own colours are untouched.
  */
-.week-annotations { position: absolute; inset: 0; z-index: 5; container-type: size; opacity: 0.25; pointer-events: none; overflow: hidden; }
+.week-annotations { position: absolute; inset: 0; z-index: 5; container-type: size; opacity: 0.4; pointer-events: none; overflow: hidden; }
 .week-bands {
   position: absolute;
   inset: var(--dow-h) 0 0 0;

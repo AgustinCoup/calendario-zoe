@@ -145,6 +145,24 @@ describe('WeekGrid', () => {
     expect(readStyle('weeks.css')).toMatch(/\.week-cell \.task\s*\{[^}]*border-color:\s*var\(--ink\)/)
   })
 
+  it('keeps AA text on an all-done day and on an empty day', () => {
+    renderWeeks({ items: [item('a', { done: true })] })
+    const done = cell(TODAY)
+    expect(contrastRatio(hexOf(done.style.color), done.style.getPropertyValue('--bgc'))).toBeGreaterThanOrEqual(AA_TEXT)
+    expect(contrastRatio(resolveColor('var(--ink)'), resolveColor('var(--empty)'))).toBeGreaterThanOrEqual(AA_TEXT)
+  })
+
+  it('paints notes under the blocks: no stacking context in the cells, blocks above the note layer', () => {
+    const css = readStyle('weeks.css')
+    const body = (selector: string) => new RegExp(selector.replace(/[.]/g, '\\.') + '\\s*\\{([^}]*)\\}').exec(css)?.[1] ?? ''
+    for (const sel of ['.weeks', '.weeks-grid', '.week-cell', '.week-scroll', '.day-timeline', '.allday-strip']) {
+      expect(body(sel), sel).not.toMatch(/z-index|opacity|transform|filter|isolation|will-change|contain:/)
+    }
+    const z = (text: string) => Number(/z-index:\s*(\d+)/.exec(text)?.[1])
+    expect(z(body('.week-cell .task'))).toBeGreaterThan(z(body('.week-annotations')))
+    expect(body('.week-cell .task')).toMatch(/position:\s*relative/)
+  })
+
   it('keeps one Tab stop: the scrolling regions are not focusable', () => {
     renderWeeks({ items: [item('a'), item('b', { start: '09:00' })] })
     for (const el of [...document.querySelectorAll('.week-scroll, .allday-strip')]) expect(el).toHaveAttribute('tabindex', '-1')
