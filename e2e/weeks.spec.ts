@@ -3,6 +3,9 @@ import type { Page } from '@playwright/test'
 import { cell, open, settled } from './helpers'
 import type { Seed } from './helpers'
 
+// The band-to-row map ignores the day-name row and the gaps: a note may sit a few pixels off its row.
+const NOTE_SLACK_PX = 12
+
 // helpers.NOW is Tuesday 2026-11-24: its week is Mon 23 - Sun 29.
 const SEEDS: Seed[] = [
   { id: 'meet', title: 'Reunión', date: '2026-11-24', start: '10:00', durationMin: 120 },
@@ -135,4 +138,40 @@ test('a 320x480 phone does not overflow in a week view and every switcher button
     expect(box?.width).toBeGreaterThanOrEqual(24)
     expect(box?.height).toBeGreaterThanOrEqual(24)
   }
+})
+
+test('the grid is one Tab stop: after the focused day only its own tasks are reached, never a scroller', async ({ page }) => {
+  await page.keyboard.press('4')
+  await cell(page, '2026-11-24').focus()
+  const inGrid = () => page.evaluate(() => document.activeElement?.closest('[role="grid"]') !== null)
+  const own = await cell(page, '2026-11-24').getByTestId('task-block').count()
+  expect(own).toBe(4)
+  for (let i = 0; i < own; i++) {
+    await page.keyboard.press('Tab')
+    expect(await inGrid()).toBe(true)
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('task-block')
+  }
+  await page.keyboard.press('Tab')
+  expect(await inGrid()).toBe(false)
+})
+
+test('a month note is drawn only over the week row of its own band, under the day colours', async ({ page }) => {
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'calendario-zoe:notes:v1:2026-11',
+      JSON.stringify({ version: 1, strokes: [], postits: [{ id: 'p', x: 0.1, y: 0.7, w: 0.2, h: 0.04, text: 'Nota', color: 'amber' }] }),
+    ),
+  )
+  await page.reload()
+  await expect(page.locator('[role="gridcell"]')).toHaveCount(42)
+  await page.keyboard.press('4') // weeks of 23 Nov, 30 Nov and 7 Dec
+  const note = page.locator('.week-annotations [data-postit-id="p"]')
+  await expect(note).toHaveCount(1)
+  const box = await note.boundingBox()
+  const row = await cell(page, '2026-11-23').boundingBox()
+  const other = await cell(page, '2026-12-07').boundingBox()
+  expect(box && row && box.y >= row.y - NOTE_SLACK_PX && box.y + box.height <= row.y + row.height + NOTE_SLACK_PX).toBe(true)
+  expect(box && other && box.y + box.height <= other.y).toBe(true)
+  await page.keyboard.press('2') // one week: the week of the 24th, same band
+  await expect(page.locator('.week-annotations [data-postit-id="p"]')).toHaveCount(1)
 })

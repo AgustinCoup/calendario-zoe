@@ -6,7 +6,7 @@ import { GENERAL_FOLDER } from '../../domain/folders'
 import type { Folder, Item } from '../../domain/types'
 import { readStyle } from '../../test-utils/cssSource'
 import { resolveColor } from '../../test-utils/tokens'
-import { AA_TEXT, contrastRatio, textColorOn } from '../contrast'
+import { AA_TEXT, contrastRatio } from '../contrast'
 import { FoldersContext } from '../FoldersContext'
 import { TIMELINE_RANGES } from './timelineLayout'
 import { WeekGrid } from './WeekGrid'
@@ -115,12 +115,39 @@ describe('WeekGrid', () => {
     expect(onOpenDay).toHaveBeenCalledWith('2026-11-26', target)
   })
 
-  it('colours a block with its folder and keeps the text AA', () => {
+  const hexOf = (rgb: string) => '#' + (rgb.match(/\d+/g) ?? []).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('')
+
+  it('colours a block with its folder', () => {
     const folder: Folder = { id: 'f1', name: 'Rojo', color: '#7a1f16', createdAt: 1 }
     renderWeeks({ folders: [GENERAL_FOLDER, folder], items: [item('a', { start: '09:00', folderId: 'f1' })] })
-    const block = screen.getByTestId('task-block')
-    expect(block.style.backgroundColor).toBe('rgb(122, 31, 22)')
-    expect(contrastRatio(textColorOn('#7a1f16'), '#7a1f16')).toBeGreaterThanOrEqual(AA_TEXT)
+    expect(screen.getByTestId('task-block').style.backgroundColor).toBe('rgb(122, 31, 22)')
+  })
+
+  it.each(['#ffffff', '#000000', '#ffff00', '#7a1f16', '#35629a'])('keeps the rendered block and cell text AA with the free colour %s', (color) => {
+    const folder: Folder = { id: 'f1', name: 'Libre', color, createdAt: 1 }
+    renderWeeks({ folders: [GENERAL_FOLDER, folder], items: [item('a', { start: '09:00', folderId: 'f1' }), item('b', { folderId: 'f1' })] })
+    for (const block of screen.getAllByTestId('task-block')) {
+      expect(contrastRatio(hexOf(block.style.color), hexOf(block.style.backgroundColor))).toBeGreaterThanOrEqual(AA_TEXT)
+    }
+    const day = cell(TODAY)
+    expect(contrastRatio(hexOf(day.style.color), day.style.getPropertyValue('--bgc'))).toBeGreaterThanOrEqual(AA_TEXT)
+  })
+
+  it('gives a busy day the same tint as the month would, and leaves an empty day to its parchment', () => {
+    const folder: Folder = { id: 'f1', name: 'Rojo', color: '#7a1f16', createdAt: 1 }
+    renderWeeks({ folders: [GENERAL_FOLDER, folder], items: [item('a', { folderId: 'f1' })] })
+    expect(cell(TODAY).style.getPropertyValue('--bgc')).toMatch(/^#[0-9a-f]{6}$/)
+    expect(cell('2026-11-27').style.getPropertyValue('--bgc')).toBe('')
+    expect(cell('2026-11-27')).toHaveClass('empty')
+  })
+
+  it('outlines blocks so they stand out from a tint of their own colour', () => {
+    expect(readStyle('weeks.css')).toMatch(/\.week-cell \.task\s*\{[^}]*border-color:\s*var\(--ink\)/)
+  })
+
+  it('keeps one Tab stop: the scrolling regions are not focusable', () => {
+    renderWeeks({ items: [item('a'), item('b', { start: '09:00' })] })
+    for (const el of [...document.querySelectorAll('.week-scroll, .allday-strip')]) expect(el).toHaveAttribute('tabindex', '-1')
   })
 })
 

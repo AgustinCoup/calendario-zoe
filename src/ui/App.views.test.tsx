@@ -141,7 +141,7 @@ describe('annotate mode and the week views', () => {
     const month = TODAY.slice(0, 7)
     localStorage.setItem(
       `calendario-zoe:notes:v1:${month}`,
-      JSON.stringify({ version: 1, strokes: [], postits: [{ id: 'p1', x: 0.1, y: 0.1, w: 0.2, h: 0.2, text: 'Recordar', color: 'amber' }] }),
+      JSON.stringify({ version: 1, strokes: [], postits: [{ id: 'p1', x: 0.1, y: 0, w: 0.2, h: 1, text: 'Recordar', color: 'amber' }] }),
     )
     render(<App />)
     await userEvent.click(view('1 sem'))

@@ -1,9 +1,12 @@
 import { useMemo } from 'react'
 import { dayDropId } from '../../dnd/resolveDrop'
 import { useDropTarget } from '../../dnd/useDropTarget'
+import { blendTone } from '../../domain/colorMix'
 import { dueLabel, proximity } from '../../domain/proximity'
 import type { DateKey, Item } from '../../domain/types'
-import { cellLabel } from '../DayCell'
+import { baseColors, cellLabel } from '../DayCell'
+import { useFolders } from '../FoldersContext'
+import { folderColorOf } from '../folderColors'
 import { TaskBlock } from '../TaskBlock'
 import { DayTimeline } from './DayTimeline'
 import type { TimelineRange } from './timelineLayout'
@@ -39,11 +42,20 @@ export function WeekDayCell({ dateKey, isToday, items, today, range, tabIndex, o
     () => ({ allDay: items.filter((i) => !i.start), timed: items.filter((i) => i.start) }),
     [items],
   )
-  const pending = items.filter((i) => !i.done).length
+  const folders = useFolders()
+  const pendingItems = items.filter((i) => !i.done)
+  const pending = pendingItems.length
   const due = proximity(dateKey, today, pending > 0) > 0 ? dueLabel(dateKey, today) : ''
   const classes = ['cell', 'week-cell', items.length > 0 ? 'busy' : 'empty', isToday ? 'today' : '', drop.isOver ? 'drop-over' : '']
     .filter(Boolean)
     .join(' ')
+  // The month's day colour (tone by folders, body by load, sharpness by date): the same helpers as DayCell.
+  const style: Record<string, string> = {}
+  if (items.length > 0) {
+    const { background, foreground } = baseColors(items.length, pending, blendTone(pendingItems.map((i) => folderColorOf(i, folders))), proximity(dateKey, today, pending > 0))
+    style['--bgc'] = background
+    style.color = foreground
+  }
   return (
     <div
       ref={drop.ref}
@@ -51,6 +63,7 @@ export function WeekDayCell({ dateKey, isToday, items, today, range, tabIndex, o
       role="gridcell"
       data-date={dateKey}
       className={classes}
+      style={style}
       tabIndex={tabIndex}
       aria-label={cellLabel(dateKey, items.length, pending, due)}
       aria-current={isToday ? 'date' : undefined}
@@ -61,13 +74,14 @@ export function WeekDayCell({ dateKey, isToday, items, today, range, tabIndex, o
         {isToday && <span className="today-label"> hoy</span>}
       </span>
       {allDay.length > 0 && (
-        <div className="allday-strip" data-testid="allday-strip">
+        <div className="allday-strip" data-testid="allday-strip" tabIndex={-1}>
           {allDay.map((item) => (
             <TaskBlock key={item.id} item={item} onOpen={onOpenTask} isTabStop={tabIndex === 0} />
           ))}
         </div>
       )}
-      <div className="week-scroll">
+      {/* tabIndex -1: a scrolling region would otherwise be a Tab stop of its own in some browsers */}
+      <div className="week-scroll" tabIndex={-1}>
         <DayTimeline items={timed} range={range} onOpenTask={onOpenTask} isTabStop={tabIndex === 0} />
       </div>
     </div>

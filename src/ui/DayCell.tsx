@@ -41,7 +41,7 @@ export const cellLabel = (key: DateKey, count: number, pending: number, due: str
   `${format(parseDateKey(key), "EEEE d 'de' MMMM 'de' yyyy", { locale: es })}, ${loadLabel(count, pending)}${due && `, ${due}`}`
 
 /** Empty day: its own parchment; only finished tasks: plain parchment; else the folder blend by load and date. */
-function baseColors(count: number, pendingTasks: number, tone: string, near: number) {
+export function baseColors(count: number, pendingTasks: number, tone: string, near: number) {
   if (count === 0) return { background: EMPTY_BG, foreground: INK_TEXT }
   if (pendingTasks === 0) return { background: PARCHMENT, foreground: INK_TEXT }
   return cellColors(tone, loadBody(pendingTasks), near)

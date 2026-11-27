@@ -42,7 +42,7 @@ export function CalendarViews({
           onOpenDay={onOpenDay}
           onOpenTask={onOpenTask}
         />
-        <WeekAnnotations storage={annotationStorage} days={calendarView.weeks.flat()} />
+        <WeekAnnotations storage={annotationStorage} weeks={calendarView.weeks} items={items} />
       </div>
     )
   }
