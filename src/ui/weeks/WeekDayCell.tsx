@@ -1,6 +1,8 @@
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 import { dayDropId } from '../../dnd/resolveDrop'
 import { useDropTarget } from '../../dnd/useDropTarget'
+import { WeekDragContext } from '../../dnd/WeekDragContext'
+import { clampDuration, toMinutes } from '../../domain/duration'
 import { blendTone } from '../../domain/colorMix'
 import { dueLabel, proximity } from '../../domain/proximity'
 import type { DateKey, Item } from '../../domain/types'
@@ -37,7 +39,11 @@ const dayText = (key: DateKey) => {
  * target; the strip and the timeline are separate elements so each can take its own drop target later.
  */
 export function WeekDayCell({ dateKey, isToday, items, today, range, tabIndex, onOpenDay, onOpenTask }: Props) {
-  const drop = useDropTarget(dayDropId(dateKey))
+  // The range rides on the drop target: it tells the drag shell this cell has hours to aim at.
+  const drop = useDropTarget(dayDropId(dateKey), false, useMemo(() => ({ week: range }), [range]))
+  const { target, isKeyboard, durationMin } = useContext(WeekDragContext)
+  const aimed = target?.date === dateKey ? target : null
+  const ghost = aimed?.start ? { start: aimed.start, durationMin: clampDuration(toMinutes(aimed.start), durationMin) } : null
   const { allDay, timed } = useMemo(
     () => ({ allDay: items.filter((i) => !i.start), timed: items.filter((i) => i.start) }),
     [items],
@@ -73,6 +79,7 @@ export function WeekDayCell({ dateKey, isToday, items, today, range, tabIndex, o
         {dayText(dateKey)}
         {isToday && <span className="today-label"> hoy</span>}
       </span>
+      {aimed && aimed.start === null && <div className="drop-ghost allday" aria-hidden="true" />}
       {allDay.length > 0 && (
         <div className="allday-strip" data-testid="allday-strip" tabIndex={-1}>
           {allDay.map((item) => (
@@ -82,7 +89,7 @@ export function WeekDayCell({ dateKey, isToday, items, today, range, tabIndex, o
       )}
       {/* tabIndex -1: a scrolling region would otherwise be a Tab stop of its own in some browsers */}
       <div className="week-scroll" tabIndex={-1}>
-        <DayTimeline items={timed} range={range} onOpenTask={onOpenTask} isTabStop={tabIndex === 0} />
+        <DayTimeline items={timed} range={range} onOpenTask={onOpenTask} isTabStop={tabIndex === 0} ghost={ghost} revealGhost={isKeyboard} />
       </div>
     </div>
   )

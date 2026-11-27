@@ -351,4 +351,7 @@ button { font: inherit; color: inherit; }
   font-size: 15px; font-weight: 700; line-height: 1.2; cursor: grabbing;
   border: 1px solid #0005; border-radius: 3px; box-shadow: 0 6px 14px #000a;
 }
+/* In the weeks the preview also names the day and hour it would land on, so it may be wider than the block. */
+.drag-preview.with-target { width: max-content; min-width: 100%; max-width: 20em; }
+.drag-target { display: block; font-size: 12px; font-weight: 600; }
 .drag-preview em { margin-right: 5px; font-style: normal; font-weight: 600; opacity: 0.8; font-size: 13px; }

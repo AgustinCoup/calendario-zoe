@@ -1,0 +1,43 @@
+import type { KeyboardCoordinateGetter } from '@dnd-kit/core'
+import type { MutableRefObject } from 'react'
+import type { DragData } from './dragData'
+import { jumpToNeighbourTarget } from './keyboardCoordinates'
+import { dayDropId } from './resolveDrop'
+import { stepCursor } from './timeDrop'
+import type { TimeCursor } from './timeDrop'
+import { cursorOf, weekRangeOf } from './weekDrag'
+
+const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
+const DAY_MINUTES = 24 * 60
+/** The all-day row sits near the top of a cell; hours spread over the rest, so each step moves the preview a little. */
+const ALL_DAY_FRACTION = 0.08
+const TIMELINE_TOP_FRACTION = 0.15
+const TIMELINE_SPAN_FRACTION = 0.7
+
+/**
+ * Arrow keys for a drag that started on a week cell: up and down walk the day's hours, left and right the days
+ * (spec 11.8). The time lives in `cursor`; the returned coordinates only park the preview on the target day, a bit
+ * lower for later hours (so every step moves it and dnd-kit announces it). A drag that did not start on a visible
+ * week cell (tray chip, day panel) keeps the neighbour jumps.
+ */
+export function createWeekKeyboardGetter(cursor: MutableRefObject<TimeCursor | null>): KeyboardCoordinateGetter {
+  return (event, args) => {
+    if (!ARROWS.includes(event.code)) return undefined
+    const { context, currentCoordinates } = args
+    const containers = context.droppableContainers
+    const origin = cursor.current ?? cursorOf(context.active?.data.current as DragData | undefined)
+    const originContainer = origin && containers.get(dayDropId(origin.date))
+    const range = originContainer ? weekRangeOf({ id: originContainer.id, data: originContainer.data }) : null
+    if (!origin || !range || !context.collisionRect) return jumpToNeighbourTarget(event, args)
+    event.preventDefault()
+    const next = stepCursor(origin, event.code, event.shiftKey, range)
+    const rect = context.droppableRects.get(dayDropId(next.date))
+    // Past the last visible day (or before the first) there is no cell: stay where we are.
+    if (!rect) return undefined
+    cursor.current = next
+    const fraction = next.minutes === null ? ALL_DAY_FRACTION : TIMELINE_TOP_FRACTION + (TIMELINE_SPAN_FRACTION * next.minutes) / DAY_MINUTES
+    const centre = { x: rect.left + rect.width / 2, y: rect.top + rect.height * fraction }
+    const from = { x: context.collisionRect.left + context.collisionRect.width / 2, y: context.collisionRect.top + context.collisionRect.height / 2 }
+    return { x: currentCoordinates.x + centre.x - from.x, y: currentCoordinates.y + centre.y - from.y }
+  }
+}

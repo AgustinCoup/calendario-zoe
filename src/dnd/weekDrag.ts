@@ -1,0 +1,79 @@
+import { toMinutes } from '../domain/duration'
+import type { DateKey, Item } from '../domain/types'
+import type { Action } from '../state/itemsReducer'
+import type { DragData } from './dragData'
+import { formatMinutes, resolveTimeDrop } from './timeDrop'
+import type { TimeCursor, TimeRange, WeekTarget } from './timeDrop'
+
+const DAY_PREFIX = 'day:'
+
+/** A week cell registers this as its droppable data: the timeline range tells the shell "this day has hours". */
+export interface WeekDropData {
+  week: TimeRange
+}
+
+/** The part of a dnd-kit drag event the weeks need (a structural subset, so tests can build it by hand). */
+export interface WeekDragEvent {
+  active: { data: { current?: unknown }; rect?: { current: { initial: { top: number } | null } } }
+  over: { id: string | number; data?: { current?: unknown } } | null
+  activatorEvent?: Event
+  delta?: { x: number; y: number }
+}
+
+/** The timeline range of the week cell a drag is over, or null for anything else (month cell, tray, folder tab...). */
+export const weekRangeOf = (over: WeekDragEvent['over']): TimeRange | null =>
+  (over?.data?.current as Partial<WeekDropData> | undefined)?.week ?? null
+
+/** The day and start a keyboard cursor stands for. */
+export const targetOfCursor = (cursor: TimeCursor): WeekTarget => ({
+  date: cursor.date,
+  start: cursor.minutes === null ? null : formatMinutes(cursor.minutes),
+})
+
+const cellOf = (date: DateKey): HTMLElement | null => document.querySelector<HTMLElement>(`[role="gridcell"][data-date="${date}"]`)
+
+/** The all-day target for the cell, or its own time when the cell cannot be measured (jsdom, hidden). */
+function pointerTarget(event: WeekDragEvent, date: DateKey, range: TimeRange, own: string | null): WeekTarget {
+  const cell = cellOf(date)
+  const scroller = cell?.querySelector('.week-scroll')
+  const timeline = cell?.querySelector('.day-timeline')
+  const pointer = event.activatorEvent
+  if (!scroller || !timeline || !pointer || !('clientY' in pointer)) return { date, start: own }
+  const pointerY = (pointer as PointerEvent).clientY + (event.delta?.y ?? 0)
+  // Above the scrolling timeline (the day number and the all-day strip): "all day".
+  if (pointerY < scroller.getBoundingClientRect().top) return { date, start: null }
+  // The block's own top edge (not the pointer) decides the time, so a block grabbed low still lands where it looks.
+  const initialTop = event.active.rect?.current.initial?.top
+  const top = initialTop === undefined || initialTop === null ? pointerY : initialTop + (event.delta?.y ?? 0)
+  return { date, start: resolveTimeDrop(top, timeline.getBoundingClientRect(), range).start }
+}
+
+/**
+ * Where a drag over a week cell would land: the day, and the start (null = all-day strip). A keyboard drag follows
+ * its cursor; a pointer drag reads the pointer against the cell's timeline. Null when the target is not a week cell.
+ */
+export function resolveWeekTarget(event: WeekDragEvent, cursor: TimeCursor | null): WeekTarget | null {
+  const range = weekRangeOf(event.over)
+  if (!event.over || !range) return null
+  const date = String(event.over.id).slice(DAY_PREFIX.length)
+  const own = (event.active.data.current as DragData | undefined)?.start ?? null
+  if (event.activatorEvent instanceof KeyboardEvent) {
+    // Without a cursor (no arrow yet, or the neighbour-jump fallback) the task keeps its own hour.
+    if (!cursor) return { date, start: own }
+    return targetOfCursor(cursor)
+  }
+  return pointerTarget(event, date, range, own)
+}
+
+/** The action a drop at `target` stands for, or null when the task already is there. */
+export function weekActionFor(item: Item, target: WeekTarget): Action | null {
+  if (target.date === item.date && target.start === (item.start ?? null)) return null
+  return { type: 'scheduleItem', id: item.id, date: target.date, ...(target.start === null ? {} : { start: target.start }) }
+}
+
+/** The cursor a keyboard drag starts from: the lifted task's own day and hour. */
+export const cursorOf = (data: DragData | undefined): TimeCursor | null =>
+  data?.date ? { date: data.date, minutes: data.start ? toMinutes(data.start) : null } : null
+
+export const isSameTarget = (a: WeekTarget | null, b: WeekTarget | null): boolean =>
+  a === b || (a !== null && b !== null && a.date === b.date && a.start === b.start)

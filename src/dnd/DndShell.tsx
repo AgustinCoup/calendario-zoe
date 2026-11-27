@@ -7,20 +7,25 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import type { CollisionDetection, DragEndEvent, DragStartEvent } from '@dnd-kit/core'
-import { useMemo, useState } from 'react'
+import type { CollisionDetection, DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Item } from '../domain/types'
 import type { Action } from '../state/itemsReducer'
 import { useFolders } from '../ui/FoldersContext'
+import { DEFAULT_DURATION_MIN } from '../ui/weeks/timelineLayout'
 import { createAnnouncements, SCREEN_READER_INSTRUCTIONS } from './announcements'
 import type { DragData } from './dragData'
 import { DragPreview } from './DragPreview'
 import { scopeToOpenPanel } from './dropScope'
 import { focusMovedItem } from './focusMoved'
-import { jumpToNeighbourTarget } from './keyboardCoordinates'
 import { LiftKeyboardSensor } from './LiftKeyboardSensor'
-import { resolveDrop, STRIP_PANEL_DROP_ID } from './resolveDrop'
+import { dayDropId, resolveDrop, STRIP_PANEL_DROP_ID } from './resolveDrop'
+import type { TimeCursor, WeekTarget } from './timeDrop'
+import { isSameTarget, resolveWeekTarget, targetOfCursor, weekActionFor } from './weekDrag'
+import type { WeekDragEvent } from './weekDrag'
+import { WeekDragContext } from './WeekDragContext'
+import { createWeekKeyboardGetter } from './weekKeyboard'
 
 /** Pixels the pointer must travel before a press becomes a drag, so a plain click still opens things. */
 export const DRAG_ACTIVATION_DISTANCE_PX = 6
@@ -46,16 +51,21 @@ const NO_SENSORS: ReturnType<typeof useSensors> = []
 const itemIdOf = (event: Pick<DragEndEvent, 'active'>): string | undefined =>
   (event.active.data.current as DragData | undefined)?.itemId
 
-/** Dispatches the action a finished drag stands for and returns it. No target or no change gives null. */
+/**
+ * Dispatches the action a finished drag stands for and returns it. No target or no change gives null.
+ * Over a week cell the drop is a day AND an hour (`cursor` is the keyboard drag's position, if any).
+ */
 export function handleDragEnd(
-  event: Pick<DragEndEvent, 'active' | 'over'>,
+  event: Pick<DragEndEvent, 'active' | 'over'> & Partial<Pick<DragEndEvent, 'activatorEvent' | 'delta'>>,
   items: readonly Item[],
   dispatch: (action: Action) => void,
+  cursor: TimeCursor | null = null,
 ): Action | null {
   const id = itemIdOf(event)
   const item = items.find((i) => i.id === id)
   if (!item || !event.over) return null
-  const action = resolveDrop(String(event.over.id), item, items)
+  const week = resolveWeekTarget(event as WeekDragEvent, cursor)
+  const action = week ? weekActionFor(item, week) : resolveDrop(String(event.over.id), item, items)
   if (action) dispatch(action)
   return action
 }
@@ -72,22 +82,65 @@ interface Props {
 
 export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = false, children }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null)
+  // The weeks: where the drag would land (state, for the preview and the ghost), and the keyboard drag's position.
+  const [target, setTarget] = useState<WeekTarget | null>(null)
+  const [isKeyboard, setIsKeyboard] = useState(false)
+  const targetRef = useRef<WeekTarget | null>(null)
+  const cursor = useRef<TimeCursor | null>(null)
+  const weekGetter = useMemo(() => createWeekKeyboardGetter(cursor), [])
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
-    useSensor(LiftKeyboardSensor, { keyboardCodes: KEYBOARD_CODES, coordinateGetter: jumpToNeighbourTarget }),
+    useSensor(LiftKeyboardSensor, { keyboardCodes: KEYBOARD_CODES, coordinateGetter: weekGetter }),
   )
   const activeItem = items.find((i) => i.id === activeId)
   const folders = useFolders()
-  const announcements = useMemo(() => createAnnouncements({ folders, items }), [folders, items])
+  const announcements = useMemo(
+    () => createAnnouncements({ folders, items }, () => (cursor.current ? targetOfCursor(cursor.current) : targetRef.current)),
+    [folders, items],
+  )
+  // A keyboard drag in the weeks lands on its cursor's day whatever the preview's geometry says.
+  const collide: CollisionDetection = useCallback((args) => {
+    const container = cursor.current && !args.pointerCoordinates
+      ? args.droppableContainers.find((c) => c.id === dayDropId((cursor.current as TimeCursor).date))
+      : undefined
+    return container ? [{ id: container.id, data: { droppableContainer: container, value: 1 } }] : collisionDetection(args)
+  }, [])
+  const resize = useCallback(
+    (id: string, durationMin: number) => {
+      const task = items.find((i) => i.id === id)
+      if (task?.date && task.start) dispatch({ type: 'scheduleItem', id, date: task.date, start: task.start, durationMin })
+    },
+    [items, dispatch],
+  )
+  const weekDrag = useMemo(
+    () => ({ target, isKeyboard, durationMin: activeItem?.durationMin ?? DEFAULT_DURATION_MIN, onResize: resize }),
+    [target, isKeyboard, activeItem?.durationMin, resize],
+  )
 
+  const track = (event: DragMoveEvent | DragOverEvent) => {
+    const next = resolveWeekTarget(event as WeekDragEvent, cursor.current)
+    targetRef.current = next
+    setIsKeyboard(cursor.current !== null)
+    setTarget((previous) => (isSameTarget(previous, next) ? previous : next))
+  }
+  const reset = () => {
+    cursor.current = null
+    targetRef.current = null
+    setTarget(null)
+    setActiveId(null)
+    onDragActiveChange?.(false)
+  }
   const start = (event: DragStartEvent) => {
+    cursor.current = null
+    targetRef.current = null
+    setTarget(null)
     setActiveId(itemIdOf(event) ?? null)
     onDragActiveChange?.(true)
   }
   const end = (event: DragEndEvent) => {
-    setActiveId(null)
-    onDragActiveChange?.(false)
-    const action = handleDragEnd(event, items, dispatch)
+    const keyboardCursor = cursor.current
+    reset()
+    const action = handleDragEnd(event, items, dispatch, keyboardCursor)
     const id = itemIdOf(event)
     if (action && id) requestAnimationFrame(() => focusMovedItem(id))
   }
@@ -95,17 +148,16 @@ export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = fal
   return (
     <DndContext
       sensors={isDisabled ? NO_SENSORS : sensors}
-      collisionDetection={collisionDetection}
+      collisionDetection={collide}
       onDragStart={start}
+      onDragMove={track}
+      onDragOver={track}
       onDragEnd={end}
-      onDragCancel={() => {
-        setActiveId(null)
-        onDragActiveChange?.(false)
-      }}
+      onDragCancel={reset}
       accessibility={{ announcements, screenReaderInstructions: SCREEN_READER_INSTRUCTIONS }}
     >
-      {children}
-      <DragOverlay dropAnimation={null}>{activeItem ? <DragPreview item={activeItem} /> : null}</DragOverlay>
+      <WeekDragContext.Provider value={weekDrag}>{children}</WeekDragContext.Provider>
+      <DragOverlay dropAnimation={null}>{activeItem ? <DragPreview item={activeItem} target={target} /> : null}</DragOverlay>
     </DndContext>
   )
 }

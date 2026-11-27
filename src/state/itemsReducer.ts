@@ -1,4 +1,5 @@
 import { GENERAL_FOLDER_ID } from '../domain/folders'
+import { clampDuration, isStrictStart, toMinutes } from '../domain/duration'
 import { newId } from '../domain/id'
 import { NOTE_MAX_LENGTH, clipNote, clipToCodePoints, codePointCount } from '../domain/validateTitle'
 import type { DateKey, Item, ItemsState } from '../domain/types'
@@ -16,6 +17,11 @@ export type Action =
   | { type: 'remove'; id: string }
   | { type: 'toggleDone'; id: string }
   | { type: 'moveTo'; id: string; date: DateKey | null }
+  /**
+   * A drag in the week views: the task goes to `date` at `start` (no start = the all-day strip, which also drops the
+   * duration). The duration is clamped so the end is at most 24:00. Other tasks' orders are never touched.
+   */
+  | { type: 'scheduleItem'; id: string; date: DateKey; start?: string; durationMin?: number }
   /** Manual order: the listed tasks get the dense orders 0, 1, 2... in this sequence (unknown ids are skipped). */
   | { type: 'reorder'; ids: string[] }
   | FolderAction
@@ -70,6 +76,20 @@ function applyUpdate(state: ItemsState, id: string, patch: Extract<Action, { typ
   })
 }
 
+function schedule(state: ItemsState, action: Extract<Action, { type: 'scheduleItem' }>): ItemsState {
+  const item = state.items.find((i) => i.id === action.id)
+  if (!item || (action.start !== undefined && !isStrictStart(action.start))) return state
+  const { start: _start, durationMin: _duration, ...rest } = item
+  const duration = action.durationMin ?? item.durationMin
+  const timing =
+    action.start === undefined
+      ? {}
+      : { start: action.start, ...(duration === undefined ? {} : { durationMin: clampDuration(toMinutes(action.start), duration) }) }
+  const next = place(item, { ...rest, ...timing, date: action.date }, state.items.filter((i) => i.id !== item.id))
+  const isSame = (['date', 'start', 'durationMin', 'order'] as const).every((key) => next[key] === item[key])
+  return isSame ? state : { ...state, items: state.items.map((i) => (i.id === item.id ? next : i)) }
+}
+
 function reorder(state: ItemsState, ids: readonly string[]): ItemsState {
   const known = ids.filter((id) => state.items.some((item) => item.id === id))
   const orderOf = new Map(known.map((id, index) => [id, index]))
@@ -93,6 +113,8 @@ export function itemsReducer(state: ItemsState, action: Action): ItemsState {
       return mapItem(state, action.id, (item) => ({ ...item, done: !item.done }))
     case 'moveTo':
       return mapItem(state, action.id, (item, others) => place(item, { ...item, date: action.date }, others))
+    case 'scheduleItem':
+      return schedule(state, action)
     case 'reorder':
       return reorder(state, action.ids)
     case 'addFolder':

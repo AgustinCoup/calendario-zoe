@@ -12,11 +12,21 @@ export const toMinutes = (hhmm: string): number => {
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 
+/** `HH:MM` of a minute count since midnight (24:00 for a whole day). */
+export const formatMinutes = (minutes: number): string =>
+  `${pad(Math.floor(minutes / MINUTES_PER_HOUR))}:${pad(minutes % MINUTES_PER_HOUR)}`
+
 /** The `HH:MM` a task starting at `start` ends at; a day ends at "24:00". */
 export function endTimeOf(start: string, durationMin: number): string {
-  const end = toMinutes(start) + durationMin
-  return `${pad(Math.floor(end / MINUTES_PER_HOUR))}:${pad(end % MINUTES_PER_HOUR)}`
+  return formatMinutes(toMinutes(start) + durationMin)
 }
+
+/** A duration that fits the day: at least one step, and the end no later than 24:00 for a task starting at `startMin`. */
+export const clampDuration = (startMin: number, durationMin: number): number =>
+  Math.max(DURATION_STEP_MIN, Math.min(durationMin, DURATION_MAX_MIN - startMin))
+
+/** Strict `HH:MM` that is a real time of day (00:00-23:59). */
+export const isStrictStart = (value: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
 
 /** "45 min", "1 h", "1 h 30 min". */
 export function formatDuration(durationMin: number): string {

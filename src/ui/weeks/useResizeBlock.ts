@@ -1,0 +1,99 @@
+import { useCallback, useRef, useState } from 'react'
+import type { KeyboardEvent, PointerEvent } from 'react'
+import { clampDuration, DURATION_STEP_MIN, endTimeOf, formatDuration, toMinutes } from '../../domain/duration'
+import type { Item } from '../../domain/types'
+import { DEFAULT_DURATION_MIN } from './timelineLayout'
+import type { TimelineRange } from './timelineLayout'
+
+const TIMELINE_SELECTOR = '.day-timeline'
+
+/**
+ * Changing the duration of a timed block, by pointer (the bottom-edge handle) or by keyboard (`R`, then up and
+ * down 15 minutes, Enter accepts, Escape cancels). While it lasts, `durationMin` is the live value the block draws
+ * itself with; nothing is saved until the gesture is accepted. A duration is at least 15 minutes and ends by 24:00.
+ */
+export function useResizeBlock(item: Item, range: TimelineRange | undefined, onResize: (id: string, durationMin: number) => void) {
+  const [durationMin, setDurationMin] = useState<number | null>(null)
+  const live = useRef<number | null>(null)
+  const isPointer = useRef(false)
+  const start = item.start ? toMinutes(item.start) : null
+  const current = item.durationMin ?? DEFAULT_DURATION_MIN
+
+  const set = useCallback((value: number | null) => {
+    live.current = value
+    setDurationMin(value)
+  }, [])
+  const cancel = useCallback(() => {
+    isPointer.current = false
+    set(null)
+  }, [set])
+  const commit = useCallback(() => {
+    const value = live.current
+    cancel()
+    if (value !== null && value !== current) onResize(item.id, value)
+  }, [cancel, current, item.id, onResize])
+
+  const handleKey = (e: KeyboardEvent<HTMLElement>): boolean => {
+    if (live.current === null) {
+      const isR = e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey
+      if (!isR || start === null || !range) return false
+      e.preventDefault()
+      set(clampDuration(start, current))
+      return true
+    }
+    const stop = () => {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      stop()
+      set(clampDuration(start ?? 0, live.current + (e.key === 'ArrowDown' ? 1 : -1) * DURATION_STEP_MIN))
+    } else if (e.key === 'Enter') {
+      stop()
+      commit()
+    } else if (e.key === 'Escape') {
+      stop()
+      cancel()
+    }
+    // Everything but Tab stays inside the gesture, so no other key (say M) starts something else meanwhile.
+    return e.key !== 'Tab'
+  }
+
+  const follow = (e: PointerEvent<HTMLElement>) => {
+    const timeline = e.currentTarget.closest(TIMELINE_SELECTOR)
+    if (!timeline || !range || start === null) return
+    const { top, height } = timeline.getBoundingClientRect()
+    const fraction = height > 0 ? (e.clientY - top) / height : 0
+    const end = Math.round((range.startMin + fraction * (range.endMin - range.startMin)) / DURATION_STEP_MIN) * DURATION_STEP_MIN
+    set(clampDuration(start, end - start))
+  }
+
+  const handle = {
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      // The press belongs to the handle: it must not start a drag of the block nor open its popover.
+      e.stopPropagation()
+      if (start === null || !range) return
+      e.preventDefault()
+      isPointer.current = true
+      set(clampDuration(start, current))
+      e.currentTarget.setPointerCapture?.(e.pointerId)
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      if (isPointer.current) follow(e)
+    },
+    onPointerUp: (e: PointerEvent<HTMLElement>) => {
+      if (!isPointer.current) return
+      follow(e)
+      commit()
+    },
+    onPointerCancel: cancel,
+    onClick: (e: { stopPropagation: () => void }) => e.stopPropagation(),
+  }
+
+  const status =
+    durationMin === null || start === null
+      ? ''
+      : `Duración ${formatDuration(durationMin)}, termina a las ${endTimeOf(item.start as string, durationMin)}. ` +
+        'Flechas arriba y abajo cambian 15 minutos, Intro acepta, Escape cancela.'
+  return { durationMin, status, handle, handleKey, cancel }
+}

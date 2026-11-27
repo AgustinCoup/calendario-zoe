@@ -45,6 +45,24 @@
 .day-timeline .task.timed .task-note { display: none; }
 /* An ink outline keeps a block apart from a day tinted with its own folder colour. */
 .week-cell .task { position: relative; z-index: 6; border-color: var(--ink); }
+/*
+ * Where a drag would land: a dashed ghost at the target day and hour (above the blocks, never catching the pointer),
+ * and a bar over the day-number row for the all-day strip. The bottom edge of a timed block resizes it.
+ */
+.drop-ghost {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  border: 2px dashed var(--ink);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--brass) 35%, transparent);
+  pointer-events: none;
+  z-index: 7;
+}
+.drop-ghost.allday { top: 0; left: 3px; width: calc(100% - 6px); height: 22px; }
+.resize-handle { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; cursor: ns-resize; touch-action: none; }
+.day-timeline .task.timed.resizing { outline: 2px dashed var(--ink); outline-offset: 1px; }
 .week-cell .allday-strip .task { padding: 1px 4px; }
 .week-cell .allday-strip .task-title { font-size: 12px; }
 .week-cell .allday-strip .task-note { display: none; }

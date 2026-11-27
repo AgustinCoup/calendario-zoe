@@ -1,0 +1,93 @@
+import type { TimeCursor } from './timeDrop'
+import { createWeekKeyboardGetter } from './weekKeyboard'
+
+const RANGE = { startMin: 360, endMin: 1440 }
+const SIZE = 100
+const cellRect = (col: number) => ({ left: col * SIZE, top: 0, width: SIZE, height: 1000 })
+
+// Three consecutive days, 2026-12-02 .. 2026-12-04, in columns 0..2.
+const DAYS = ['2026-12-02', '2026-12-03', '2026-12-04']
+const containers = new Map(DAYS.map((d) => [`day:${d}`, { id: `day:${d}`, data: { current: { week: RANGE } } }]))
+const key = (code: string, shiftKey = false) => ({ code, shiftKey, preventDefault: vi.fn() }) as unknown as KeyboardEvent
+
+const argsFor = (data: object | undefined, at = { x: 150, y: 400 }) =>
+  ({
+    context: {
+      active: data ? { data: { current: data } } : null,
+      collisionRect: { left: 100, top: 350, width: 100, height: 100 },
+      droppableRects: new Map(DAYS.map((d, i) => [`day:${d}`, cellRect(i)])),
+      droppableContainers: { get: (id: string) => containers.get(id), getEnabled: () => [...containers.values()] },
+    },
+    currentCoordinates: at,
+  }) as never
+
+const lifted = { itemId: 'a', title: 'A', date: '2026-12-03', start: '10:00' }
+const setup = (cursor: TimeCursor | null = null) => {
+  const ref = { current: cursor }
+  return { ref, getter: createWeekKeyboardGetter(ref) }
+}
+
+describe('createWeekKeyboardGetter', () => {
+  it('down moves the cursor 15 minutes and parks the preview a little lower', () => {
+    const { ref, getter } = setup()
+    const event = key('ArrowDown')
+    const next = getter(event, argsFor(lifted)) as { x: number; y: number }
+    expect(ref.current).toEqual({ date: '2026-12-03', minutes: 615 })
+    expect(event.preventDefault).toHaveBeenCalled()
+    // y = 1000 * (0.15 + 0.7 * 615 / 1440) = 448.96, and the item centre was already at y 400.
+    expect(next.y).toBeCloseTo(448.96, 1)
+  })
+
+  it('every step changes the coordinates, so the move is always announced', () => {
+    const { getter } = setup()
+    const a = getter(key('ArrowDown'), argsFor(lifted)) as { y: number }
+    const b = getter(key('ArrowDown'), argsFor(lifted)) as { y: number }
+    expect(b.y).not.toBe(a.y)
+  })
+
+  it('Shift moves an hour', () => {
+    const { ref, getter } = setup()
+    getter(key('ArrowDown', true), argsFor(lifted))
+    expect(ref.current).toEqual({ date: '2026-12-03', minutes: 660 })
+  })
+
+  it('left and right change the day and keep the hour', () => {
+    const { ref, getter } = setup()
+    const next = getter(key('ArrowRight'), argsFor(lifted)) as { x: number }
+    expect(ref.current).toEqual({ date: '2026-12-04', minutes: 600 })
+    expect(next.x).toBeCloseTo(250)
+  })
+
+  it('crossing the end of the day enters the next one at 06:00', () => {
+    const { ref, getter } = setup({ date: '2026-12-03', minutes: 1425 })
+    getter(key('ArrowDown'), argsFor(lifted))
+    expect(ref.current).toEqual({ date: '2026-12-04', minutes: 360 })
+  })
+
+  it('stays put at the edge of the visible days', () => {
+    const { ref, getter } = setup({ date: '2026-12-04', minutes: 600 })
+    expect(getter(key('ArrowRight'), argsFor(lifted))).toBeUndefined()
+    expect(ref.current).toEqual({ date: '2026-12-04', minutes: 600 })
+  })
+
+  it('an untimed task starts from the all-day row', () => {
+    const { ref, getter } = setup()
+    getter(key('ArrowLeft'), argsFor({ itemId: 'a', title: 'A', date: '2026-12-03' }))
+    expect(ref.current).toEqual({ date: '2026-12-02', minutes: null })
+  })
+
+  it('other keys are left to the default handler', () => {
+    const { getter } = setup()
+    const event = key('KeyX')
+    expect(getter(event, argsFor(lifted))).toBeUndefined()
+    expect(event.preventDefault).not.toHaveBeenCalled()
+  })
+
+  it('a task that is not on a visible week cell keeps the neighbour jumps', () => {
+    const { ref, getter } = setup()
+    const next = getter(key('ArrowRight'), argsFor({ itemId: 'a', title: 'A', date: null })) as { x: number }
+    expect(ref.current).toBeNull()
+    // The neighbour jump goes to the next cell centre to the right of the item (150 -> 250).
+    expect(next.x).toBeGreaterThan(150)
+  })
+})
