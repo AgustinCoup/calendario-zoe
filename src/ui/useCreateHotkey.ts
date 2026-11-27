@@ -13,13 +13,21 @@ export function isTextTarget(target: EventTarget | null): boolean {
   )
 }
 
+/**
+ * The guard shared by the bare-key shortcuts (N, 1-4): no modifier, not a repeat, not claimed by someone else,
+ * not an IME key and not typed in a text field.
+ */
+export function isPlainHotkey(e: KeyboardEvent): boolean {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return false
+  return !(e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === IME_KEY_CODE || isTextTarget(e.target))
+}
+
 /** Calls `onPress` on a bare `N` outside text fields; disabled while a dialog is open. */
 export function useCreateHotkey(onPress: () => void, isEnabled: boolean) {
   useEffect(() => {
     if (!isEnabled) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
-      if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === IME_KEY_CODE || isTextTarget(e.target)) return
+      if (e.key.toLowerCase() !== 'n' || !isPlainHotkey(e)) return
       e.preventDefault()
       onPress()
     }

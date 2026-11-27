@@ -37,7 +37,7 @@ const pendingCount = (n: number) => (n === 1 ? '1 tarea pendiente' : `${n} tarea
 /** The load in words (colour is not the only signal): the pending tasks, after the total when some are finished. */
 const loadLabel = (count: number, pending: number) =>
   pending === 0 ? taskCount(count) : pending === count ? pendingCount(pending) : `${taskCount(count)}, ${pendingCount(pending)}`
-const cellLabel = (key: DateKey, count: number, pending: number, due: string) =>
+export const cellLabel = (key: DateKey, count: number, pending: number, due: string) =>
   `${format(parseDateKey(key), "EEEE d 'de' MMMM 'de' yyyy", { locale: es })}, ${loadLabel(count, pending)}${due && `, ${due}`}`
 
 /** Empty day: its own parchment; only finished tasks: plain parchment; else the folder blend by load and date. */

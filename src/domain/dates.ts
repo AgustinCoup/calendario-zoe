@@ -67,3 +67,24 @@ export function sameDayInShiftedMonth(
   const lastDay = new Date(target.year, target.monthIndex + 1, 0).getDate()
   return toDateKey(new Date(target.year, target.monthIndex, Math.min(dayOfMonth, lastDay)))
 }
+
+const DAYS_PER_WEEK = 7
+
+/** `key` moved by `delta` calendar days (local dates: a clock change never shifts the result). */
+export function shiftDays(key: DateKey, delta: number): DateKey {
+  const d = parseDateKey(key)
+  return toDateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta))
+}
+
+/** The Monday on or before `key`. */
+export function mondayOf(key: DateKey): DateKey {
+  return shiftDays(key, -((parseDateKey(key).getDay() + 6) % DAYS_PER_WEEK))
+}
+
+/** `count` Monday-to-Sunday rows; the first is the week that contains `anchor`. */
+export function weeksFrom(anchor: DateKey, count: 1 | 2 | 3): DateKey[][] {
+  const first = mondayOf(anchor)
+  return Array.from({ length: count }, (_, w) =>
+    Array.from({ length: DAYS_PER_WEEK }, (_, d) => shiftDays(first, w * DAYS_PER_WEEK + d)),
+  )
+}

@@ -1,0 +1,201 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { DndShell } from '../../dnd/DndShell'
+import { weeksFrom } from '../../domain/dates'
+import { GENERAL_FOLDER } from '../../domain/folders'
+import type { Folder, Item } from '../../domain/types'
+import { readStyle } from '../../test-utils/cssSource'
+import { resolveColor } from '../../test-utils/tokens'
+import { AA_TEXT, contrastRatio, textColorOn } from '../contrast'
+import { FoldersContext } from '../FoldersContext'
+import { TIMELINE_RANGES } from './timelineLayout'
+import { WeekGrid } from './WeekGrid'
+
+const TODAY = '2026-11-25'
+const item = (id: string, over: Partial<Item> = {}): Item => ({
+  id, title: `Tarea ${id}`, date: TODAY, folderId: 'general', done: false, createdAt: 1, ...over,
+})
+
+interface Options {
+  items?: Item[]
+  count?: 1 | 2 | 3
+  folders?: Folder[]
+  onOpenDay?: (key: string, el: HTMLElement) => void
+  onOpenTask?: (id: string, el: HTMLElement) => void
+  range?: 'day' | 'full'
+}
+const renderWeeks = ({ items = [], count = 2, folders = [GENERAL_FOLDER], onOpenDay = vi.fn(), onOpenTask = vi.fn(), range = 'day' }: Options = {}) =>
+  render(
+    <FoldersContext.Provider value={folders}>
+      <DndShell items={items} dispatch={vi.fn()}>
+        <WeekGrid
+          weeks={weeksFrom(TODAY, count)}
+          items={items}
+          today={TODAY}
+          range={TIMELINE_RANGES[range]}
+          onOpenDay={onOpenDay}
+          onOpenTask={onOpenTask}
+        />
+      </DndShell>
+    </FoldersContext.Provider>,
+  )
+
+const cell = (key: string) => document.querySelector(`[role="gridcell"][data-date="${key}"]`) as HTMLElement
+
+describe('WeekGrid', () => {
+  it.each([1, 2, 3] as const)('draws %i rows of 7 cells starting on the Monday of the first week', (count) => {
+    renderWeeks({ count })
+    const cells = screen.getAllByRole('gridcell')
+    expect(cells).toHaveLength(7 * count)
+    expect(cells[0]).toHaveAttribute('data-date', '2026-11-23')
+    expect(screen.getAllByRole('row').length).toBeGreaterThanOrEqual(count)
+    expect(screen.getAllByRole('columnheader')).toHaveLength(7)
+  })
+
+  it('marks today and names the day, its load and the date in the accessible name', () => {
+    renderWeeks({ items: [item('a'), item('b', { done: true })] })
+    expect(cell(TODAY)).toHaveAttribute('aria-current', 'date')
+    expect(cell(TODAY)).toHaveAccessibleName(/miércoles 25 de noviembre de 2026, 2 tareas, 1 tarea pendiente/)
+    expect(cell('2026-11-26')).toHaveAccessibleName(/sin tareas/)
+  })
+
+  it('shows the untimed tasks in the all-day strip and the timed ones on the timeline', () => {
+    renderWeeks({ items: [item('allday'), item('timed', { start: '10:00', durationMin: 90 })] })
+    const strip = within(cell(TODAY)).getByTestId('allday-strip')
+    expect(within(strip).getByText('Tarea allday')).toBeInTheDocument()
+    expect(within(strip).queryByText(/Tarea timed/)).not.toBeInTheDocument()
+    const block = within(within(cell(TODAY)).getByTestId('day-timeline')).getByTestId('task-block')
+    expect(block).toHaveTextContent('10:00')
+    expect(block.style.top).toMatch(/%$/)
+    expect(block.style.height).toMatch(/%$/)
+  })
+
+  it('never writes "+N más": every task is drawn however many there are', () => {
+    const many = Array.from({ length: 12 }, (_, i) => item(`t${i}`, { start: '09:00' }))
+    renderWeeks({ items: many })
+    expect(screen.queryByText(/más/)).not.toBeInTheDocument()
+    expect(screen.getAllByTestId('task-block')).toHaveLength(12)
+  })
+
+  it('splits overlapping blocks into side-by-side columns', () => {
+    renderWeeks({ items: [item('a', { start: '09:00' }), item('b', { start: '09:30' })] })
+    const [a, b] = within(cell(TODAY)).getAllByTestId('task-block')
+    expect(a.style.width).toBe('50%')
+    expect(a.style.left).toBe('0%')
+    expect(b.style.left).toBe('50%')
+  })
+
+  it('shows more of the day when the range is the full day', () => {
+    const { unmount } = renderWeeks({ items: [item('a', { start: '12:00', durationMin: 60 })], range: 'day' })
+    const dayTop = parseFloat(within(cell(TODAY)).getByTestId('task-block').style.top)
+    unmount()
+    renderWeeks({ items: [item('a', { start: '12:00', durationMin: 60 })], range: 'full' })
+    expect(parseFloat(within(cell(TODAY)).getByTestId('task-block').style.top)).toBeCloseTo(50)
+    expect(dayTop).toBeCloseTo(((720 - 360) / 1080) * 100)
+  })
+
+  it('opens the same popover target when a block is clicked, and not the day', async () => {
+    const onOpenTask = vi.fn()
+    const onOpenDay = vi.fn()
+    renderWeeks({ items: [item('a', { start: '09:00' })], onOpenTask, onOpenDay })
+    await userEvent.click(screen.getByTestId('task-block'))
+    expect(onOpenTask).toHaveBeenCalledWith('a', screen.getByTestId('task-block'))
+    expect(onOpenDay).not.toHaveBeenCalled()
+  })
+
+  it('opens the day on Enter and on Space over a cell, and on a click on it', async () => {
+    const onOpenDay = vi.fn()
+    renderWeeks({ onOpenDay })
+    const target = cell('2026-11-26')
+    target.focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.keyboard(' ')
+    await userEvent.click(target)
+    expect(onOpenDay).toHaveBeenCalledTimes(3)
+    expect(onOpenDay).toHaveBeenCalledWith('2026-11-26', target)
+  })
+
+  it('colours a block with its folder and keeps the text AA', () => {
+    const folder: Folder = { id: 'f1', name: 'Rojo', color: '#7a1f16', createdAt: 1 }
+    renderWeeks({ folders: [GENERAL_FOLDER, folder], items: [item('a', { start: '09:00', folderId: 'f1' })] })
+    const block = screen.getByTestId('task-block')
+    expect(block.style.backgroundColor).toBe('rgb(122, 31, 22)')
+    expect(contrastRatio(textColorOn('#7a1f16'), '#7a1f16')).toBeGreaterThanOrEqual(AA_TEXT)
+  })
+})
+
+describe('WeekGrid keyboard', () => {
+  const focused = () => (document.activeElement as HTMLElement).dataset.date
+
+  it('has a single tab stop: today', () => {
+    renderWeeks()
+    const stops = screen.getAllByRole('gridcell').filter((c) => c.tabIndex === 0)
+    expect(stops.map((c) => c.dataset.date)).toEqual([TODAY])
+  })
+
+  it('moves with the arrows across weeks and clamps at the edges', async () => {
+    renderWeeks({ count: 2 })
+    cell(TODAY).focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(focused()).toBe('2026-11-26')
+    await userEvent.keyboard('{ArrowDown}')
+    expect(focused()).toBe('2026-12-03')
+    await userEvent.keyboard('{ArrowDown}')
+    expect(focused()).toBe('2026-12-03')
+    await userEvent.keyboard('{ArrowUp}{ArrowUp}')
+    expect(focused()).toBe('2026-11-26')
+    cell('2026-11-23').focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(focused()).toBe('2026-11-23')
+    cell('2026-12-06').focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(focused()).toBe('2026-12-06')
+  })
+
+  it('wraps ArrowRight from Sunday to the next Monday', async () => {
+    renderWeeks({ count: 2 })
+    cell('2026-11-29').focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(focused()).toBe('2026-11-30')
+  })
+
+  it('goes to the ends of the row with Home and End', async () => {
+    renderWeeks()
+    cell(TODAY).focus()
+    await userEvent.keyboard('{End}')
+    expect(focused()).toBe('2026-11-29')
+    await userEvent.keyboard('{Home}')
+    expect(focused()).toBe('2026-11-23')
+  })
+
+  it('ignores PageUp and PageDown (stepping weeks is not part of this view yet)', () => {
+    renderWeeks()
+    cell(TODAY).focus()
+    expect(() => {
+      fireEvent.keyDown(cell(TODAY), { key: 'PageDown' })
+      fireEvent.keyDown(cell(TODAY), { key: 'PageUp' })
+    }).not.toThrow()
+    expect(focused()).toBe(TODAY)
+  })
+})
+
+describe('week styles', () => {
+  const css = readStyle('weeks.css')
+  const rule = (selector: string) => new RegExp(`${selector.replace(/[.[\]]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? ''
+
+  it('scrolls the timeline inside the cell instead of clipping or growing', () => {
+    expect(rule('.week-scroll')).toMatch(/overflow-y:\s*auto/)
+    expect(rule('.week-scroll')).toMatch(/min-height:\s*0/)
+  })
+
+  it('gives every row the same height', () => {
+    expect(rule('.weeks-grid')).toMatch(/repeat\(var\(--week-rows\),\s*minmax\(0,\s*1fr\)\)/)
+  })
+
+  it('keeps the hour ticks AA on the parchment cells', () => {
+    const tick = /\.hour-tick\s*\{[^}]*color:\s*(var\(--[\w-]+\)|#[0-9a-f]{6})/i.exec(css)?.[1] as string
+    for (const bg of ['--parch', '--empty']) {
+      expect(contrastRatio(resolveColor(tick), resolveColor(`var(${bg})`))).toBeGreaterThanOrEqual(AA_TEXT)
+    }
+  })
+})

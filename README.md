@@ -30,6 +30,17 @@ npm run e2e        # pruebas de extremo a extremo (antes: npx playwright install
   extiende sobre los días vacíos que tiene a la derecha, sin tapar nunca uno con tareas.
 - Si un día tiene más tareas de las que caben, aparece **"+N más"**; tócalo para abrir el día.
 
+#### Vistas: mes y semanas
+- En la barra, el selector **Mes | 1 sem | 2 sem | 3 sem** (o las teclas **`1`**–**`4`**) cambia la vista; el calendario recuerda la última.
+- En **semanas** cada fila es una semana (lunes a domingo) de altura igual; la primera es la que contiene hoy. Cada día muestra
+  arriba una franja con las tareas **de todo el día** y debajo una **línea de tiempo** de 06:00 a 24:00 con las tareas con hora
+  como bloques (alto según la duración; si se solapan, se reparten en columnas). Si no cabe, el día se desplaza por dentro:
+  nunca hay "+N más". El botón **24 h** de la barra amplía la línea de tiempo a 00:00–24:00 (y se recuerda).
+- El filtro por carpeta también oculta tareas en semanas. Clic en un bloque abre su globo; `Intro` sobre un día abre el día.
+- De Mes a semanas se parte de la semana de hoy; de semanas a Mes se vuelve al mes de la primera fila. El título de la barra sigue a la primera fila.
+- Las anotaciones se dibujan tenues y de solo lectura (de cada mes visible); para editarlas, vuelve a la vista Mes (el botón ✎ y `A` no funcionan en semanas).
+- Por ahora en semanas no se avanza de semana con la rueda, `Re Pág`/`Av Pág` ni las flechas de la barra; las flechas del teclado se detienen en los bordes visibles.
+
 #### Colores del día
 Cada día con tareas pendientes se tiñe con tres ejes independientes:
 - **Tono (qué color):** el promedio, en un espacio de color perceptual (OKLab), de los colores de
@@ -199,7 +210,8 @@ entorno de escritorio.
 | Tecla | Acción |
 |---|---|
 | `N` | Nueva tarea |
-| `A` | Entrar o salir del modo anotar |
+| `A` | Entrar o salir del modo anotar (solo en la vista Mes) |
+| `1` `2` `3` `4` | Vista Mes / 1 semana / 2 semanas / 3 semanas (misma guarda que `N` y `A`: no en campos de texto, con capas abiertas ni en modo anotar) |
 | `Esc` | Cerrar globo, día expandido o modo anotar (también desde un post-it o su texto) |
 | `M` | Levantar la tarea enfocada para moverla; flechas para elegir destino, `Espacio`/`Intro` para soltar, `Esc` para cancelar |
 | Flechas / `Enter` | Moverse entre días y abrir el seleccionado (con el foco en la celda; `Tab` recorre después las tareas de ese día) |

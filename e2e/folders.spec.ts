@@ -103,7 +103,7 @@ test('deleting a folder: moving keeps every task, removing needs the second conf
   await page.getByRole('button', { name: 'Mover 2 tareas a General' }).click()
   await expect(tab(page, 'work')).toHaveCount(0)
   await expect(tab(page, 'general')).toBeFocused()
-  await expect(page.locator('[aria-pressed="true"]')).toHaveCount(0)
+  await expect(page.locator('[data-folder-tab][aria-pressed="true"]')).toHaveCount(0)
   expect((await doc(page)).items.map((i: { folderId: string }) => i.folderId).sort()).toEqual(['general', 'general', 'general', 'home', 'home'])
   await expect(cell(page, '2026-11-24').locator('[data-item-id]')).toHaveCount(2)
 

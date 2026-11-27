@@ -9,16 +9,19 @@ interface Props {
   onOpen: (id: string, anchor: HTMLElement) => void
   /** True in the grid's roving tab-stop cell: only its tasks are reachable with Tab. */
   isTabStop?: boolean
+  /** A block laid on a day timeline: extra class and position (top/height/left/width) from the timeline. */
+  timeline?: CSSProperties
 }
 
-export function TaskBlock({ item, onOpen, isTabStop = false }: Props) {
+export function TaskBlock({ item, onOpen, isTabStop = false, timeline }: Props) {
   const drag = useItemDraggable(item, 'grid')
   const folders = useFolders()
   const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()
     onOpen(item.id, e.currentTarget)
   }
-  const style = (item.done ? { ...taskStyle(item, folders), '--done-edge': DONE_STRIPE_EDGE } : taskStyle(item, folders)) as CSSProperties
+  const surface = item.done ? { ...taskStyle(item, folders), '--done-edge': DONE_STRIPE_EDGE } : taskStyle(item, folders)
+  const style = { ...surface, ...timeline } as CSSProperties
   return (
     <button
       ref={drag.ref}
@@ -28,7 +31,7 @@ export function TaskBlock({ item, onOpen, isTabStop = false }: Props) {
       type="button"
       data-testid="task-block"
       data-item-id={item.id}
-      className={`task${item.done ? ' done' : ''}${drag.isDragging ? ' dragging' : ''}`}
+      className={`task${timeline ? ' timed' : ''}${item.done ? ' done' : ''}${drag.isDragging ? ' dragging' : ''}`}
       style={style}
       onClick={handleClick}
     >

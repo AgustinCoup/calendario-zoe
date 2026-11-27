@@ -9,7 +9,7 @@ import type { DateKey, Item } from '../domain/types'
 import { DayCell } from './DayCell'
 import { GRID_COLS, navigate } from './gridNav'
 
-const DAY_NAMES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+export const DAY_NAMES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const OPEN_KEYS = new Set(['Enter', ' '])
 
 interface Props {

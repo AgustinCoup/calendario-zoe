@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { lazyStorage, readRaw, writeRaw } from '../storage/safeStorage'
+import { lazyStorage, readRaw } from '../storage/safeStorage'
+import { PREFS_KEY, patchPrefs } from './prefsDoc'
 
 /**
  * The animation switch: follow the system's "reduce motion" setting, force animations on, or force them off.
@@ -8,7 +9,7 @@ import { lazyStorage, readRaw, writeRaw } from '../storage/safeStorage'
  */
 export type MotionPref = 'system' | 'on' | 'off'
 
-export const MOTION_PREFS_KEY = 'calendario-zoe:prefs:v1'
+export const MOTION_PREFS_KEY = PREFS_KEY
 const DEFAULT_PREF: MotionPref = 'system'
 const REDUCE_QUERY = '(prefers-reduced-motion: reduce)'
 const CYCLE: readonly MotionPref[] = ['system', 'on', 'off']
@@ -32,7 +33,7 @@ export function loadMotionPref(storage?: Storage): MotionPref {
 
 /** Best effort: a browser that cannot store simply forgets the choice (the app falls back to the system on reload). */
 export function saveMotionPref(pref: MotionPref, storage?: Storage): void {
-  writeRaw(lazyStorage(storage), MOTION_PREFS_KEY, JSON.stringify({ version: 1, motion: pref }))
+  patchPrefs({ motion: pref }, storage)
 }
 
 export const nextMotionPref = (pref: MotionPref): MotionPref => CYCLE[(CYCLE.indexOf(pref) + 1) % CYCLE.length]

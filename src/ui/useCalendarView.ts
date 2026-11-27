@@ -1,0 +1,64 @@
+import { useCallback, useMemo, useState } from 'react'
+import { weeksFrom } from '../domain/dates'
+import type { DateKey } from '../domain/types'
+import { loadTimelineRange, loadViewPref, saveTimelineRange, saveViewPref } from '../prefs/viewPref'
+import type { TimelineRangeName, ViewMode } from '../prefs/viewPref'
+import { useViewHotkeys } from './useViewHotkeys'
+
+type Month = { year: number; monthIndex: number }
+
+const WEEK_COUNT: Record<ViewMode, 0 | 1 | 2 | 3> = { month: 0, weeks1: 1, weeks2: 2, weeks3: 3 }
+const monthOf = (key: DateKey): Month => ({ year: Number(key.slice(0, 4)), monthIndex: Number(key.slice(5, 7)) - 1 })
+
+interface Options {
+  today: DateKey
+  month: Month
+  setMonth: (month: Month) => void
+  /** False while any layer, dialog, annotate mode or drag is up: the 1-4 keys then do nothing. */
+  hotkeysEnabled: boolean
+  /** Called before the view changes (closes the day panel and the popover). */
+  onBeforeChange: () => void
+}
+
+/**
+ * Which calendar view is showing (month, or 1/2/3 week rows) and what it needs: the weeks on screen, the timeline
+ * range, the month the top bar names. Month -> weeks starts from the week of today; weeks -> month goes to the
+ * month of the first visible row. Both choices are remembered in the prefs.
+ */
+export function useCalendarView({ today, month, setMonth, hotkeysEnabled, onBeforeChange }: Options) {
+  const [view, setView] = useState<ViewMode>(loadViewPref)
+  const [range, setRange] = useState<TimelineRangeName>(loadTimelineRange)
+  const [anchor, setAnchor] = useState<DateKey>(today)
+  const count = WEEK_COUNT[view]
+  const weeks = useMemo(() => (count === 0 ? [] : weeksFrom(anchor, count)), [anchor, count])
+
+  const changeView = useCallback(
+    (next: ViewMode) => {
+      if (next === view) return
+      onBeforeChange()
+      if (view === 'month') setAnchor(today)
+      else if (next === 'month') setMonth(monthOf(weeks[0][0]))
+      setView(next)
+      saveViewPref(next)
+    },
+    [view, today, weeks, setMonth, onBeforeChange],
+  )
+  const changeRange = useCallback((next: TimelineRangeName) => {
+    setRange(next)
+    saveTimelineRange(next)
+  }, [])
+  useViewHotkeys(changeView, hotkeysEnabled)
+
+  return {
+    view,
+    changeView,
+    range,
+    changeRange,
+    weeks,
+    isWeeks: count > 0,
+    /** The month the top bar names: the displayed one, or the one of the first visible week. */
+    labelMonth: count > 0 ? monthOf(weeks[0][0]) : month,
+  }
+}
+
+export type CalendarView = ReturnType<typeof useCalendarView>

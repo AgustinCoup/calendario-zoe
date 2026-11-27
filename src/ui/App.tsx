@@ -22,8 +22,7 @@ import { DayExpanded } from './DayExpanded'
 import { fallbackFocusTarget } from './focusFallback'
 import { FoldersContext } from './FoldersContext'
 import { ItemForm } from './ItemForm'
-import { MonthGrid } from './MonthGrid'
-import { MonthPager } from './MonthPager'
+import { CalendarViews } from './CalendarViews'
 import { StorageBanner } from './StorageBanner'
 import { TaskPopover } from './TaskPopover'
 import { FolderStrip } from './FolderStrip'
@@ -32,6 +31,8 @@ import { BurnLayer } from './burn/BurnLayer'
 import { collectBurnTargets } from './burn/burnTimeline'
 import { useBurnQueue } from './burn/useBurnQueue'
 import { TopBar } from './TopBar'
+import { ViewSwitcher } from './ViewSwitcher'
+import { useCalendarView } from './useCalendarView'
 import { useCreateHotkey } from './useCreateHotkey'
 import { useToday } from './useToday'
 
@@ -146,9 +147,11 @@ export function App() {
     clearPostItSelection()
   }, [clearPostItSelection])
   const toggleAnnotate = isAnnotating ? exitAnnotate : enterAnnotate
+  const isFree = !day && !open && !form && !isAnnotating && !dragActive && !isFolderDialogOpen
+  const calendarView = useCalendarView({ today, month, setMonth, hotkeysEnabled: isFree, onBeforeChange: closeDay })
   useAnnotateHotkeys({
     isAnnotating,
-    canEnter: !form && !open && !day && !dragActive && !isFolderDialogOpen,
+    canEnter: !form && !open && !day && !dragActive && !isFolderDialogOpen && !calendarView.isWeeks,
     isFormOpen: form !== null,
     canUndo: canUndoNow,
     canRedo: canRedoNow,
@@ -234,8 +237,10 @@ export function App() {
           />
         )}
         <TopBar
-          month={month}
+          month={calendarView.labelMonth}
           onShift={shift}
+          isWeekView={calendarView.isWeeks}
+          views={<ViewSwitcher view={calendarView.view} onChange={calendarView.changeView} range={calendarView.range} onRangeChange={calendarView.changeRange} />}
           onCreate={createToday}
           isAnnotating={isAnnotating}
           onToggleAnnotate={toggleAnnotate}
@@ -253,22 +258,17 @@ export function App() {
             />
           }
         />
-        <MonthPager
+        <CalendarViews
+          calendarView={calendarView}
           month={month}
-          enabled={!day && !open && !form && !isAnnotating && !dragActive && !isFolderDialogOpen}
-          onShift={shift}
-          renderMonth={(m, isLive) => (
-            <MonthGrid
-              month={m}
-              items={visibleItems}
-              today={today}
-              onOpenDay={openDay}
-              onOpenTask={openTask}
-              onShiftMonth={shift}
-              isInert={isAnnotating || !isLive}
-            />
-          )}
-          overlay={
+          items={visibleItems}
+          today={today}
+          onOpenDay={openDay} onOpenTask={openTask}
+          isAnnotating={isAnnotating}
+          canStepMonth={isFree}
+          onShiftMonth={shift}
+          annotationStorage={annotationStorage}
+          monthOverlay={
             <AnnotationLayer
               annotations={annotations}
               mode={isAnnotating}

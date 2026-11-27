@@ -5,7 +5,7 @@ import type { Seed } from './helpers'
 
 const GRID_CELLS = 42
 const OVERLAP_TOLERANCE_PX = 0.5
-const MAX_TABS = 12
+const MAX_TABS = 16 // the top bar has the view switcher's buttons before the grid
 const NOTE = 'Una nota larga para que algunas celdas se extiendan sobre sus vecinas vacías de la fila.'
 
 const DENSE: Seed[] = [
