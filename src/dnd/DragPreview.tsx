@@ -8,8 +8,10 @@ import type { WeekTarget } from './timeDrop'
 export function DragPreview({ item, target = null }: { item: Item; target?: WeekTarget | null }) {
   return (
     <div className={`drag-preview${target ? ' with-target' : ''}`} data-testid="drag-preview" style={folderSurface(item, useFolders())}>
-      {item.start && <em>{item.start}</em>}
-      {item.title}
+      <span className="drag-title">
+        {item.start && <em>{item.start}</em>}
+        {item.title}
+      </span>
       {target && <small className="drag-target">{describeWeekTarget(target)}</small>}
     </div>
   )

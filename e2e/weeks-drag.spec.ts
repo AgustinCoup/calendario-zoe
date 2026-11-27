@@ -171,8 +171,15 @@ async function arrowUntil(page: Page, key: string, text: RegExp) {
   await page.evaluate(() => new Promise<void>((done) => setTimeout(done, 0)))
   for (let i = 0; i < MAX_ARROW_PRESSES; i++) {
     const before = (await announcement(page).textContent()) ?? ''
+    const boxBefore = JSON.stringify(await page.getByTestId('drag-preview').boundingBox())
     await page.keyboard.press(key)
-    await expect(announcement(page)).not.toHaveText(before)
+    // A press always moves the preview; the announcement changes only when the target does. A lifted chip that
+    // overlaps its own folder tab is "over" that tab already, and its first jump lands on the tab's centre.
+    await expect
+      .poll(async () => ((await announcement(page).textContent()) ?? '') !== before || JSON.stringify(await page.getByTestId('drag-preview').boundingBox()) !== boxBefore)
+      .toBe(true)
+    // The live region may trail the move by a frame: give it a moment before judging, or the next press would overshoot.
+    await expect(announcement(page)).not.toHaveText(before, { timeout: 500 }).catch(() => undefined)
     if (text.test((await announcement(page).textContent()) ?? '')) return
   }
   throw new Error(`never announced ${text} after ${MAX_ARROW_PRESSES} presses of ${key}`)

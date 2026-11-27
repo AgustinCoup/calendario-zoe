@@ -347,11 +347,14 @@ button { font: inherit; color: inherit; }
 .cell.drop-over { outline: 3px solid var(--brass2); outline-offset: -3px; box-shadow: inset 0 0 18px color-mix(in srgb, var(--brass) 60%, transparent), 0 1px 4px #0007; }
 .tray.drop-over { outline: 2px solid var(--brass2); outline-offset: -2px; box-shadow: inset 0 0 14px color-mix(in srgb, var(--brass) 60%, transparent); }
 .drag-preview {
-  box-sizing: border-box; width: 100%; padding: 3px 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  box-sizing: border-box; position: relative; width: 100%; padding: 3px 9px;
   font-size: 15px; font-weight: 700; line-height: 1.2; cursor: grabbing;
   border: 1px solid #0005; border-radius: 3px; box-shadow: 0 6px 14px #000a;
 }
-/* In the weeks the preview also names the day and hour it would land on, so it may be wider than the block. */
-.drag-preview.with-target { width: max-content; min-width: 100%; max-width: 20em; }
-.drag-target { display: block; font-size: 12px; font-weight: 600; }
+.drag-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The label hangs below the preview: the overlay keeps its size, so its collision rect never changes mid-drag. */
+.drag-target {
+  position: absolute; left: 0; top: 100%; margin-top: 2px; padding: 1px 6px; box-sizing: border-box;
+  background: inherit; border: 1px solid #0005; border-radius: 3px; font-size: 12px; font-weight: 600; white-space: nowrap;
+}
 .drag-preview em { margin-right: 5px; font-style: normal; font-weight: 600; opacity: 0.8; font-size: 13px; }

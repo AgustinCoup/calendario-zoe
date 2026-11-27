@@ -4,6 +4,7 @@ import { useContext } from 'react'
 import type { Item } from '../domain/types'
 import { DndShell, handleDragEnd } from './DndShell'
 import { DragPreview } from './DragPreview'
+import { readStyle } from '../test-utils/cssSource'
 import { WeekDragContext } from './WeekDragContext'
 
 let captured: DndContextProps
@@ -142,6 +143,20 @@ describe('DndShell in the weeks', () => {
     expect(hits?.map((h) => h.id)).toEqual(['day:2026-12-04'])
     const { dispatch } = { dispatch: vi.fn() }
     expect(handleDragEnd(eventOf(weekOver('2026-12-03'), { activatorEvent: new KeyboardEvent('keydown') }), [item], dispatch, { date: '2026-12-04', minutes: 540 })).toMatchObject({ date: '2026-12-04', start: '09:00' })
+  })
+})
+
+describe('DragPreview target does not resize the overlay', () => {
+  // A keyboard drag measures the overlay for its collisions: if the label made it wider or taller, the rect would
+  // change between the announcement and the drop (seen as a drop on the neighbour tab). The label hangs below it.
+  const rule = (selector: string) => {
+    const start = readStyle('base.css').indexOf(selector + ' {')
+    return start < 0 ? '' : readStyle('base.css').slice(start, readStyle('base.css').indexOf('}', start))
+  }
+
+  it('the label is out of the flow and the preview has no size of its own for it', () => {
+    expect(rule('.drag-target')).toMatch(/position:\s*absolute/)
+    expect(rule('.drag-preview.with-target')).not.toMatch(/width|height/)
   })
 })
 
