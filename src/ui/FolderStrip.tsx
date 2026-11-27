@@ -174,7 +174,7 @@ export function FolderStrip({
   const panelFolder = isFolderPanel ? folderOf(activeFolderId) : null
   const panelItems = panelFolder ? panelOrder(items.filter((i) => i.folderId === panelFolder.id)) : panelOrder(undated)
   const editing = dialog?.kind === 'edit' ? folderOf(dialog.folderId) : null
-  const deleting = dialog?.kind === 'delete' ? folderOf(dialog.folderId) : null
+  const deleting = dialog?.kind === 'delete' ? folderOf(dialog.folderId) : null
   // Another tab may delete the folder a dialog is about: the dialog stops rendering, so its state must go too
   // (a stale one would keep N, 1-4 and the wheel disabled).
   const isDialogOrphan = (dialog?.kind === 'edit' || dialog?.kind === 'delete') && !editing && !deleting
