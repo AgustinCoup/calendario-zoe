@@ -279,3 +279,20 @@ describe('WeekGrid page keys', () => {
     expect(document.activeElement).toBe(cell('2026-12-03'))
   })
 })
+
+describe('WeekGrid timelines on mount', () => {
+  const offset = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop')!
+  afterEach(() => Object.defineProperty(HTMLElement.prototype, 'offsetTop', offset))
+
+  it('scrolls each day to its first timed task, and to the top when it has none', () => {
+    Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.matches('.task.timed') ? (this.textContent?.includes('Tarde') ? 400 : 120) : 0
+      },
+    })
+    renderWeeks({ count: 1, items: [item('a', { title: 'Tarde', start: '15:00' }), item('b', { title: 'Alba', start: '08:00' })] })
+    expect(cell(TODAY).querySelector<HTMLElement>('.week-scroll')!.scrollTop).toBe(120)
+    expect(cell('2026-11-26').querySelector<HTMLElement>('.week-scroll')!.scrollTop).toBe(0)
+  })
+})

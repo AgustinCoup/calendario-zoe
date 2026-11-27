@@ -16,7 +16,7 @@ export interface StepScrollOptions {
   onStep: (direction: 1 | -1) => void
   /** How long a step animates; new gestures are ignored meanwhile. A function is read at every gesture (0 = no animation). */
   stepMs: number | (() => number)
-  /** A wheel this says to ignore (e.g. over an inner scroller that still has room) is left completely alone. */
+  /** A wheel the caller handles itself (it may scroll something): never steps and absorbs the rest of its gesture. */
   isIgnored?: (e: WheelEvent) => boolean
 }
 
@@ -45,10 +45,20 @@ export function useStepScroll(options: StepScrollOptions) {
   const onWheel = useCallback((e: WheelEvent) => {
     const { enabled, onStep, stepMs, isIgnored } = optionsRef.current
     // Disabled: no state change and no preventDefault, so inner scrolling and text fields keep working.
-    if (!enabled || e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || isIgnored?.(e)) return
-    e.preventDefault()
+    if (!enabled) return
     const g = gesture.current
-    if (e.timeStamp - g.lastEventAt > WHEEL_QUIET_MS) {
+    const isNewGesture = e.timeStamp - g.lastEventAt > WHEEL_QUIET_MS
+    if (isIgnored?.(e)) {
+      // The caller handled it (e.g. scrolled something): it belongs to the gesture, so what follows within the quiet
+      // gap is the same gesture and is absorbed, never a fresh one that could step.
+      g.accumulated = 0
+      g.isSpent = true
+      g.lastEventAt = e.timeStamp
+      return
+    }
+    if (e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+    e.preventDefault()
+    if (isNewGesture) {
       g.accumulated = 0
       g.isSpent = false
     }

@@ -61,6 +61,29 @@ describe('resolveWeekTarget', () => {
       expect(resolveWeekTarget(event, null)).toEqual({ date: '2026-12-03', start: '11:30' })
     })
 
+    it('uses the tracked pointer instead of the dnd-kit delta (short by the scroll of a pre-scrolled cell)', () => {
+      mountCell()
+      // dnd-kit says 90 px, the pointer really travelled 130: the block top is at 430 = 11:30.
+      const event = eventOf(weekOver('2026-12-03'), { activatorEvent: pointer(320), delta: { x: 0, y: 90 }, pointerY: 450 })
+      expect(resolveWeekTarget(event, null)).toEqual({ date: '2026-12-03', start: '11:30' })
+    })
+
+    it('measures the block where it is now, not where dnd-kit says it started', () => {
+      mountCell()
+      const block = document.createElement('div')
+      block.className = 'task'
+      block.dataset.itemId = 'a'
+      document.querySelector('.day-timeline')!.append(block)
+      const measure = vi.mocked(Element.prototype.getBoundingClientRect)
+      const base = measure.getMockImplementation()!
+      measure.mockImplementation(function (this: Element) {
+        return this === block ? (rectOf(250, 28) as DOMRect) : base.call(this)
+      })
+      // The stale initial top is 300; the block really is at 250: 250 + 130 = 380 -> minute 360 + 280 -> 10:45.
+      const event = eventOf(weekOver('2026-12-03'), { activatorEvent: pointer(320), delta: { x: 0, y: 130 } })
+      expect(resolveWeekTarget(event, null)).toEqual({ date: '2026-12-03', start: '10:45' })
+    })
+
     it('a pointer above the scrolling timeline means the all-day strip', () => {
       mountCell()
       const event = eventOf(weekOver('2026-12-03'), { activatorEvent: pointer(150), delta: { x: 0, y: 0 } })

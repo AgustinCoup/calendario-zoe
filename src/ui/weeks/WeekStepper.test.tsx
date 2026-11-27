@@ -54,6 +54,35 @@ describe('WeekStepper', () => {
     expect(onShift).not.toHaveBeenCalled()
   })
 
+  it('steps once for a long inertial gesture started over a day timeline', () => {
+    const onShift = vi.fn()
+    const { container } = render(
+      <WeekStepper firstWeek="2026-11-30" enabled onShift={onShift}>
+        <div className="week-scroll"><span data-testid="deep" /></div>
+      </WeekStepper>,
+    )
+    const deep = container.querySelector('[data-testid="deep"]')!
+    for (let i = 0; i < 25; i++) fireEvent.wheel(deep, { deltaY: 20 })
+    expect(onShift).toHaveBeenCalledTimes(1)
+    expect(onShift).toHaveBeenCalledWith(1)
+  })
+
+  it('Shift+wheel over a timeline scrolls it vertically and never steps (Chromium sends it as deltaX)', () => {
+    const onShift = vi.fn()
+    const { container } = render(
+      <WeekStepper firstWeek="2026-11-30" enabled onShift={onShift}>
+        <div className="week-scroll"><span data-testid="deep" /></div>
+      </WeekStepper>,
+    )
+    const scroller = container.querySelector<HTMLElement>('.week-scroll')!
+    const deep = container.querySelector('[data-testid="deep"]')!
+    fireEvent.wheel(deep, { deltaY: 100, shiftKey: true })
+    expect(scroller.scrollTop).toBe(100)
+    fireEvent.wheel(deep, { deltaX: 60, deltaY: 0, shiftKey: true })
+    expect(scroller.scrollTop).toBe(160)
+    expect(onShift).not.toHaveBeenCalled()
+  })
+
   it('leaves the wheel to a block that is being resized', () => {
     const onShift = vi.fn()
     const { container } = render(

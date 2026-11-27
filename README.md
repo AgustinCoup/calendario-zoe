@@ -47,8 +47,9 @@ npm run e2e        # pruebas de extremo a extremo (antes: npx playwright install
 - **Avanzar de semana:** la rueda o el trackpad mueven las filas **una semana** por gesto (sin límite, en ambos sentidos); también `Re Pág` / `Av Pág`
   con el foco en un día (el foco queda en el mismo día de la semana) y las flechas ↑ ↓ de la barra (ratón o `Tab`). Las filas se deslizan
   con una breve animación; con "reducir movimiento" o el interruptor de animaciones apagado saltan sin animar. Las mismas reglas que el mes lo desactivan:
-  día expandido, globo, formulario, diálogo, modo anotar, arrastre (también con teclado) y el modo `R` de duración. Si el puntero está sobre un día cuya línea de tiempo aún puede desplazarse,
-  la rueda la desplaza a ella en lugar de cambiar de semana.
+  día expandido, globo, formulario, diálogo, modo anotar, arrastre (también con teclado) y el modo `R` de duración. La rueda **siempre** cambia de semana, esté el puntero
+  donde esté de la vista; para desplazar la línea de tiempo de un día usa su barra de desplazamiento, el dedo o **`Mayús` + rueda** sobre ella (que no cambia de semana).
+  Cada día se abre ya desplazado hasta su primera tarea con hora (o al inicio del rango si no tiene), sin mover el foco ni la página.
 - Las flechas del teclado se mueven entre días y **se detienen en los bordes visibles** (igual que el borde del mes): no cambian de semana; para eso están `Re Pág` / `Av Pág`.
 - **Arrastrar en semanas:** una tarea se mueve entre días **y horas** (ajuste a 15 minutos; una vista previa dice el día y la hora de destino).
   Soltarla sobre la franja de arriba de un día (la de "todo el día") le quita la hora. Estira el **borde inferior** de un bloque con hora para cambiar su duración

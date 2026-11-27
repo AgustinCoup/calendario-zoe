@@ -1,4 +1,4 @@
-import { useContext, useMemo } from 'react'
+import { useContext, useLayoutEffect, useMemo, useRef } from 'react'
 import { dayDropId } from '../../dnd/resolveDrop'
 import { useDropTarget } from '../../dnd/useDropTarget'
 import { WeekDragContext } from '../../dnd/WeekDragContext'
@@ -26,6 +26,8 @@ interface Props {
   onOpenTask: (id: string, anchor: HTMLElement) => void
 }
 
+/** Share of the visible height left above the first task when a day opens on it. */
+const CONTEXT_ABOVE_FRACTION = 0.25
 const SHORT_MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
 /** The day number, with the month when it is the 1st (rows cross month boundaries). */
@@ -48,6 +50,14 @@ export function WeekDayCell({ dateKey, isToday, items, today, range, tabIndex, o
     () => ({ allDay: items.filter((i) => !i.start), timed: items.filter((i) => i.start) }),
     [items],
   )
+  // Each day opens on its first timed task (else the range start). Setting scrollTop moves nothing else: no focus, no page.
+  const scroller = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const tops = Array.from(scroller.current?.querySelectorAll<HTMLElement>('.task.timed') ?? [], (el) => el.offsetTop)
+    const el = scroller.current
+    // A little air above the task: flush against the edge, a drag would start inside the auto-scroll zone.
+    if (el) el.scrollTop = tops.length > 0 ? Math.max(0, Math.min(...tops) - el.clientHeight * CONTEXT_ABOVE_FRACTION) : 0
+  }, [range])
   const folders = useFolders()
   const pendingItems = items.filter((i) => !i.done)
   const pending = pendingItems.length
@@ -88,7 +98,7 @@ export function WeekDayCell({ dateKey, isToday, items, today, range, tabIndex, o
         </div>
       )}
       {/* tabIndex -1: a scrolling region would otherwise be a Tab stop of its own in some browsers */}
-      <div className="week-scroll" tabIndex={-1}>
+      <div ref={scroller} className="week-scroll" tabIndex={-1}>
         <DayTimeline items={timed} range={range} onOpenTask={onOpenTask} isTabStop={tabIndex === 0} ghost={ghost} revealGhost={isKeyboard} />
       </div>
     </div>

@@ -18,6 +18,8 @@ export interface WeekDragEvent {
   over: { id: string | number; data?: { current?: unknown } } | null
   activatorEvent?: Event
   delta?: { x: number; y: number }
+  /** Where the pointer really is (the shell tracks it). dnd-kit's delta is short by the scroll of a cell scrolled before the drag. */
+  pointerY?: number
 }
 
 /** The timeline range of the week cell a drag is over, or null for anything else (month cell, tray, folder tab...). */
@@ -32,6 +34,18 @@ export const targetOfCursor = (cursor: TimeCursor): WeekTarget => ({
 
 const cellOf = (date: DateKey): HTMLElement | null => document.querySelector<HTMLElement>(`[role="gridcell"][data-date="${date}"]`)
 
+/**
+ * Where the dragged block's top edge sat when the drag began. The block stays in its cell under the overlay, so it is
+ * measured live (every cell opens scrolled to its first task, and dnd-kit's initial rect does not follow that scroll).
+ * Falls back to dnd-kit's rect when the block cannot be measured (jsdom, hidden).
+ */
+function blockTop(event: WeekDragEvent): number | null {
+  const itemId = (event.active.data.current as Partial<DragData> | undefined)?.itemId
+  const rect = itemId ? document.querySelector(`.day-timeline [data-item-id="${itemId}"]`)?.getBoundingClientRect() : undefined
+  if (rect && rect.height > 0) return rect.top
+  return event.active.rect?.current.initial?.top ?? null
+}
+
 /** The all-day target for the cell, or its own time when the cell cannot be measured (jsdom, hidden). */
 function pointerTarget(event: WeekDragEvent, date: DateKey, range: TimeRange, own: string | null): WeekTarget {
   const cell = cellOf(date)
@@ -39,12 +53,13 @@ function pointerTarget(event: WeekDragEvent, date: DateKey, range: TimeRange, ow
   const timeline = cell?.querySelector('.day-timeline')
   const pointer = event.activatorEvent
   if (!scroller || !timeline || !pointer || !('clientY' in pointer)) return { date, start: own }
-  const pointerY = (pointer as PointerEvent).clientY + (event.delta?.y ?? 0)
+  const startY = (pointer as PointerEvent).clientY
+  const pointerY = event.pointerY ?? startY + (event.delta?.y ?? 0)
   // Above the scrolling timeline (the day number and the all-day strip): "all day".
   if (pointerY < scroller.getBoundingClientRect().top) return { date, start: null }
   // The block's own top edge (not the pointer) decides the time, so a block grabbed low still lands where it looks.
-  const initialTop = event.active.rect?.current.initial?.top
-  const top = initialTop === undefined || initialTop === null ? pointerY : initialTop + (event.delta?.y ?? 0)
+  const origin = blockTop(event)
+  const top = origin === null ? pointerY : origin + (pointerY - startY)
   return { date, start: resolveTimeDrop(top, timeline.getBoundingClientRect(), range).start }
 }
 

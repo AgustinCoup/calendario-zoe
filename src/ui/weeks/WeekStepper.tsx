@@ -3,13 +3,22 @@ import type { ReactNode } from 'react'
 import type { DateKey } from '../../domain/types'
 import { canAnimate } from '../MonthPager'
 import { useStepScroll } from '../useStepScroll'
-import { isScrollingInside } from './innerScroll'
 
 /** A week step only eases the rows in: short, because weeks are stepped often. */
 export const WEEK_STEP_MS = 220
 const EASE = 'cubic-bezier(0.2, 0.8, 0.3, 1)'
 const SLIDE = '5%'
 const RESIZING = '.task.resizing'
+const TIMELINE_SCROLLER = '.week-scroll'
+
+/** Shift+wheel over a day: scrolls that day's timeline vertically (browsers send it as deltaX). True when handled. */
+function scrollTimeline(e: WheelEvent): boolean {
+  const scroller = e.shiftKey && e.target instanceof Element ? e.target.closest<HTMLElement>(TIMELINE_SCROLLER) : null
+  if (!scroller) return false
+  e.preventDefault()
+  scroller.scrollTop += e.deltaY || e.deltaX
+  return true
+}
 
 interface Props {
   /** Monday of the first visible row: when it changes, the weeks moved. */
@@ -32,8 +41,8 @@ export function WeekStepper({ firstWeek, enabled, onShift, children }: Props) {
     enabled,
     onStep: onShift,
     stepMs: () => (canAnimate() ? WEEK_STEP_MS : 0),
-    // A block being resized (R or its handle) owns the gesture; a cell that can still scroll keeps the wheel.
-    isIgnored: (e) => wrap.current !== null && (wrap.current.querySelector(RESIZING) !== null || isScrollingInside(e, wrap.current)),
+    // A block being resized (R or its handle) owns the gesture; Shift+wheel scrolls a timeline. Any other wheel steps.
+    isIgnored: (e) => wrap.current?.querySelector(RESIZING) != null || scrollTimeline(e),
   })
   const attach = (el: HTMLDivElement | null) => {
     wrap.current = el

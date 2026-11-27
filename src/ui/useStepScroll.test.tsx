@@ -142,4 +142,27 @@ describe('useStepScroll isIgnored', () => {
     expect(onStep).not.toHaveBeenCalled()
     expect(e.preventDefault).not.toHaveBeenCalled()
   })
+
+  it('an ignored event still counts as part of the gesture: plain deltas right after it add no step', () => {
+    const onStep = vi.fn()
+    let ignore = true
+    const hook = renderHook(() => useStepScroll({ enabled: true, onStep, stepMs: STEP_MS, isIgnored: () => ignore }))
+    const send = (e: FakeWheel) => act(() => hook.result.current.handlers.onWheel(e as unknown as WheelEvent))
+    send(wheel(100, 1000))
+    ignore = false
+    // Within the quiet gap of the ignored event: the same gesture, so (documented) it is absorbed: 0 steps.
+    send(wheel(100, 1100))
+    send(wheel(100, 1200))
+    expect(onStep).not.toHaveBeenCalled()
+    // A pause longer than the quiet gap ends the gesture: the next one steps once.
+    send(wheel(100, 1200 + 151))
+    expect(onStep).toHaveBeenCalledTimes(1)
+  })
+
+  it('an ignored event is seen even when it is not a vertical wheel (deltaY 0)', () => {
+    const isIgnored = vi.fn(() => true)
+    const hook = renderHook(() => useStepScroll({ enabled: true, onStep: vi.fn(), stepMs: STEP_MS, isIgnored }))
+    act(() => hook.result.current.handlers.onWheel(wheel(0, 1000, { deltaX: 80 }) as unknown as WheelEvent))
+    expect(isIgnored).toHaveBeenCalled()
+  })
 })

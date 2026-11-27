@@ -8,7 +8,7 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import type { CollisionDetection, DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Item } from '../domain/types'
 import type { Action } from '../state/itemsReducer'
@@ -87,6 +87,17 @@ export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = fal
   const [isKeyboard, setIsKeyboard] = useState(false)
   const targetRef = useRef<WeekTarget | null>(null)
   const cursor = useRef<TimeCursor | null>(null)
+  // The pointer's own position during a pointer drag (see WeekDragEvent.pointerY).
+  const pointerY = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    if (activeId === null) return
+    const onMove = (e: PointerEvent) => (pointerY.current = e.clientY)
+    window.addEventListener('pointermove', onMove, true)
+    return () => {
+      window.removeEventListener('pointermove', onMove, true)
+      pointerY.current = undefined
+    }
+  }, [activeId])
   const weekGetter = useMemo(() => createWeekKeyboardGetter(cursor), [])
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
@@ -118,7 +129,7 @@ export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = fal
   )
 
   const track = (event: DragMoveEvent | DragOverEvent) => {
-    const next = resolveWeekTarget(event as WeekDragEvent, cursor.current)
+    const next = resolveWeekTarget({ ...(event as WeekDragEvent), pointerY: pointerY.current }, cursor.current)
     targetRef.current = next
     setIsKeyboard(cursor.current !== null)
     setTarget((previous) => (isSameTarget(previous, next) ? previous : next))
@@ -140,7 +151,7 @@ export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = fal
   const end = (event: DragEndEvent) => {
     const keyboardCursor = cursor.current
     reset()
-    const action = handleDragEnd(event, items, dispatch, keyboardCursor)
+    const action = handleDragEnd({ ...event, pointerY: pointerY.current } as DragEndEvent, items, dispatch, keyboardCursor)
     const id = itemIdOf(event)
     if (action && id) requestAnimationFrame(() => focusMovedItem(id))
   }

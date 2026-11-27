@@ -25,8 +25,12 @@ async function createTask(page: Page, title: string, folder: string, start: stri
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 
-test('journey: folder, timed tasks, post-it, weeks, drag across hours, stepping, month, burn, reload', async ({ page }) => {
+test('journey: folder, timed tasks, post-it, weeks, drag across hours, stepping, annotations, drag and burn after the step, month, reload', async ({ page }) => {
   await open(page, [])
+  // A December note, high in its band: it must follow its week row when the rows step.
+  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ version: 1, strokes: [], postits: [{ id: 'dic', x: 0.1, y: 0.02, w: 0.2, h: 0.04, text: 'Diciembre', color: 'amber' }] })), 'calendario-zoe:notes:v1:2026-12')
+  await page.reload()
+  await expect(page.locator('[role="gridcell"]')).toHaveCount(42)
 
   // A folder with its own colour, and two tasks with hours in it.
   await page.getByRole('button', { name: 'Nueva carpeta' }).click()
@@ -50,31 +54,37 @@ test('journey: folder, timed tasks, post-it, weeks, drag across hours, stepping,
   await expect(note).toHaveAttribute('readonly', '')
 
   // Weeks: the folder colour paints the day, the task sits on its hour.
-  await page.keyboard.press('2')
+  await page.keyboard.press('3') // two weeks: 23-29 Nov and 30 Nov - 6 Dec
   await settled(page)
   await expect(cell(page, TODAY).locator('[data-item-id]')).toHaveCount(1)
   const block = cell(page, TODAY).locator('[data-item-id]').first()
 
-  // Drag across days and hours: Wednesday 25 at 14:00.
+  // Drag across days and hours: Wednesday 25 at 12:00 (mid-height, clear of the auto-scroll edges).
   await block.hover()
   const from = (await block.boundingBox())!
   const to = (await cell(page, '2026-11-25').boundingBox())!
   const timeline = (await cell(page, '2026-11-25').locator('.day-timeline').boundingBox())!
-  const topY = timeline.y + (((14 * 60) - RANGE_START_MIN) / RANGE_MINUTES) * timeline.height
+  const topY = timeline.y + (((12 * 60) - RANGE_START_MIN) / RANGE_MINUTES) * timeline.height
   await page.mouse.down()
   await page.mouse.move(to.x + to.width / 2, topY + from.height / 2, { steps: DRAG_STEPS })
   await page.mouse.up()
   await expect.poll(async () => (await taskNamed(page, 'Pintar')).date).toBe('2026-11-25')
-  expect((await taskNamed(page, 'Pintar')).start).toBe('14:00')
+  expect((await taskNamed(page, 'Pintar')).start).toBe('12:00')
 
   // Step to the week of Cocinar (Mon 30 Nov): one wheel gesture = one week, the label follows, the colours stay.
-  const box = (await page.locator('.weeks-grid').boundingBox())!
-  await page.mouse.move(box.x + box.width / 2, box.y + 8)
+  const decNote = page.locator('.week-band[data-month="2026-12"]')
+  await expect(decNote).toHaveCount(1) // the 2-week view already shows 1-6 Dec, in its second row
+  const noteBefore = (await decNote.boundingBox())!.y
+  const body = (await cell(page, '2026-11-26').locator('.week-scroll').boundingBox())!
+  await page.mouse.move(body.x + body.width / 2, body.y + body.height / 2)
   await page.mouse.wheel(0, 100)
   await weeksSettled(page)
   expect(await firstRowDate(page)).toBe('2026-11-30')
   const cocinar = cell(page, '2026-12-02').locator('[data-item-id]')
   await expect(cocinar).toHaveCount(1)
+  // The annotation band followed its row: it is now the first row, higher than before the step.
+  await expect(decNote).toHaveCount(1)
+  expect((await decNote.boundingBox())!.y).toBeLessThan(noteBefore)
   expect(await cell(page, '2026-12-02').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--bgc'))).not.toBe('')
 
   // Filter by folder keeps working after the step.
@@ -83,6 +93,26 @@ test('journey: folder, timed tasks, post-it, weeks, drag across hours, stepping,
   await page.getByRole('button', { name: /^General, / }).click()
   await expect(cocinar).toHaveCount(1)
 
+  // Drag after the step: Cocinar to Thursday 3 Dec at 09:00 (the timeline opens on its first task, so aim by the clock).
+  const target = cell(page, '2026-12-03').locator('.day-timeline')
+  await cocinar.hover()
+  const grabbed = (await cocinar.boundingBox())!
+  const dest = (await target.boundingBox())!
+  const destY = dest.y + (((9 * 60) - RANGE_START_MIN) / RANGE_MINUTES) * dest.height
+  await page.mouse.down()
+  await page.mouse.move(dest.x + dest.width / 2, destY + grabbed.height / 2, { steps: DRAG_STEPS })
+  await page.mouse.up()
+  await expect.poll(async () => (await taskNamed(page, 'Cocinar')).date).toBe('2026-12-03')
+  expect((await taskNamed(page, 'Cocinar')).start).toBe('09:00')
+  // Burn in the weeks view: deleting a block deletes at once and a ghost burns.
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await cell(page, '2026-12-03').locator('[data-item-id]').click()
+  await page.getByRole('button', { name: 'Borrar' }).click()
+  await page.getByRole('button', { name: 'Sí, borrar' }).click()
+  expect(await taskNamed(page, 'Cocinar')).toBeUndefined()
+  await expect(page.getByTestId('burn-ghost')).toHaveCount(1)
+  await expect(page.getByTestId('burn-ghost')).toHaveCount(0, { timeout: 5000 })
+
   // Back to the month of the first visible week (December starts on Tuesday: 30 Nov is a December-grid day).
   await page.getByRole('button', { name: 'Semana siguiente' }).click()
   await weeksSettled(page)
@@ -90,19 +120,10 @@ test('journey: folder, timed tasks, post-it, weeks, drag across hours, stepping,
   await expect(heading(page)).toContainText('Diciembre')
   await monthSettled(page)
 
-  // Delete with the burn animation: the data goes at once, the ghost burns after it.
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await cell(page, '2026-12-02').locator('[data-item-id]').click()
-  await page.getByRole('button', { name: 'Borrar' }).click()
-  await page.getByRole('button', { name: 'Sí, borrar' }).click()
-  expect(await taskNamed(page, 'Cocinar')).toBeUndefined()
-  await expect(page.getByTestId('burn-ghost')).toHaveCount(1)
-  await expect(page.getByTestId('burn-ghost')).toHaveCount(0, { timeout: 5000 })
-
   // Reload: the data, the view and the post-it survive.
   await page.reload()
   await expect(page.locator('[role="gridcell"]')).toHaveCount(42)
-  expect((await taskNamed(page, 'Pintar')).start).toBe('14:00')
+  expect((await taskNamed(page, 'Pintar')).start).toBe('12:00')
   expect(await taskNamed(page, 'Cocinar')).toBeUndefined()
   expect(await page.evaluate((key) => localStorage.getItem(key), NOTE_KEY)).toContain('Recordar la pintura')
 })
