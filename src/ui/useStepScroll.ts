@@ -16,6 +16,8 @@ export interface StepScrollOptions {
   onStep: (direction: 1 | -1) => void
   /** How long a step animates; new gestures are ignored meanwhile. A function is read at every gesture (0 = no animation). */
   stepMs: number | (() => number)
+  /** A wheel this says to ignore (e.g. over an inner scroller that still has room) is left completely alone. */
+  isIgnored?: (e: WheelEvent) => boolean
 }
 
 interface Gesture {
@@ -41,9 +43,9 @@ export function useStepScroll(options: StepScrollOptions) {
   const gesture = useRef<Gesture>({ accumulated: 0, lastEventAt: -Infinity, isSpent: false, lockedUntil: -Infinity })
 
   const onWheel = useCallback((e: WheelEvent) => {
-    const { enabled, onStep, stepMs } = optionsRef.current
+    const { enabled, onStep, stepMs, isIgnored } = optionsRef.current
     // Disabled: no state change and no preventDefault, so inner scrolling and text fields keep working.
-    if (!enabled || e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+    if (!enabled || e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || isIgnored?.(e)) return
     e.preventDefault()
     const g = gesture.current
     if (e.timeStamp - g.lastEventAt > WHEEL_QUIET_MS) {

@@ -238,7 +238,7 @@ export function App() {
         )}
         <TopBar
           month={calendarView.labelMonth}
-          onShift={shift}
+          onShift={calendarView.isWeeks ? calendarView.shiftWeeks : shift}
           isWeekView={calendarView.isWeeks}
           views={<ViewSwitcher view={calendarView.view} onChange={calendarView.changeView} range={calendarView.range} onRangeChange={calendarView.changeRange} />}
           onCreate={createToday}
@@ -265,7 +265,7 @@ export function App() {
           today={today}
           onOpenDay={openDay} onOpenTask={openTask}
           isAnnotating={isAnnotating}
-          canStepMonth={isFree}
+          canStep={isFree}
           onShiftMonth={shift}
           annotationStorage={annotationStorage}
           monthOverlay={

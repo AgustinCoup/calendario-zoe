@@ -10,7 +10,7 @@ const ANNOTATE_ONLY_IN_MONTH = 'Anotar solo está disponible en la vista Mes'
 
 interface Props {
   month: { year: number; monthIndex: number }
-  onShift: (delta: number) => void
+  onShift: (delta: -1 | 1) => void
   onCreate: () => void
   isAnnotating: boolean
   onToggleAnnotate: () => void
@@ -18,7 +18,7 @@ interface Props {
   toolbar?: ReactNode
   /** The view switcher, between the month name and the buttons; it gives way to the brush strip while annotating. */
   views?: ReactNode
-  /** A week view shows: the month arrows rest (stepping weeks is not wired yet) and annotating is unavailable. */
+  /** A week view shows: the arrows step weeks (the caller's onShift) and annotating is unavailable. */
   isWeekView?: boolean
 }
 
@@ -26,8 +26,8 @@ export function TopBar({ month, onShift, onCreate, isAnnotating, onToggleAnnotat
   return (
     <header className="topbar" data-annotating={isAnnotating}>
       <div className="nav">
-        <button type="button" aria-label="Mes anterior" disabled={isWeekView} onClick={() => onShift(-1)}>↑</button>
-        <button type="button" aria-label="Mes siguiente" disabled={isWeekView} onClick={() => onShift(1)}>↓</button>
+        <button type="button" aria-label={isWeekView ? 'Semana anterior' : 'Mes anterior'} onClick={() => onShift(-1)}>↑</button>
+        <button type="button" aria-label={isWeekView ? 'Semana siguiente' : 'Mes siguiente'} onClick={() => onShift(1)}>↓</button>
       </div>
       <h1>
         {MONTH_NAMES[month.monthIndex]}

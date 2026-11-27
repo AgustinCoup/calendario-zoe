@@ -2,7 +2,8 @@ const DAYS_PER_WEEK = 7
 
 /**
  * Next focus for an arrow/Home/End key from `index` among `total` consecutive days laid out in rows of 7.
- * The edges of the visible weeks clamp. PageUp/PageDown (and any other key) return null: this view does not step.
+ * The edges of the visible weeks clamp, as the month grid's edges do: the arrows move between days and never step.
+ * Stepping weeks is PageUp/PageDown (handled by the grid) and the wheel; any other key returns null.
  */
 export function navigateWeeks(key: string, index: number, total: number): number | null {
   const row = Math.floor(index / DAYS_PER_WEEK)

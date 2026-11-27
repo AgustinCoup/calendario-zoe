@@ -1,5 +1,7 @@
 # Calendario Zoe — Tanda 2: carpetas de color, horarios y vistas (diseño)
 
+**Estado: construido** (tanda 2 completa). Carpetas (§3), colores del día (§4), hora y duración (§5), vistas Mes y 1/2/3 semanas con scroll por pasos (§6), datos y migración (§7), decisiones de detalle (§11), animación de quemar (§12b) y post-its solo editables al anotar (§12c) están implementados y probados (unitarias, extremo a extremo y cobertura). El scroll de semanas avanza una semana por paso; las flechas del teclado se detienen en los bordes visibles como las del mes (PageUp/PageDown cambian de semana), y la rueda se cede a la línea de tiempo de un día mientras esta aún puede desplazarse.
+
 Extiende `2026-11-24-calendario-design.md` (el diseño base sigue vigente salvo lo que este documento reemplaza: prioridades, calor por carga y "mes en rejilla única con flechas"). Origen: `ideasynotas.md`, "Tanda de ideas #2". **[Usuario]** = decidido por el usuario; **[Mi decisión]** = valor por defecto propuesto, corregible.
 
 ## 1. Intención

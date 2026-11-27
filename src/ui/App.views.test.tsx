@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mondayOf, todayKey } from '../domain/dates'
 import { GENERAL_FOLDER } from '../domain/folders'
@@ -67,25 +67,6 @@ describe('view switching', () => {
     await userEvent.click(view('Mes'))
     expect(gridCells()).toHaveLength(42)
     expect(document.querySelector(`[data-date="${first}"]`)).not.toBeNull()
-  })
-
-  it('disables the month arrows in the week views (stepping weeks belongs to a later step)', async () => {
-    render(<App />)
-    await userEvent.click(view('2 sem'))
-    expect(screen.getByRole('button', { name: 'Mes anterior' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Mes siguiente' })).toBeDisabled()
-  })
-
-  it('does not step on the wheel or PageDown in a week view', async () => {
-    render(<App />)
-    await userEvent.click(view('2 sem'))
-    const before = gridCells()[0].dataset.date
-    const label = heading()
-    fireEvent.wheel(screen.getByRole('grid'), { deltaY: 200 })
-    document.querySelector<HTMLElement>(`[data-date="${TODAY}"]`)!.focus()
-    await userEvent.keyboard('{PageDown}')
-    expect(gridCells()[0].dataset.date).toBe(before)
-    expect(heading()).toBe(label)
   })
 })
 

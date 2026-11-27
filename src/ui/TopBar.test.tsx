@@ -32,6 +32,17 @@ describe('TopBar', () => {
   })
 })
 
+describe('TopBar in a week view', () => {
+  it('names the arrows for weeks, keeps them enabled and calls onShift', async () => {
+    const onShift = vi.fn()
+    render(<TopBar month={{ year: 2026, monthIndex: 10 }} onShift={onShift} onCreate={() => {}} isAnnotating={false} onToggleAnnotate={() => {}} isWeekView />)
+    await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
+    expect(onShift.mock.calls).toEqual([[1], [-1]])
+    expect(screen.queryByRole('button', { name: /^Mes (anterior|siguiente)$/ })).not.toBeInTheDocument()
+  })
+})
+
 describe('TopBar animation switch', () => {
   it('stays in the bar, after the brush strip, in annotate mode', () => {
     render(

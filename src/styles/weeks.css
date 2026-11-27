@@ -100,9 +100,9 @@
 .topbar .view-switcher button[aria-pressed="true"] { background: color-mix(in srgb, var(--brass) 45%, transparent); color: var(--cream); }
 .topbar .view-switcher button:disabled { opacity: 0.5; cursor: not-allowed; }
 .topbar .nav button:disabled, .topbar .annotate-toggle:disabled { opacity: 0.5; cursor: not-allowed; }
-/* A phone: the month name gives way, the switcher tightens. */
+/* A phone: the month name gives way visually (still the page heading for assistive tech), the switcher tightens. */
 @media (max-width: 560px) {
-  .topbar h1 { display: none; }
+  .topbar h1 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .topbar { gap: 4px; }
   .topbar .view-switcher { gap: 2px; }
   .topbar .view-switcher button { padding: 0 3px; font-size: 12px; }

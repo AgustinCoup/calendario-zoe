@@ -132,3 +132,14 @@ describe('useStepScroll wheel', () => {
     expect(afterDetach.defaultPrevented).toBe(false)
   })
 })
+
+describe('useStepScroll isIgnored', () => {
+  it('leaves an ignored wheel completely alone (no step, no preventDefault)', () => {
+    const onStep = vi.fn()
+    const hook = renderHook(() => useStepScroll({ enabled: true, onStep, stepMs: STEP_MS, isIgnored: () => true }))
+    const e = wheel(100, 1000)
+    act(() => hook.result.current.handlers.onWheel(e as unknown as WheelEvent))
+    expect(onStep).not.toHaveBeenCalled()
+    expect(e.preventDefault).not.toHaveBeenCalled()
+  })
+})

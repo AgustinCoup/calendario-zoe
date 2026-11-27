@@ -42,6 +42,13 @@ export const settled = (page: Page) =>
 export const monthSettled = (page: Page) =>
   page.waitForFunction(() => document.querySelector('.pager-track[data-stepping="true"]') === null)
 
+/** Waits until a week step (the short entry animation of the rows) is over. */
+export const weeksSettled = (page: Page) =>
+  page.waitForFunction(() => (document.querySelector('.weeks-wrap')?.getAnimations().length ?? 0) === 0)
+
+/** The Monday in the first row of the week views. */
+export const firstRowDate = (page: Page) => page.locator('[role="gridcell"]').first().getAttribute('data-date')
+
 export const cell = (page: Page, date: string) => page.locator(`[role="gridcell"][data-date="${date}"]`)
 
 /** Presses Tab until `target` has focus, like a keyboard-only user (never a programmatic focus). */

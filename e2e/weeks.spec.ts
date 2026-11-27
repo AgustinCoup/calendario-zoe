@@ -83,28 +83,23 @@ test('a block opens the popover, Enter on the cell opens the day, and deleting r
   await weekBlock(page, 'Cena').click()
   await expect(page.getByRole('dialog', { name: 'Cena' })).toBeVisible()
   await page.getByRole('button', { name: 'Borrar' }).click()
-  await page.getByRole('button', { name: /Sí|Confirmar|Borrar/ }).last().click()
+  await page.getByRole('button', { name: 'Sí, borrar' }).click()
   await expect(weekBlock(page, 'Cena')).toHaveCount(0)
   await cell(page, '2026-11-24').focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('.day-panel')).toBeVisible()
 })
 
-test('the wheel and PageDown do not move the weeks, and arrows stop at the visible edges', async ({ page }) => {
+test('arrows stop at the visible edges (the wheel and the page keys step: see week-scroll.spec.ts)', async ({ page }) => {
   await page.keyboard.press('3')
-  await page.mouse.move(400, 400)
-  await page.mouse.wheel(0, 300)
-  await page.waitForTimeout(500)
-  await expect(page.locator('[role="gridcell"]').first()).toHaveAttribute('data-date', '2026-11-23')
   await cell(page, '2026-11-24').focus()
-  await page.keyboard.press('PageDown')
-  await expect(cell(page, '2026-11-24')).toBeFocused()
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
   await expect(cell(page, '2026-12-01')).toBeFocused()
   await page.keyboard.press('End')
   await page.keyboard.press('ArrowRight')
   await expect(cell(page, '2026-12-06')).toBeFocused()
+  expect(await page.locator('[role="gridcell"]').first().getAttribute('data-date')).toBe('2026-11-23')
 })
 
 test('annotating is unavailable in the week views, with an explanation', async ({ page }) => {
@@ -132,7 +127,9 @@ test('a 320x480 phone does not overflow in a week view and every switcher button
   }))
   expect(overflow.page).toBeLessThanOrEqual(0)
   expect(Math.max(...overflow.bar)).toBeLessThanOrEqual(320)
-  await expect(page.locator('h1')).toBeHidden()
+  // Hidden visually, not from assistive tech: still the page heading, but a 1px clipped box.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+  expect((await page.locator('h1').boundingBox())?.width).toBeLessThanOrEqual(1)
   for (const button of await page.getByRole('group', { name: 'Vista' }).getByRole('button').all()) {
     const box = await button.boundingBox()
     expect(box?.width).toBeGreaterThanOrEqual(24)

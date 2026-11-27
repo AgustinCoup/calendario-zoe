@@ -23,8 +23,10 @@ interface Options {
   onOpenDay?: (key: string, el: HTMLElement) => void
   onOpenTask?: (id: string, el: HTMLElement) => void
   range?: 'day' | 'full'
+  onShiftWeeks?: (delta: -1 | 1) => void
+  canStep?: boolean
 }
-const renderWeeks = ({ items = [], count = 2, folders = [GENERAL_FOLDER], onOpenDay = vi.fn(), onOpenTask = vi.fn(), range = 'day' }: Options = {}) =>
+const renderWeeks = ({ items = [], count = 2, folders = [GENERAL_FOLDER], onOpenDay = vi.fn(), onOpenTask = vi.fn(), range = 'day', onShiftWeeks, canStep = true }: Options = {}) =>
   render(
     <FoldersContext.Provider value={folders}>
       <DndShell items={items} dispatch={vi.fn()}>
@@ -35,6 +37,8 @@ const renderWeeks = ({ items = [], count = 2, folders = [GENERAL_FOLDER], onOpen
           range={TIMELINE_RANGES[range]}
           onOpenDay={onOpenDay}
           onOpenTask={onOpenTask}
+          onShiftWeeks={onShiftWeeks}
+          canStep={canStep}
         />
       </DndShell>
     </FoldersContext.Provider>,
@@ -242,5 +246,36 @@ describe('week styles', () => {
     for (const bg of ['--parch', '--empty']) {
       expect(contrastRatio(resolveColor(tick), resolveColor(`var(${bg})`))).toBeGreaterThanOrEqual(AA_TEXT)
     }
+  })
+})
+
+describe('WeekGrid page keys', () => {
+  it('asks to step a week on PageDown / PageUp from a focused day', async () => {
+    const onShiftWeeks = vi.fn()
+    renderWeeks({ onShiftWeeks })
+    cell('2026-11-25').focus()
+    await userEvent.keyboard('{PageDown}{PageUp}')
+    expect(onShiftWeeks.mock.calls).toEqual([[1], [-1]])
+  })
+
+  it('ignores them while stepping is disabled', async () => {
+    const onShiftWeeks = vi.fn()
+    renderWeeks({ onShiftWeeks, canStep: false })
+    cell('2026-11-25').focus()
+    await userEvent.keyboard('{PageDown}')
+    expect(onShiftWeeks).not.toHaveBeenCalled()
+  })
+
+  it('keeps focus on the same position after the rows shift by a week', () => {
+    const view = renderWeeks({ count: 2 })
+    cell('2026-11-26').focus()
+    view.rerender(
+      <FoldersContext.Provider value={[GENERAL_FOLDER]}>
+        <DndShell items={[]} dispatch={vi.fn()}>
+          <WeekGrid weeks={weeksFrom('2026-12-02', 2)} items={[]} today={TODAY} range={TIMELINE_RANGES.day} onOpenDay={vi.fn()} onOpenTask={vi.fn()} />
+        </DndShell>
+      </FoldersContext.Provider>,
+    )
+    expect(document.activeElement).toBe(cell('2026-12-03'))
   })
 })

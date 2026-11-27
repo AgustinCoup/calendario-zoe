@@ -1,12 +1,13 @@
 # Calendario Zoe
 
-Un calendario mensual a pantalla completa para planificar el día a día: tareas y eventos
-con carpetas de color, una bandeja de pendientes y anotaciones a mano alzada. Estética sobria de
+Un calendario a pantalla completa (mes o de una a tres semanas con líneas de tiempo) para planificar el día a día:
+tareas y eventos con carpetas de color y hora, una bandeja de pendientes y anotaciones a mano alzada. Estética sobria de
 bosque y pergamino. Todo se guarda en tu navegador; no hay cuentas ni servidor.
 
 > **Estado:** todas las funciones descritas aquí están construidas. El diseño completo está en
 > [`docs/superpowers/specs/`](docs/superpowers/specs/2026-11-24-calendario-design.md) y el
-> plan de trabajo en [`docs/superpowers/plans/`](docs/superpowers/plans/2026-11-24-calendario-zoe.md).
+> plan de trabajo en [`docs/superpowers/plans/`](docs/superpowers/plans/2026-11-24-calendario-zoe.md). La segunda tanda (carpetas, horas, semanas)
+> está descrita en [`2026-11-25-tanda2-design.md`](docs/superpowers/specs/2026-11-25-tanda2-design.md).
 
 ## Ponerlo en marcha
 
@@ -21,8 +22,12 @@ npm run e2e        # pruebas de extremo a extremo (antes: npx playwright install
 ## Cómo se usa
 
 ### El calendario
-- Ocupa **toda la pantalla**. Arriba, una barra mínima con las flechas **‹ ›** para cambiar
-  de mes; abajo, la bandeja de pendientes.
+- Ocupa **toda la pantalla**. Arriba, una barra mínima con las flechas **↑ ↓** (mes o semana
+  anterior / siguiente según la vista) y el selector de vista; abajo, la tira de carpetas con la bandeja de pendientes.
+- **Scroll por pasos:** en la vista Mes, la rueda o el trackpad avanzan **un mes entero** por gesto
+  (hacia abajo, el futuro; sin límite) con una animación de página; `Re Pág` / `Av Pág` y las flechas ↑ ↓ de la barra hacen lo mismo.
+  Una ráfaga larga (la inercia del trackpad) cuenta como un solo paso.
+  El scroll no actúa con un día expandido, un globo, un formulario, un diálogo, el modo anotar o un arrastre en curso, ni sobre la tira de carpetas.
 - La semana empieza en **lunes**. El día de hoy se marca en ámbar y con la etiqueta "hoy"; la marca pasa sola al día siguiente
   a medianoche (y al volver a una pestaña que estuvo dormida), sin recargar.
 - Los **días con tareas crecen** y muestran hora, título y descripción directamente en la
@@ -39,7 +44,16 @@ npm run e2e        # pruebas de extremo a extremo (antes: npx playwright install
 - El filtro por carpeta también oculta tareas en semanas. Clic en un bloque abre su globo; `Intro` sobre un día abre el día.
 - De Mes a semanas se parte de la semana de hoy; de semanas a Mes se vuelve al mes de la primera fila. El título de la barra sigue a la primera fila.
 - Las anotaciones se dibujan tenues y de solo lectura (de cada mes visible); para editarlas, vuelve a la vista Mes (el botón ✎ y `A` no funcionan en semanas).
-- Por ahora en semanas no se avanza de semana con la rueda, `Re Pág`/`Av Pág` ni las flechas de la barra; las flechas del teclado se detienen en los bordes visibles.
+- **Avanzar de semana:** la rueda o el trackpad mueven las filas **una semana** por gesto (sin límite, en ambos sentidos); también `Re Pág` / `Av Pág`
+  con el foco en un día (el foco queda en el mismo día de la semana) y las flechas ↑ ↓ de la barra (ratón o `Tab`). Las filas se deslizan
+  con una breve animación; con "reducir movimiento" o el interruptor de animaciones apagado saltan sin animar. Las mismas reglas que el mes lo desactivan:
+  día expandido, globo, formulario, diálogo, modo anotar, arrastre (también con teclado) y el modo `R` de duración. Si el puntero está sobre un día cuya línea de tiempo aún puede desplazarse,
+  la rueda la desplaza a ella en lugar de cambiar de semana.
+- Las flechas del teclado se mueven entre días y **se detienen en los bordes visibles** (igual que el borde del mes): no cambian de semana; para eso están `Re Pág` / `Av Pág`.
+- **Arrastrar en semanas:** una tarea se mueve entre días **y horas** (ajuste a 15 minutos; una vista previa dice el día y la hora de destino).
+  Soltarla sobre la franja de arriba de un día (la de "todo el día") le quita la hora. Estira el **borde inferior** de un bloque con hora para cambiar su duración
+  (de 15 minutos hasta las 24:00). Con teclado: enfoca el bloque, **`M`** lo levanta, **← →** cambian de día, **↑ ↓** mueven 15 minutos (`Mayús`: una hora),
+  **`Intro`** suelta y **`Esc`** cancela; **`R`** cambia la duración con ↑ ↓ (`Intro` acepta, `Esc` cancela).
 
 #### Colores del día
 Cada día con tareas pendientes se tiñe con tres ejes independientes:
@@ -66,9 +80,8 @@ está cerca, "vence hoy", "vence mañana", "vence en N días" o "vencida".
   "1500/1500", y un aviso dice que ya no se puede alargar más); solo una nota nueva o corta se
   limita a 1 000), carpeta, fecha, hora de inicio y duración (opcionales). Sin fecha, la tarea
   va a la bandeja de pendientes.
-- **Carpeta:** cada tarea pertenece a una carpeta ("General" por defecto) y se pinta con el
-  color de su carpeta; el texto es crema o tinta según el contraste (siempre AA). Las
-  prioridades ya no existen.
+- **Carpeta:** cada tarea pertenece a una carpeta ("General" por defecto, que no se puede eliminar) y se pinta con el
+  color de su carpeta; el texto es crema o tinta según el contraste (siempre AA).
 - **Hora y duración:** la hora (`HH:MM`) y la duración (minutos, múltiplo de 15, de 15 a
   1440) son opcionales; una duración necesita hora de inicio y la tarea no puede pasar de las
   24:00. Si hay hora sin duración se guarda solo la hora. En la rejilla del mes, las tareas con
@@ -86,6 +99,14 @@ está cerca, "vence hoy", "vence mañana", "vence en N días" o "vencida".
   cerrar el globo); `Esc` cierra el globo sin borrar. Bajo el título, el globo dice la fecha de
   la tarea ("martes 24 de noviembre de 2026") o "Sin fecha".
 - **Formulario:** si falta algo o es inválido, el foco va al primer campo con error.
+
+### Carpetas
+- La **tira de carpetas** (abajo) tiene una pestaña por carpeta, con su color y su número de tareas, y una pestaña "Sin fecha". **+ de la tira**
+  (`Nueva carpeta`) abre un diálogo con nombre (hasta 40 caracteres) y color: una paleta o un `#rrggbb` propio.
+- **Filtrar:** una pestaña filtra el calendario (mes y semanas) a las tareas de esa carpeta y abre la lista de sus tareas sobre la tira; otro clic o `Esc` quitan el filtro.
+- **Editar:** clic derecho, `F2` o `Mayús+F10` sobre una pestaña cambia nombre y color. Arrastrar una tarea sobre una pestaña la **cambia de carpeta** (la fecha no cambia).
+- **Eliminar** (`Supr` sobre la pestaña o desde el panel): si tiene tareas, el diálogo ofrece **"Mover N tareas a General"**, **eliminar la carpeta y sus tareas** (con una segunda confirmación,
+  "Sí, eliminar") o "Cancelar". Las tareas eliminadas se queman (ver abajo).
 
 ### Un día en detalle
 - Toca un día (su número o su celda) y **se expande al centro** con todo lo de ese día,
@@ -105,7 +126,12 @@ está cerca, "vence hoy", "vence mañana", "vence en N días" o "vencida".
   `Espacio` sobre una tarea siguen abriéndola. Desde la rejilla, `M` + flechas + `Espacio` mueve
   la tarea a cualquier día o a la bandeja; desde el panel de un día `M` + flechas
   + `Espacio` reordena las tareas sin hora. La **fecha** también se cambia con el globo de la tarea, **Editar** y el campo de fecha.
+- En las vistas de semanas, además, se arrastra entre horas y se estira la duración (ver "Vistas": `M`, flechas, `Mayús`, `Intro`, `Esc`, `R`).
 - Con el dedo: el arrastre táctil no está optimizado; usa el campo de fecha al editar.
+
+### Eliminar: la tarea se quema
+Al borrar una tarea (o las de una carpeta), el dato desaparece **al instante**; en su sitio queda un fantasma que se quema y cae como ceniza (un detalle visual,
+sin interacción, oculto a los lectores de pantalla; el borrado se anuncia aparte como "Tarea eliminada"). Con "reducir movimiento" o el interruptor de animaciones apagado no hay fantasma.
 
 ### Anotar encima del calendario
 Un modo aparte para dibujar sin molestar al resto.
@@ -124,7 +150,7 @@ Un modo aparte para dibujar sin molestar al resto.
 - **Salir:** botón "Salir" de la tira, `A` o `Esc`.
 - Las anotaciones pertenecen al **mes**: cada mes tiene las suyas, y al volver a él las
   encuentras donde las dejaste, incluso si cambias el tamaño de la ventana.
-- **Post-its:** botón "Nuevo post-it" de la tira (solo en modo anotar): aparece en el centro,
+- **Post-its (solo se editan en modo anotar):** botón "Nuevo post-it" de la tira: aparece en el centro,
   en ámbar, con el cursor ya en el texto. **Arrástralo desde cualquier parte** (cabecera, bordes,
   relleno o texto: basta moverse más de 4 px), **redimensiónalo desde la esquina inferior
   derecha**, cambia su **color** (ámbar, musgo, arcilla) o **bórralo** con los botones de su pie.
@@ -213,10 +239,11 @@ entorno de escritorio.
 | `A` | Entrar o salir del modo anotar (solo en la vista Mes) |
 | `1` `2` `3` `4` | Vista Mes / 1 semana / 2 semanas / 3 semanas (misma guarda que `N` y `A`: no en campos de texto, con capas abiertas ni en modo anotar) |
 | `Esc` | Cerrar globo, día expandido o modo anotar (también desde un post-it o su texto) |
-| `M` | Levantar la tarea enfocada para moverla; flechas para elegir destino, `Espacio`/`Intro` para soltar, `Esc` para cancelar |
+| `M` | Levantar la tarea enfocada para moverla; flechas para elegir destino (en semanas: ← → día, ↑ ↓ 15 min, `Mayús` 1 h), `Espacio`/`Intro` para soltar, `Esc` para cancelar |
 | Flechas / `Enter` | Moverse entre días y abrir el seleccionado (con el foco en la celda; `Tab` recorre después las tareas de ese día) |
 | Flechas / `Inicio` / `Fin` (en la bandeja) | Moverse entre los chips de pendientes; `Intro` abre el globo del chip |
-| `Re Pág` / `Av Pág` | Con el foco en la rejilla: mes anterior / siguiente |
+| `Re Pág` / `Av Pág` | Con el foco en la rejilla: mes (vista Mes) o semana (vistas de semanas) anterior / siguiente |
+| `R` | Con el foco en un bloque con hora (semanas): cambiar su duración con ↑ ↓ (`Intro` acepta, `Esc` cancela) |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Deshacer / rehacer (solo en modo anotar: trazos, goma y post-its) |
 | `Tab` / `Mayús+Tab` | En modo anotar: herramientas, interruptor de animaciones, luego post-its. Fuera: botones de la barra (incluido el interruptor), la rejilla (**una sola parada**; desde la celda enfocada, `Tab` recorre las tareas visibles de ese día y su "+N más", los demás días no suman paradas) y la bandeja (**una sola parada** para todos los chips) |
 | Flechas (en un post-it, solo en modo anotar) | Mover un 1 % del calendario; con `Mayús`, un 5 % |

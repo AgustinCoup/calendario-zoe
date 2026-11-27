@@ -52,6 +52,9 @@ describe('ViewSwitcher', () => {
   it('keeps every button at least 24px, and lets the group shrink on a phone', () => {
     const css = readStyle('weeks.css')
     expect(css).toMatch(/\.view-switcher button\s*\{[^}]*min-width:\s*24px[^}]*height:\s*24px/)
-    expect(css).toMatch(/@media \(max-width: 560px\)[\s\S]*\.topbar h1\s*\{\s*display:\s*none/)
+    const phone = css.slice(css.indexOf('@media (max-width: 560px)'))
+    // The month name is the page's only heading: hidden visually on a phone, never from assistive tech.
+    expect(phone).toMatch(/\.topbar h1\s*\{[^}]*clip-path:\s*inset\(50%\)/)
+    expect(phone).not.toMatch(/\.topbar h1\s*\{[^}]*display:\s*none/)
   })
 })

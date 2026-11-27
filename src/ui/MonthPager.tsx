@@ -25,7 +25,7 @@ interface Props {
 const ordinal = (m: Month) => m.year * 12 + m.monthIndex
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const label = (m: Month) => capitalize(format(new Date(m.year, m.monthIndex, 1), "MMMM 'de' yyyy", { locale: es }))
-const canAnimate = () => !prefersReducedMotion() && typeof Element.prototype.animate === 'function'
+export const canAnimate = () => !prefersReducedMotion() && typeof Element.prototype.animate === 'function'
 
 /**
  * Pages through months: a controlled transform, not scroll-snap, so exactly one month moves per step and the

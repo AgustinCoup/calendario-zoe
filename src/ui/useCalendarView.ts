@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from 'react'
-import { weeksFrom } from '../domain/dates'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { shiftDays, weeksFrom } from '../domain/dates'
 import type { DateKey } from '../domain/types'
 import { loadTimelineRange, loadViewPref, saveTimelineRange, saveViewPref } from '../prefs/viewPref'
 import type { TimelineRangeName, ViewMode } from '../prefs/viewPref'
@@ -8,6 +8,7 @@ import { useViewHotkeys } from './useViewHotkeys'
 type Month = { year: number; monthIndex: number }
 
 const WEEK_COUNT: Record<ViewMode, 0 | 1 | 2 | 3> = { month: 0, weeks1: 1, weeks2: 2, weeks3: 3 }
+const DAYS_PER_WEEK = 7
 const monthOf = (key: DateKey): Month => ({ year: Number(key.slice(0, 4)), monthIndex: Number(key.slice(5, 7)) - 1 })
 
 interface Options {
@@ -20,15 +21,19 @@ interface Options {
   onBeforeChange: () => void
 }
 
+const focusIsInGrid = () => document.activeElement?.closest('[role="grid"]') != null
+
 /**
  * Which calendar view is showing (month, or 1/2/3 week rows) and what it needs: the weeks on screen, the timeline
  * range, the month the top bar names. Month -> weeks starts from the week of today; weeks -> month goes to the
- * month of the first visible row. Both choices are remembered in the prefs.
+ * month of the first visible row; stepping moves the anchor one week. Both view choices
+ * are remembered in the prefs. A view change from a focused cell leaves focus on the new grid's tab stop.
  */
 export function useCalendarView({ today, month, setMonth, hotkeysEnabled, onBeforeChange }: Options) {
   const [view, setView] = useState<ViewMode>(loadViewPref)
   const [range, setRange] = useState<TimelineRangeName>(loadTimelineRange)
   const [anchor, setAnchor] = useState<DateKey>(today)
+  const keepGridFocus = useRef(false)
   const count = WEEK_COUNT[view]
   const weeks = useMemo(() => (count === 0 ? [] : weeksFrom(anchor, count)), [anchor, count])
 
@@ -36,6 +41,7 @@ export function useCalendarView({ today, month, setMonth, hotkeysEnabled, onBefo
     (next: ViewMode) => {
       if (next === view) return
       onBeforeChange()
+      keepGridFocus.current = focusIsInGrid()
       if (view === 'month') setAnchor(today)
       else if (next === 'month') setMonth(monthOf(weeks[0][0]))
       setView(next)
@@ -43,6 +49,19 @@ export function useCalendarView({ today, month, setMonth, hotkeysEnabled, onBefo
     },
     [view, today, weeks, setMonth, onBeforeChange],
   )
+  const shiftWeeks = useCallback(
+    (delta: -1 | 1) => {
+      onBeforeChange()
+      setAnchor((a) => shiftDays(a, delta * DAYS_PER_WEEK))
+    },
+    [onBeforeChange],
+  )
+  // The old grid is gone (month <-> weeks): focus would fall to <body>. A grid that kept its own focus is left alone.
+  useLayoutEffect(() => {
+    if (!keepGridFocus.current) return
+    keepGridFocus.current = false
+    if (document.activeElement?.getAttribute('role') !== 'gridcell') document.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')?.focus({ preventScroll: true })
+  }, [view, count])
   const changeRange = useCallback((next: TimelineRangeName) => {
     setRange(next)
     saveTimelineRange(next)
@@ -55,6 +74,7 @@ export function useCalendarView({ today, month, setMonth, hotkeysEnabled, onBefo
     range,
     changeRange,
     weeks,
+    shiftWeeks,
     isWeeks: count > 0,
     /** The month the top bar names: the displayed one, or the one of the first visible week. */
     labelMonth: count > 0 ? monthOf(weeks[0][0]) : month,
