@@ -6,7 +6,7 @@ const RANGE = { startMin: 360, endMin: 1440 }
 const item = (o: Partial<Item> = {}): Item => ({ id: 'a', title: 'A', date: '2026-12-03', folderId: 'general', done: false, createdAt: 1, ...o })
 
 const eventOf = (over: WeekDragEvent['over'], rest: Partial<WeekDragEvent> = {}, data: object = { itemId: 'a', title: 'A' }): WeekDragEvent => ({
-  active: { data: { current: data }, rect: { current: { initial: { top: 300 } } } },
+  active: { id: 'grid-drag:a', data: { current: data }, rect: { current: { initial: { top: 300 } } } },
   over,
   ...rest,
 })
@@ -82,6 +82,23 @@ describe('resolveWeekTarget', () => {
       // The stale initial top is 300; the block really is at 250: 250 + 130 = 380 -> minute 360 + 280 -> 10:45.
       const event = eventOf(weekOver('2026-12-03'), { activatorEvent: pointer(320), delta: { x: 0, y: 130 } })
       expect(resolveWeekTarget(event, null)).toEqual({ date: '2026-12-03', start: '10:45' })
+    })
+
+    it('measures a chip dragged from the folder panel by its own rect, not the timeline block of the same task', () => {
+      mountCell()
+      const block = document.createElement('div')
+      block.className = 'task'
+      block.dataset.itemId = 'a'
+      document.querySelector('.day-timeline')!.append(block)
+      const measure = vi.mocked(Element.prototype.getBoundingClientRect)
+      const base = measure.getMockImplementation()!
+      measure.mockImplementation(function (this: Element) {
+        return this === block ? (rectOf(900, 28) as DOMRect) : base.call(this)
+      })
+      // The chip started at 300 and the pointer moved 130: 430 -> 11:30 (the timeline block at 900 must be ignored).
+      const event = eventOf(weekOver('2026-12-03'), { activatorEvent: pointer(320), delta: { x: 0, y: 130 } })
+      event.active.id = 'tray-drag:a'
+      expect(resolveWeekTarget(event, null)).toEqual({ date: '2026-12-03', start: '11:30' })
     })
 
     it('a pointer above the scrolling timeline means the all-day strip', () => {

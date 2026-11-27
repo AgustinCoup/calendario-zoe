@@ -1,6 +1,7 @@
 import { toMinutes } from '../domain/duration'
 import type { DateKey, Item } from '../domain/types'
 import type { Action } from '../state/itemsReducer'
+import { GRID_DRAG_PREFIX } from './dragData'
 import type { DragData } from './dragData'
 import { formatMinutes, resolveTimeDrop } from './timeDrop'
 import type { TimeCursor, TimeRange, WeekTarget } from './timeDrop'
@@ -14,7 +15,7 @@ export interface WeekDropData {
 
 /** The part of a dnd-kit drag event the weeks need (a structural subset, so tests can build it by hand). */
 export interface WeekDragEvent {
-  active: { data: { current?: unknown }; rect?: { current: { initial: { top: number } | null } } }
+  active: { id: string | number; data: { current?: unknown }; rect?: { current: { initial: { top: number } | null } } }
   over: { id: string | number; data?: { current?: unknown } } | null
   activatorEvent?: Event
   delta?: { x: number; y: number }
@@ -41,7 +42,9 @@ const cellOf = (date: DateKey): HTMLElement | null => document.querySelector<HTM
  */
 function blockTop(event: WeekDragEvent): number | null {
   const itemId = (event.active.data.current as Partial<DragData> | undefined)?.itemId
-  const rect = itemId ? document.querySelector(`.day-timeline [data-item-id="${itemId}"]`)?.getBoundingClientRect() : undefined
+  // Only a grid block is still in its cell; a chip (folder panel, tray) is measured by dnd-kit's own rect.
+  const isGridDrag = String(event.active.id).startsWith(GRID_DRAG_PREFIX)
+  const rect = isGridDrag && itemId ? document.querySelector(`.day-timeline [data-item-id="${itemId}"]`)?.getBoundingClientRect() : undefined
   if (rect && rect.height > 0) return rect.top
   return event.active.rect?.current.initial?.top ?? null
 }

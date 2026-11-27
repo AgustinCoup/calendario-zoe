@@ -1,6 +1,6 @@
 # Calendario Zoe — diseño
 
-Fecha: 2026-11-24 · Estado: borrador para aprobación (construido; la tanda 2 lo extiende, ver `2026-11-25-tanda2-design.md`, y reemplaza prioridades, calor por carga y mes en rejilla única)
+Fecha: 2026-11-24 · Estado: construido (la tanda 2 lo extiende, ver `2026-11-25-tanda2-design.md`, y reemplaza prioridades, calor por carga y mes en rejilla única)
 
 Convención: lo que el usuario decidió está escrito sin marca. Lo que decidí yo
 (el asistente) lleva **[mi decisión]** y puede cambiarse.

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { FOLDER_PALETTE, GENERAL_FOLDER } from '../domain/folders'
+import { FOLDER_COLOR_NAMES, FOLDER_PALETTE, GENERAL_FOLDER } from '../domain/folders'
 import type { Folder } from '../domain/types'
 import { FolderDialog } from './FolderDialog'
 import { FoldersContext } from './FoldersContext'
@@ -19,7 +19,50 @@ const setup = (folder?: Folder) => {
   return { onSubmit, onCancel }
 }
 const nameInput = () => screen.getByLabelText('Nombre')
+const swatch = (hex: string) => FOLDER_COLOR_NAMES[hex]
 const colorInput = () => screen.getByLabelText('Otro color (#rrggbb)')
+
+describe('the colour palette', () => {
+  const radios = () => screen.getAllByRole('radio')
+
+  it('names each swatch in Spanish, never by its hex code', () => {
+    setup()
+    expect(radios().map((r) => r.getAttribute('aria-label'))).toEqual(FOLDER_PALETTE.map(swatch))
+    expect(radios().every((r) => !/^#/.test(r.getAttribute('aria-label') ?? ''))).toBe(true)
+  })
+
+  it('is a single Tab stop: the chosen swatch (or the first when none is)', async () => {
+    setup()
+    expect(radios().filter((r) => r.tabIndex === 0)).toEqual([radios()[0]])
+    await userEvent.click(radios()[3])
+    expect(radios().filter((r) => r.tabIndex === 0)).toEqual([radios()[3]])
+  })
+
+  it('Tab goes from the name straight to the palette and past it to the free colour', async () => {
+    setup()
+    await userEvent.tab()
+    expect(radios()[0]).toHaveFocus()
+    await userEvent.tab()
+    expect(colorInput()).toHaveFocus()
+  })
+
+  it('arrows move the choice and the focus, wrapping around', async () => {
+    const { onSubmit } = setup()
+    await userEvent.type(nameInput(), 'Casa')
+    await userEvent.tab()
+    await userEvent.keyboard('{ArrowRight}{ArrowDown}')
+    expect(radios()[2]).toHaveFocus()
+    expect(radios()[2]).toHaveAttribute('aria-checked', 'true')
+    await userEvent.keyboard('{ArrowLeft}{ArrowUp}{ArrowUp}')
+    expect(radios()[FOLDER_PALETTE.length - 1]).toHaveFocus()
+    await userEvent.keyboard('{Home}')
+    expect(radios()[0]).toHaveAttribute('aria-checked', 'true')
+    await userEvent.keyboard('{End}')
+    expect(radios()[FOLDER_PALETTE.length - 1]).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Crear' }))
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: 'Casa', color: FOLDER_PALETTE[FOLDER_PALETTE.length - 1] })
+  })
+})
 
 describe('creating', () => {
   it('shows the 12 palette colours and focuses the name', () => {
@@ -32,7 +75,7 @@ describe('creating', () => {
   it('submits the cleaned name with the chosen palette colour', async () => {
     const { onSubmit } = setup()
     await userEvent.type(nameInput(), '  Casa  ')
-    await userEvent.click(screen.getByRole('radio', { name: FOLDER_PALETTE[4] }))
+    await userEvent.click(screen.getByRole('radio', { name: swatch(FOLDER_PALETTE[4]) }))
     await userEvent.click(screen.getByRole('button', { name: 'Crear' }))
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: 'Casa', color: FOLDER_PALETTE[4] })
   })
@@ -104,8 +147,8 @@ describe('editing', () => {
   it('starts from the folder and allows keeping its own name', async () => {
     const { onSubmit } = setup(work)
     expect(nameInput()).toHaveValue('Trabajo')
-    expect(screen.getByRole('radio', { name: '#35629a', checked: true })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('radio', { name: FOLDER_PALETTE[0] }))
+    expect(screen.getByRole('radio', { name: swatch('#35629a'), checked: true })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: swatch(FOLDER_PALETTE[0]) }))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: 'Trabajo', color: FOLDER_PALETTE[0] })
   })
@@ -122,7 +165,7 @@ describe('editing', () => {
     const { onSubmit } = setup(GENERAL_FOLDER)
     expect(screen.queryByLabelText('Nombre')).toBeNull()
     expect(screen.getByText(/nombre de General no se puede cambiar/i)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('radio', { name: FOLDER_PALETTE[2] }))
+    await userEvent.click(screen.getByRole('radio', { name: swatch(FOLDER_PALETTE[2]) }))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: 'General', color: FOLDER_PALETTE[2] })
   })

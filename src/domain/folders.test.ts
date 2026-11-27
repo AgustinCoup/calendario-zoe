@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { contrastRatio } from '../ui/contrast'
 import { tokens } from '../test-utils/tokens'
 import {
-  FOLDER_PALETTE, GENERAL_FOLDER, GENERAL_FOLDER_ID, isValidFolderColor, validateFolderName,
+  FOLDER_COLOR_NAMES, FOLDER_PALETTE, GENERAL_FOLDER, GENERAL_FOLDER_ID, isValidFolderColor, validateFolderName,
 } from './folders'
 
 const MIN_TEXT_CONTRAST = 4.5
@@ -31,6 +31,15 @@ describe('FOLDER_PALETTE', () => {
 
   it.each(FOLDER_PALETTE.map((c) => [c]))('%s reaches 4.5:1 with the better of the ink and cream tokens', (color) => {
     expect(bestTextContrast(color)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
+  })
+})
+
+describe('FOLDER_COLOR_NAMES', () => {
+  it('names every palette colour with a distinct Spanish name, and only those', () => {
+    const names = FOLDER_PALETTE.map((c) => FOLDER_COLOR_NAMES[c])
+    expect(names.every((n) => typeof n === 'string' && n.length > 0)).toBe(true)
+    expect(new Set(names).size).toBe(FOLDER_PALETTE.length)
+    expect(Object.keys(FOLDER_COLOR_NAMES).sort()).toEqual([...FOLDER_PALETTE].sort())
   })
 })
 

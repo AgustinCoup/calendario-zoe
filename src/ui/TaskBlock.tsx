@@ -29,7 +29,7 @@ export function TaskBlock({ item, onOpen, isTabStop = false, timeline, timelineR
   }
   const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     // R (resize) is ours; everything else, M included, goes on to the drag sensor.
-    if (!resize.handleKey(e)) (drag.bind as { onKeyDown?: (e: KeyboardEvent<HTMLButtonElement>) => void }).onKeyDown?.(e)
+    if (!resize.handleKey(e, drag.isDragging)) (drag.bind as { onKeyDown?: (e: KeyboardEvent<HTMLButtonElement>) => void }).onKeyDown?.(e)
   }
   const surface = item.done ? { ...taskStyle(item, folders), '--done-edge': DONE_STRIPE_EDGE } : taskStyle(item, folders)
   const live =
@@ -60,7 +60,8 @@ export function TaskBlock({ item, onOpen, isTabStop = false, timeline, timelineR
         {item.note && <span className="task-note">{item.note}</span>}
         {timelineRange && item.start && <span className="resize-handle" aria-hidden="true" {...resize.handle} />}
       </button>
-      {resize.status && <span className="sr-only" role="status">{resize.status}</span>}
+      {/* Always mounted: a live region only announces text that changes inside it. */}
+      <span className="sr-only" role="status">{resize.status}</span>
     </>
   )
 }

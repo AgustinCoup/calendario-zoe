@@ -37,30 +37,27 @@ export function useResizeBlock(item: Item, range: TimelineRange | undefined, onR
     if (value !== null && value !== current) onResize(item.id, value)
   }, [cancel, current, item.id, onResize])
 
-  const handleKey = (e: KeyboardEvent<HTMLElement>): boolean => {
+  /** `isDragging`: a keyboard drag of this block is active; R then belongs to nobody (the drag keeps its arrows). */
+  const handleKey = (e: KeyboardEvent<HTMLElement>, isDragging = false): boolean => {
     if (live.current === null) {
       const isR = e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey
-      if (!isR || start === null || !range) return false
+      if (!isR || isDragging || start === null || !range) return false
       e.preventDefault()
       set(clampDuration(start, current))
       return true
     }
-    const stop = () => {
-      e.preventDefault()
-      e.stopPropagation()
-    }
+    // Every key but Tab is claimed and stopped here, so 1-4, N, A... fire nothing mid-gesture (the form, a view switch).
+    if (e.key === 'Tab') return false
+    e.preventDefault()
+    e.stopPropagation()
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      stop()
       set(clampDuration(start ?? 0, live.current + (e.key === 'ArrowDown' ? 1 : -1) * DURATION_STEP_MIN))
     } else if (e.key === 'Enter') {
-      stop()
       commit()
     } else if (e.key === 'Escape') {
-      stop()
       cancel()
     }
-    // Everything but Tab stays inside the gesture, so no other key (say M) starts something else meanwhile.
-    return e.key !== 'Tab'
+    return true
   }
 
   const follow = (e: PointerEvent<HTMLElement>) => {

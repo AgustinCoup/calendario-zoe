@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { DndShell } from '../dnd/DndShell'
 import type { Item } from '../domain/types'
 import { GENERAL_FOLDER } from '../domain/folders'
@@ -6,6 +6,7 @@ import { DONE_STRIPE_EDGE, textColorOn } from './folderColors'
 import { FoldersContext } from './FoldersContext'
 import { readStyle } from '../test-utils/cssSource'
 import { TaskBlock } from './TaskBlock'
+import { TIMELINE_RANGES } from './weeks/timelineLayout'
 
 const makeItem = (over: Partial<Item> = {}): Item => ({
   id: 'a',
@@ -100,5 +101,21 @@ describe('folder colour', () => {
   it('shows HH:MM before the title of a timed task and nothing for an untimed one', () => {
     renderIn(makeItem({ start: '09:30', title: 'Dentista' }))
     expect(screen.getByTestId('task-block')).toHaveTextContent('09:30Dentista')
+  })
+})
+
+describe('resize announcement', () => {
+  it('lives in a status region that exists before the resize starts, so the text is announced when it changes', () => {
+    const item = makeItem({ start: '10:00', durationMin: 60 })
+    render(
+      <DndShell items={[item]} dispatch={vi.fn()}>
+        <TaskBlock item={item} onOpen={vi.fn()} timeline={{ top: '10%' }} timelineRange={TIMELINE_RANGES.day} />
+      </DndShell>,
+    )
+    const region = screen.getByTestId('task-block').nextElementSibling as HTMLElement
+    expect(region).toHaveAttribute('role', 'status')
+    expect(region).toBeEmptyDOMElement()
+    fireEvent.keyDown(screen.getByTestId('task-block'), { key: 'r' })
+    expect(region).toHaveTextContent('Duración 1 h')
   })
 })

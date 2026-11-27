@@ -6,7 +6,10 @@ import { GENERAL_FOLDER } from '../../domain/folders'
 import type { Folder, Item } from '../../domain/types'
 import { readStyle } from '../../test-utils/cssSource'
 import { resolveColor } from '../../test-utils/tokens'
-import { AA_TEXT, contrastRatio } from '../contrast'
+import { FOLDER_PALETTE } from '../../domain/folders'
+import { AA_TEXT, contrastRatio, mix } from '../contrast'
+import { GRADIENT_LIGHTEN } from '../heatColors'
+import { baseColors } from '../DayCell'
 import { FoldersContext } from '../FoldersContext'
 import { TIMELINE_RANGES } from './timelineLayout'
 import { WeekGrid } from './WeekGrid'
@@ -240,11 +243,34 @@ describe('week styles', () => {
   it('gives every row the same height', () => {
     expect(rule('.weeks-grid')).toMatch(/repeat\(var\(--week-rows\),\s*minmax\(0,\s*1fr\)\)/)
   })
+})
 
-  it('keeps the hour ticks AA on the parchment cells', () => {
-    const tick = /\.hour-tick\s*\{[^}]*color:\s*(var\(--[\w-]+\)|#[0-9a-f]{6})/i.exec(css)?.[1] as string
-    for (const bg of ['--parch', '--empty']) {
-      expect(contrastRatio(resolveColor(tick), resolveColor(`var(${bg})`))).toBeGreaterThanOrEqual(AA_TEXT)
+describe('hour labels on tinted days (§4)', () => {
+  const tick = /\.hour-tick\s*\{[^}]*color:\s*([^;}]+)/i.exec(readStyle('weeks.css'))?.[1].trim() as string
+  const TONES = [...FOLDER_PALETTE, GENERAL_FOLDER.color, '#ffffff', '#000000', '#ffff00', '#0000ff']
+  const BODIES = [1, 2, 3, 5, 8]
+  const NEAR = [0, 0.25, 0.5, 1]
+  /** What the label draws with: the cell's own foreground when it inherits, else the declared token. */
+  const labelColor = (foreground: string) => (tick === 'inherit' || tick === 'currentColor' ? foreground : resolveColor(tick))
+
+  it('takes the cell foreground, so it is AA on every tint, load and proximity (both gradient stops)', () => {
+    for (const tone of TONES) {
+      for (const pending of BODIES) {
+        for (const near of NEAR) {
+          const { background, foreground } = baseColors(pending, pending, tone, near)
+          const color = labelColor(foreground)
+          for (const bg of [background, mix(background, '#ffffff', GRADIENT_LIGHTEN)]) {
+            expect(contrastRatio(color, bg), `${tone} x${pending} near ${near} on ${bg}`).toBeGreaterThanOrEqual(AA_TEXT)
+          }
+        }
+      }
+    }
+  })
+
+  it('stays AA on the empty and finished-only parchments', () => {
+    for (const [count, pending] of [[0, 0], [2, 0]]) {
+      const { background, foreground } = baseColors(count, pending, GENERAL_FOLDER.color, 0)
+      expect(contrastRatio(labelColor(foreground), background)).toBeGreaterThanOrEqual(AA_TEXT)
     }
   })
 })

@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { todayKey } from '../domain/dates'
-import { GENERAL_FOLDER } from '../domain/folders'
+import { FOLDER_COLOR_NAMES, GENERAL_FOLDER } from '../domain/folders'
 import { DEFAULT_STORAGE_KEY } from '../storage/itemStorage'
 import { App } from './App'
 
@@ -171,7 +171,7 @@ describe('creating and editing folders', () => {
     await userEvent.keyboard('{F2}')
     await userEvent.clear(screen.getByLabelText('Nombre'))
     await userEvent.type(screen.getByLabelText('Nombre'), 'Oficina')
-    await userEvent.click(screen.getByRole('radio', { name: '#9a3329' }))
+    await userEvent.click(screen.getByRole('radio', { name: FOLDER_COLOR_NAMES['#9a3329'] }))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(stored().folders[1]).toMatchObject({ id: 'work', name: 'Oficina', color: '#9a3329' })
   })
@@ -181,8 +181,23 @@ describe('creating and editing folders', () => {
     render(<App />)
     tab('general').focus()
     await userEvent.keyboard('{F2}')
-    await userEvent.click(screen.getByRole('radio', { name: '#4d6e3a' }))
+    await userEvent.click(screen.getByRole('radio', { name: FOLDER_COLOR_NAMES['#4d6e3a'] }))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(stored().folders[0]).toMatchObject({ id: 'general', name: 'General', color: '#4d6e3a' })
+  })
+})
+
+describe('another tab deletes the folder of an open dialog', () => {
+  it('N works again once the dialog is gone', async () => {
+    seed([task('a', 'general')])
+    render(<App />)
+    tab('work').focus()
+    await userEvent.keyboard('{F2}')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    seed([task('a', 'general')], [GENERAL_FOLDER])
+    act(() => { window.dispatchEvent(new StorageEvent('storage', { key: DEFAULT_STORAGE_KEY })) })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await userEvent.keyboard('n')
+    expect(screen.getByRole('dialog', { name: /tarea/i })).toBeInTheDocument()
   })
 })

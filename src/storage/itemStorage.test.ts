@@ -316,10 +316,18 @@ describe('v1 to v2 migration on load', () => {
     expect(createLocalItemStorage(s).load()).toMatchObject({ status: 'ok', issue: 'unavailable' })
   })
 
+  const v1WithExtra = (extra: Record<string, unknown>) =>
+    JSON.stringify({ version: 1, items: [{ id: 'a', title: 'A', date: '2026-11-24', priority: 'high', done: false, createdAt: 1, ...extra }] })
+
   it.each([
     ['invalid JSON', '{nope'],
     ['an invalid v1 document', JSON.stringify({ version: 1, items: [{ id: 'a' }] })],
     ['a v1-key document of a newer version', JSON.stringify({ version: 3, items: [] })],
+    // Unknown v1 fields that collide with v2 ones would make the migrated document fail its own schema on the next load.
+    ['a v1 item with a bad unknown start', v1WithExtra({ start: 5 })],
+    ['a v1 item with a bad unknown durationMin', v1WithExtra({ durationMin: 7 })],
+    ['a timed v1 item with a bad unknown order', v1WithExtra({ time: '09:00', order: 'x' })],
+    ['a v1 item with a bad unknown legacyTime', v1WithExtra({ legacyTime: 3 })],
   ])('flags %s in the v1 key as corrupt and writes nothing (never partially migrated)', (_n, raw) => {
     const s = fakeStorage()
     s.setItem(STORAGE_KEY_V1, raw)

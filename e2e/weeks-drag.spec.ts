@@ -277,3 +277,20 @@ test('a dated chip lifted from the tray in the weeks still reaches "Sin fecha" w
   await page.keyboard.press('Space')
   await expect.poll(async () => (await storedItem(page, 't1')).date).toBeNull()
 })
+
+test('a dated chip dragged from the folder panel lands on the hour it is dropped at, even when the task is also in the week', async ({ page }) => {
+  await openWeek(page, [{ id: 't1', title: 'Pendiente', date: '2026-11-24', start: '10:00', durationMin: 60 }])
+  await page.locator('[data-folder-tab="general"]').click()
+  const chip = page.locator('[data-tray-id="t1"]')
+  await expect(chip).toBeVisible()
+  await chip.hover()
+  const box = (await chip.boundingBox())!
+  const target = (await cell(page, '2026-11-26').boundingBox())!
+  const topY = await yAt(page, '2026-11-26', 15 * 60)
+  await page.mouse.down()
+  await page.mouse.move(target.x + target.width / 2, topY + box.height / 2, { steps: DRAG_STEPS })
+  await expect(cell(page, '2026-11-26').locator('.drop-ghost')).toBeVisible()
+  await page.mouse.up()
+  await expect.poll(async () => (await storedItem(page, 't1')).date).toBe('2026-11-26')
+  expect((await storedItem(page, 't1')).start).toBe('15:00')
+})

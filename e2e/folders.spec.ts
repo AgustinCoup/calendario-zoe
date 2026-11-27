@@ -38,7 +38,7 @@ test('creates a folder, recolours it and moves a task into it by dragging; the d
   await open(page, [{ id: 't1', title: 'Mover', date: '2026-11-24' }])
   await page.getByRole('button', { name: 'Nueva carpeta' }).click()
   await page.getByLabel('Nombre').fill('Casa')
-  await page.getByRole('radio', { name: '#4d6e3a' }).click()
+  await page.getByRole('radio', { name: 'Verde musgo' }).click()
   await page.getByRole('button', { name: 'Crear' }).click()
   await expect(page.getByRole('button', { name: 'Casa, 0 tareas' })).toBeVisible()
   const created = (await doc(page)).folders.find((f: { name: string }) => f.name === 'Casa')
@@ -47,7 +47,7 @@ test('creates a folder, recolours it and moves a task into it by dragging; the d
   // Recolour with the keyboard (F2 on the focused tab).
   await tab(page, created.id).focus()
   await page.keyboard.press('F2')
-  await page.getByRole('radio', { name: '#9a3329' }).click()
+  await page.getByRole('radio', { name: 'Rojo teja' }).click()
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(tab(page, created.id)).toBeFocused()
   await expect(tab(page, created.id)).toHaveCSS('background-color', 'rgb(154, 51, 41)')

@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { readStyle } from '../test-utils/cssSource'
+import { resolveColor } from '../test-utils/tokens'
+import { AA_TEXT, contrastRatio } from './contrast'
 import { ViewSwitcher } from './ViewSwitcher'
 
 const setup = (over: Partial<Parameters<typeof ViewSwitcher>[0]> = {}) => {
@@ -56,5 +58,23 @@ describe('ViewSwitcher', () => {
     // The month name is the page's only heading: hidden visually on a phone, never from assistive tech.
     expect(phone).toMatch(/\.topbar h1\s*\{[^}]*clip-path:\s*inset\(50%\)/)
     expect(phone).not.toMatch(/\.topbar h1\s*\{[^}]*display:\s*none/)
+  })
+
+  describe('pressed look (the view buttons and the 24 h toggle)', () => {
+    const annotations = readStyle('annotations.css')
+    const block = (selector: string) => new RegExp(`${selector.replace(/[[\]"]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(annotations)?.[1] ?? ''
+    const colorOf = (css: string, property: string) => resolveColor(new RegExp(`(?:^|[;\\s])${property}:\\s*([^;]+)`).exec(css)?.[1].trim() ?? '')
+    const pressed = block('.topbar button[aria-pressed="true"]')
+    const hover = block('.topbar button[aria-pressed="true"]:hover')
+
+    it('is not overridden by a more specific weeks rule that drops the shared AA-safe style', () => {
+      expect(readStyle('weeks.css').match(/[^}]*aria-pressed[^{]*\{[^}]*\}/g) ?? []).toEqual([])
+    })
+
+    it('reads AA: ink on an opaque brass, also on hover', () => {
+      expect(pressed).toMatch(/background:\s*var\(--brass\)/)
+      expect(contrastRatio(colorOf(pressed, 'color'), colorOf(pressed, 'background'))).toBeGreaterThanOrEqual(AA_TEXT)
+      expect(contrastRatio(colorOf(pressed, 'color'), colorOf(hover, 'background'))).toBeGreaterThanOrEqual(AA_TEXT)
+    })
   })
 })

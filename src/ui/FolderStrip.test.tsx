@@ -491,6 +491,21 @@ describe('managing from the strip', () => {
     await userEvent.keyboard('{Escape}')
     expect(onDialogChange).toHaveBeenLastCalledWith(false)
   })
+
+  it.each([
+    ['edit', '{F2}'],
+    ['delete', '{Delete}'],
+  ])('stops reporting an open %s dialog when another tab deletes its folder', async (_kind, key) => {
+    const onDialogChange = vi.fn()
+    const handlers = handlersOf({ onDialogChange })
+    const host = (folders: Folder[]) => <Host items={ITEMS} folders={folders} initial={null} handlers={handlers} />
+    const view = render(host([GENERAL_FOLDER, work]))
+    tab('work').focus()
+    await userEvent.keyboard(key)
+    expect(onDialogChange).toHaveBeenLastCalledWith(true)
+    view.rerender(host([GENERAL_FOLDER]))
+    expect(onDialogChange).toHaveBeenLastCalledWith(false)
+  })
 })
 
 describe('layout', () => {

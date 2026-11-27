@@ -19,6 +19,22 @@ export const FOLDER_PALETTE: readonly string[] = [
   '#27706e', '#8fb3e0', '#35629a', '#6b4a8c', '#c9a0dc', '#e59a9a',
 ]
 
+/** What a screen reader says for each palette colour (the hex code means nothing aloud). */
+export const FOLDER_COLOR_NAMES: Readonly<Record<string, string>> = {
+  '#9a3329': 'Rojo teja',
+  '#e8a06a': 'Naranja durazno',
+  '#d9a23c': 'Ámbar',
+  '#d6c45a': 'Amarillo mostaza',
+  '#4d6e3a': 'Verde musgo',
+  '#8fc19a': 'Verde menta',
+  '#27706e': 'Verde azulado',
+  '#8fb3e0': 'Azul cielo',
+  '#35629a': 'Azul acero',
+  '#6b4a8c': 'Violeta',
+  '#c9a0dc': 'Lila',
+  '#e59a9a': 'Rosa',
+}
+
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
 export const isValidFolderColor = (color: string): boolean => HEX_COLOR.test(color)

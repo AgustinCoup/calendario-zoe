@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 import { WeekDragContext } from '../../dnd/WeekDragContext'
 import type { WeekDragValue } from '../../dnd/WeekDragContext'
 import { weeksFrom } from '../../domain/dates'
@@ -84,15 +84,16 @@ describe('the resize handle', () => {
   it('R then arrows resizes the block live and Enter saves it', () => {
     const context = renderWeeks([TIMED])
     const block = document.querySelector('[data-item-id="t"]') as HTMLElement
+    const status = block.nextElementSibling as HTMLElement
     fireEvent.keyDown(block, { key: 'r' })
-    expect(screen.getByRole('status')).toHaveTextContent('Duración 1 h')
+    expect(status).toHaveTextContent('Duración 1 h')
     fireEvent.keyDown(block, { key: 'ArrowDown' })
     fireEvent.keyDown(block, { key: 'ArrowDown' })
     expect(parseFloat(block.style.height)).toBeCloseTo((90 / 1080) * 100, 3)
-    expect(screen.getByRole('status')).toHaveTextContent('Duración 1 h 30 min, termina a las 10:30')
+    expect(status).toHaveTextContent('Duración 1 h 30 min, termina a las 10:30')
     fireEvent.keyDown(block, { key: 'Enter' })
     expect(context.onResize).toHaveBeenCalledExactlyOnceWith('t', 90)
-    expect(screen.queryByRole('status')).toBeNull()
+    expect(status).toBeEmptyDOMElement()
   })
 
   it('Escape cancels and restores the height', () => {

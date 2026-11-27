@@ -13,13 +13,14 @@ interface ProbeProps {
   onResize: (id: string, d: number) => void
   onParentDown?: () => void
   onParentClick?: () => void
+  isDragging?: boolean
 }
 
-function Probe({ item, onResize, onParentDown, onParentClick }: ProbeProps) {
+function Probe({ item, onResize, onParentDown, onParentClick, isDragging = false }: ProbeProps) {
   const resize = useResizeBlock(item, DAY, onResize)
   return (
     <div className="day-timeline" data-testid="timeline">
-      <button data-testid="block" onKeyDown={(e) => resize.handleKey(e)} onBlur={resize.cancel} onPointerDown={onParentDown} onClick={onParentClick}>
+      <button data-testid="block" onKeyDown={(e) => resize.handleKey(e, isDragging)} onBlur={resize.cancel} onPointerDown={onParentDown} onClick={onParentClick}>
         {resize.durationMin ?? 'idle'}
         <span data-testid="handle" {...resize.handle} />
       </button>
@@ -115,6 +116,37 @@ describe('keyboard resize (R)', () => {
     fireEvent.blur(block)
     expect(block).toHaveTextContent('idle')
     expect(onResize).not.toHaveBeenCalled()
+  })
+})
+
+describe('resize mode keeps its keys to itself', () => {
+  it.each(['1', '2', '3', '4', 'n', 'N', 'a', 'ArrowLeft', 'm'])('claims and stops %s while resizing (no view switch, no form)', (key) => {
+    const { onResize, block } = setup()
+    press(block, 'r')
+    const outside = vi.fn()
+    document.addEventListener('keydown', outside)
+    const notPrevented = fireEvent.keyDown(block, { key })
+    document.removeEventListener('keydown', outside)
+    expect(outside).not.toHaveBeenCalled()
+    expect(notPrevented).toBe(false)
+    expect(block).toHaveTextContent('60')
+    expect(onResize).not.toHaveBeenCalled()
+  })
+
+  it('leaves Tab alone (focus may leave, which cancels)', () => {
+    const { block } = setup()
+    press(block, 'r')
+    expect(fireEvent.keyDown(block, { key: 'Tab' })).toBe(true)
+  })
+
+  it('ignores R while a keyboard drag is active (the drag keeps its arrows)', () => {
+    const { block } = setup(mk(), { isDragging: true })
+    const outside = vi.fn()
+    document.addEventListener('keydown', outside)
+    expect(fireEvent.keyDown(block, { key: 'r' })).toBe(true)
+    document.removeEventListener('keydown', outside)
+    expect(outside).toHaveBeenCalled()
+    expect(block).toHaveTextContent('idle')
   })
 })
 

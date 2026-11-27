@@ -35,7 +35,7 @@ test('journey: folder, timed tasks, post-it, weeks, drag across hours, stepping,
   // A folder with its own colour, and two tasks with hours in it.
   await page.getByRole('button', { name: 'Nueva carpeta' }).click()
   await page.getByLabel('Nombre').fill('Casa')
-  await page.getByRole('radio', { name: '#4d6e3a' }).click()
+  await page.getByRole('radio', { name: 'Verde musgo' }).click()
   await page.getByRole('button', { name: 'Crear' }).click()
   await expect(page.getByRole('button', { name: 'Casa, 0 tareas' })).toBeVisible()
   await createTask(page, 'Pintar', 'Casa', '10:00', '60')

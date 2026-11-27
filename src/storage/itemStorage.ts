@@ -87,7 +87,10 @@ function migrate(raw: string): { state: ItemsState; extras: Extras } | null {
   try {
     const parsed: unknown = JSON.parse(raw)
     const { version: _version, items: _items, ...extras } = parsed as Record<string, unknown>
-    return { state: migrateV1(parsed), extras }
+    const state = migrateV1(parsed)
+    // A v1 item's unknown fields may collide with v2 ones (start, order...): never write what the next load would reject.
+    if (!documentSchema.safeParse({ version: DOCUMENT_VERSION, ...state }).success) return null
+    return { state, extras }
   } catch {
     return null
   }

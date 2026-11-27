@@ -30,7 +30,7 @@
   left: 0;
   font-size: 10px;
   line-height: 1;
-  color: var(--ink-soft);
+  color: inherit; /* the cell's own AA foreground: a tinted day is dark or light */
   pointer-events: none;
 }
 .day-timeline .task.timed {
@@ -97,7 +97,6 @@
   font-size: 13px;
   white-space: nowrap;
 }
-.topbar .view-switcher button[aria-pressed="true"] { background: color-mix(in srgb, var(--brass) 45%, transparent); color: var(--cream); }
 .topbar .view-switcher button:disabled { opacity: 0.5; cursor: not-allowed; }
 .topbar .nav button:disabled, .topbar .annotate-toggle:disabled { opacity: 0.5; cursor: not-allowed; }
 /* A phone: the month name gives way visually (still the page heading for assistive tech), the switcher tightens. */
