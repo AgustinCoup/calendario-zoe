@@ -81,7 +81,7 @@ function schedule(state: ItemsState, action: Extract<Action, { type: 'scheduleIt
   if (!item || (action.start !== undefined && !isStrictStart(action.start))) return state
   const { start: _start, durationMin: _duration, ...rest } = item
   const duration = action.durationMin ?? item.durationMin
-  // A start with less than one step before 24:00 (23:50) moves back to 23:45 instead of ending after midnight.
+  // A start with less than the minimum duration before 24:00 (23:58) moves back to 23:55 instead of ending after midnight.
   const startMin = action.start === undefined ? null : Math.min(toMinutes(action.start), latestStartMin)
   const timing =
     startMin === null

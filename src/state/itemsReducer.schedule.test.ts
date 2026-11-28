@@ -84,26 +84,26 @@ describe('scheduleItem with off-grid starts', () => {
   const off = (start: string, durationMin: number): ItemsState =>
     deepFreeze({ folders: [GENERAL_FOLDER], items: [mk({ id: 'o', date: '2026-11-24', start, durationMin })] })
 
-  it('never stores a duration that is not a whole number of steps', () => {
+  it('keeps a free-minute duration as asked', () => {
     const next = itemsReducer(off('10:07', 60), { type: 'scheduleItem', id: 'o', date: '2026-11-24', start: '10:07', durationMin: 83 })
-    expect(find(next, 'o').durationMin).toBe(90)
+    expect(find(next, 'o').durationMin).toBe(83)
   })
 
   it('a 22:07 task of 120 min moved to another day keeps a valid duration ending by 24:00', () => {
     const next = itemsReducer(off('22:07', 120), { type: 'scheduleItem', id: 'o', date: '2026-11-25', start: '22:07' })
-    expect(find(next, 'o').durationMin).toBe(105)
+    expect(find(next, 'o').durationMin).toBe(113)
   })
 
-  it('a start with less than one step before 24:00 is clamped to 23:45', () => {
-    const next = itemsReducer(off('09:00', 60), { type: 'scheduleItem', id: 'o', date: '2026-11-25', start: '23:50' })
-    expect(find(next, 'o')).toMatchObject({ start: '23:45', durationMin: 15 })
+  it('a start with less than 5 minutes before 24:00 is clamped to 23:55', () => {
+    const next = itemsReducer(off('09:00', 60), { type: 'scheduleItem', id: 'o', date: '2026-11-25', start: '23:58' })
+    expect(find(next, 'o')).toMatchObject({ start: '23:55', durationMin: 5 })
   })
 
   it('the saved document reloads as valid, not corrupt', () => {
     const states = [
       itemsReducer(off('10:07', 60), { type: 'scheduleItem', id: 'o', date: '2026-11-24', start: '10:07', durationMin: 83 }),
       itemsReducer(off('22:07', 120), { type: 'scheduleItem', id: 'o', date: '2026-11-25', start: '22:07' }),
-      itemsReducer(off('09:00', 60), { type: 'scheduleItem', id: 'o', date: '2026-11-25', start: '23:50' }),
+      itemsReducer(off('09:00', 60), { type: 'scheduleItem', id: 'o', date: '2026-11-25', start: '23:58' }),
     ]
     for (const state of states) {
       const fake = fakeStorage()

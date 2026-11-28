@@ -26,7 +26,7 @@ describe('v2 document: folder colour', () => {
 })
 
 describe('v2 document: durationMin', () => {
-  it.each([-30, 0, 7.5, 20, 1455, 1440.5, Number.NaN])('treats durationMin %s as corrupt', (durationMin) => {
+  it.each([-30, 0, 4, 7.5, 12.5, 1441, 1455, 1440.5, Number.NaN])('treats durationMin %s as corrupt', (durationMin) => {
     expect(loadStatus([{ ...item, durationMin }])).toBe('corrupt')
   })
 
@@ -34,11 +34,25 @@ describe('v2 document: durationMin', () => {
     expect(loadStatus([{ ...item, durationMin: '30' }])).toBe('corrupt')
   })
 
-  it.each([15, 60, 1440])('accepts durationMin %s', (durationMin) => {
+  it.each([5, 15, 37, 60, 1440])('accepts durationMin %s', (durationMin) => {
     expect(loadStatus([{ ...item, durationMin }])).toBe('ok')
   })
 
   it('accepts an absent durationMin', () => {
     expect(loadStatus([item])).toBe('ok')
+  })
+})
+
+describe('v2 document: free-minute durations round trip', () => {
+  it('saves a stored 10:07 + 37 min item byte-equal after a load', () => {
+    const s = fakeStorage()
+    // Keys in the order the schema writes them, so the round trip can be compared as text.
+    const raw = JSON.stringify({ version: 2, folders: [GENERAL_FOLDER], items: [{ id: 'a', title: 'Comprar pan', date: '2026-11-24', folderId: 'general', start: '10:07', durationMin: 37, done: false, createdAt: 1 }] })
+    s.setItem(STORAGE_KEY_V2, raw)
+    const storage = createLocalItemStorage(s)
+    const loaded = storage.load()
+    if (loaded.status !== 'ok') throw new Error('expected ok')
+    storage.save({ items: loaded.items, folders: loaded.folders })
+    expect(s.getItem(STORAGE_KEY_V2)).toBe(raw)
   })
 })

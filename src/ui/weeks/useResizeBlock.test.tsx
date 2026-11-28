@@ -266,11 +266,11 @@ describe('off-grid starts', () => {
     expect(block).toHaveTextContent('105')
   })
 
-  it('R on a 23:50 task gives 15', () => {
+  it('R on a 23:50 task gives the 10 minutes left', () => {
     const { block } = setup(mk({ start: '23:50', durationMin: 15 }))
     press2(block, 'r')
     press2(block, 'ArrowDown')
-    expect(block).toHaveTextContent('15')
+    expect(block).toHaveTextContent('10')
   })
 })
 function press2(el: HTMLElement, key: string) {

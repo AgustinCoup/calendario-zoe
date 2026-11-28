@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { clampDuration, DURATION_STEP_MIN, endTimeOf, formatDuration, toMinutes } from '../../domain/duration'
+import { clampDuration, DURATION_MAX_MIN, DURATION_STEP_MIN, endTimeOf, formatDuration, toMinutes } from '../../domain/duration'
 import type { Item } from '../../domain/types'
 import { DEFAULT_DURATION_MIN } from './timelineLayout'
 import type { TimelineRange } from './timelineLayout'
@@ -9,10 +9,17 @@ const TIMELINE_SELECTOR = '.day-timeline'
 /** A press that moves less than this is a click, not a resize. */
 const MOVE_THRESHOLD_PX = 3
 
+/** Week gestures still move in whole steps (Task 37 makes the step per view): round, keep whole steps of room, then clamp. */
+const snapToStep = (startMin: number, minutes: number): number => {
+  const room = Math.floor((DURATION_MAX_MIN - startMin) / DURATION_STEP_MIN) * DURATION_STEP_MIN
+  const stepped = Math.min(Math.round(minutes / DURATION_STEP_MIN) * DURATION_STEP_MIN, room)
+  return clampDuration(startMin, Math.max(DURATION_STEP_MIN, stepped))
+}
+
 /**
  * Changing the duration of a timed block, by pointer (the bottom-edge handle) or by keyboard (`R`, then up and
  * down 15 minutes, Enter accepts, Escape cancels). While it lasts, `durationMin` is the live value the block draws
- * itself with; nothing is saved until the gesture is accepted. A duration is at least 15 minutes and ends by 24:00.
+ * itself with; nothing is saved until the gesture is accepted. A duration is at least 5 minutes and ends by 24:00.
  */
 export function useResizeBlock(item: Item, range: TimelineRange | undefined, onResize: (id: string, durationMin: number) => void) {
   const [durationMin, setDurationMin] = useState<number | null>(null)
@@ -43,7 +50,7 @@ export function useResizeBlock(item: Item, range: TimelineRange | undefined, onR
       const isR = e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey
       if (!isR || isDragging || start === null || !range) return false
       e.preventDefault()
-      set(clampDuration(start, current))
+      set(snapToStep(start, current))
       return true
     }
     // Every key but Tab is claimed and stopped here, so 1-4, N, A... fire nothing mid-gesture (the form, a view switch).
@@ -51,7 +58,7 @@ export function useResizeBlock(item: Item, range: TimelineRange | undefined, onR
     e.preventDefault()
     e.stopPropagation()
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      set(clampDuration(start ?? 0, live.current + (e.key === 'ArrowDown' ? 1 : -1) * DURATION_STEP_MIN))
+      set(snapToStep(start ?? 0, live.current + (e.key === 'ArrowDown' ? 1 : -1) * DURATION_STEP_MIN))
     } else if (e.key === 'Enter') {
       commit()
     } else if (e.key === 'Escape') {
@@ -68,7 +75,7 @@ export function useResizeBlock(item: Item, range: TimelineRange | undefined, onR
     press.current.isMoved = true
     const { height } = timeline.getBoundingClientRect()
     const minutes = height > 0 ? (dy / height) * (range.endMin - range.startMin) : 0
-    set(clampDuration(start, press.current.durationMin + minutes))
+    set(snapToStep(start, press.current.durationMin + minutes))
   }
 
   const handle = {

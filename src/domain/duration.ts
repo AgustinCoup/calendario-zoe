@@ -1,6 +1,8 @@
-/** Spec §5: a task lasts a whole number of 15-minute steps, from one step up to a full day. */
-export const DURATION_STEP_MIN = 15
+/** Spec tanda 3 §3: a task lasts any whole number of minutes, from 5 up to a full day. */
+export const DURATION_MIN_MIN = 5
 export const DURATION_MAX_MIN = 24 * 60
+/** TEMPORARY drag/resize step of the week views; Task 37 replaces it with per-view steps. Not a data rule. */
+export const DURATION_STEP_MIN = 15
 
 const MINUTES_PER_HOUR = 60
 
@@ -22,17 +24,15 @@ export function endTimeOf(start: string, durationMin: number): string {
 }
 
 /**
- * A duration the document accepts: a whole number of steps, at least one, and ending no later than 24:00 for a task
- * starting at `startMin` (an off-grid start such as 22:07 leaves 105 minutes, not 113). A start with less than a step
- * left still gets one step; the caller moves such a start back (see `latestStartMin`).
+ * A duration the document accepts: a whole number of minutes, at least 5, ending no later than 24:00 for a task
+ * starting at `startMin`. A start with less than 5 minutes left still gets 5; the caller moves such a start back
+ * (see `latestStartMin`).
  */
-export const clampDuration = (startMin: number, durationMin: number): number => {
-  const room = Math.floor((DURATION_MAX_MIN - startMin) / DURATION_STEP_MIN) * DURATION_STEP_MIN
-  return Math.max(DURATION_STEP_MIN, Math.min(Math.round(durationMin / DURATION_STEP_MIN) * DURATION_STEP_MIN, room))
-}
+export const clampDuration = (startMin: number, durationMin: number): number =>
+  Math.max(DURATION_MIN_MIN, Math.min(Math.round(durationMin), DURATION_MAX_MIN - startMin))
 
-/** The latest start that still leaves one step before 24:00 (23:45). */
-export const latestStartMin = DURATION_MAX_MIN - DURATION_STEP_MIN
+/** The latest start that still leaves the minimum duration before 24:00 (23:55). */
+export const latestStartMin = DURATION_MAX_MIN - DURATION_MIN_MIN
 
 /** Strict `HH:MM` that is a real time of day (00:00-23:59). */
 export const isStrictStart = (value: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(value)

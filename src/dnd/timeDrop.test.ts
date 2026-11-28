@@ -42,7 +42,7 @@ describe('formatMinutes and clampDuration', () => {
   it('keeps the end at or before 24:00 and the duration at least one step', () => {
     expect(clampDuration(23 * 60, 120)).toBe(60)
     expect(clampDuration(10 * 60, 90)).toBe(90)
-    expect(clampDuration(10 * 60, 5)).toBe(15)
+    expect(clampDuration(10 * 60, 2)).toBe(5)
     expect(clampDuration(0, 5000)).toBe(1440)
   })
 })
