@@ -106,7 +106,13 @@ test('journey: folder, timed tasks, post-it, weeks, drag across hours, stepping,
   expect((await taskNamed(page, 'Cocinar')).start).toBe('09:00')
   // Burn in the weeks view: deleting a block deletes at once and a ghost burns.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await cell(page, '2026-12-03').locator('[data-item-id]').click()
+  // dnd-kit swallows any click for 50 ms after a drop (its own release click): a click that lands inside that window
+  // opens nothing, so the click is retried until the popover is up (a person cannot click that fast).
+  const dropped = cell(page, '2026-12-03').locator('[data-testid="task-block"]')
+  await expect(async () => {
+    await dropped.click({ timeout: 1000 })
+    await expect(page.getByRole('button', { name: 'Borrar' })).toBeVisible({ timeout: 500 })
+  }).toPass()
   await page.getByRole('button', { name: 'Borrar' }).click()
   await page.getByRole('button', { name: 'Sí, borrar' }).click()
   expect(await taskNamed(page, 'Cocinar')).toBeUndefined()
