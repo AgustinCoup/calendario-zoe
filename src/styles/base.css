@@ -157,6 +157,17 @@ button { font: inherit; color: inherit; }
   border: 2px solid var(--today);
   box-shadow: inset 0 0 26px color-mix(in srgb, var(--glow) 40%, transparent), 0 0 24px color-mix(in srgb, var(--glow) 80%, transparent);
 }
+/*
+ * Today's day number and "hoy" label sit on a plate of the cell's own colour: the inset glow would otherwise lighten
+ * the surface under them below AA. The 2px ring of the same colour covers glyphs that overflow the line box.
+ */
+.cell.today .day-num {
+  align-self: flex-start;
+  max-width: 100%;
+  background: var(--bgc);
+  box-shadow: 0 0 0 2px var(--bgc);
+  border-radius: 2px;
+}
 .today-label {
   font-family: var(--font-body);
   font-style: italic;

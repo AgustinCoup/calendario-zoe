@@ -33,10 +33,10 @@ export const WIDTH_FRACTION: Readonly<Record<BrushWidth, number>> = {
 }
 
 // A data URI cannot read CSS variables, so the cursor repeats three theme colours as literals:
-// ink (--ink #2b2114), cream (--cream #f6ecd0) and brass2 (--brass2 #fae19e). Keep them in step with theme.css.
+// ink (--ink #2b2114), cream (--cream #f6ecd0) and brass2 (--brass2 #fce3a0). Keep them in step with theme.css.
 const CURSOR_INK = '%232b2114'
 const CURSOR_CREAM = '%23f6ecd0'
-const CURSOR_BRASS = '%23fae19e'
+const CURSOR_BRASS = '%23fce3a0'
 const CURSOR_SIZE_PX = 22
 export const ERASER_CURSOR =
   `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='${CURSOR_SIZE_PX}' height='${CURSOR_SIZE_PX}'>` +

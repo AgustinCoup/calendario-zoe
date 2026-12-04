@@ -59,9 +59,15 @@ export function backdropRow(t: Record<string, string>, theme: TokenTheme, y: num
   return VIEWPORTS.flatMap((v) => Array.from({ length: Math.floor(v.width / step) + 1 }, (_, i) => backdropAt(t, theme, Math.min(i * step, v.width), y, v)))
 }
 
-/** The `.app` background and its `::before` vignette as written in base.css (the model above must match them). */
-export const appBackdropCss = (): string => {
-  const css = readStyle('base.css')
-  const body = (selector: string) => new RegExp(`${selector.replace(/[.:]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? ''
-  return `${body('.app')}\n${body('.app::before')}`
+/** The declarations (property -> value, whitespace collapsed) of the `.app` rule and its `::before` in base.css. */
+export function appBackdropCss(): { app: Record<string, string>; before: Record<string, string> } {
+  const css = readStyle('base.css').replace(/\/\*[\s\S]*?\*\//g, '')
+  const rule = (selector: string) => {
+    const body = new RegExp(`(?:^|\\})\\s*${selector.replace(/[.:]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)?.[1]
+    if (body === undefined) throw new Error(`no ${selector} rule in base.css`)
+    return Object.fromEntries(
+      body.split(';').map((d) => d.trim()).filter(Boolean).map((d) => [d.slice(0, d.indexOf(':')).trim(), d.slice(d.indexOf(':') + 1).replace(/\s+/g, ' ').trim()]),
+    )
+  }
+  return { app: rule('.app'), before: rule('.app::before') }
 }

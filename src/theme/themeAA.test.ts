@@ -35,6 +35,10 @@ const bothStops = ({ background }: CellColors) => [background, lightened(backgro
 const ratio = (fg: string, bg: string) => contrastRatio(fg, bg)
 const worst = (fg: string, bgs: string[]) => Math.min(...bgs.map((bg) => ratio(fg, bg)))
 /** The `color` declared by the first rule whose selector is exactly `selector`. */
+/** The declarations of the first rule whose selector is exactly `selector`, or undefined. */
+const ruleOf = (sheet: string, selector: string): string | undefined =>
+  new RegExp(`(?:^|\\})\\s*${selector.replace(/\./g, '\\.')}\\s*\\{([^}]*)\\}`, 'm').exec(readStyle(sheet))?.[1]
+
 function colorOf(sheet: string, selector: string): string {
   const escaped = selector.replace(/\./g, '\\.')
   const value = new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{[^}]*?(?:^|[;\\s])color:\\s*([^;}]+)`, 'm').exec(readStyle(sheet))?.[1]
@@ -68,6 +72,19 @@ describe.each(ALL_THEMES)('%s theme: AA', (name) => {
 
   it('an empty day of this month (the stylesheet ink on --empty) and the parchment', () => {
     for (const bg of [t.empty, t.parch]) expect(worst(t.ink, [bg, lightened(bg)]), bg).toBeGreaterThanOrEqual(AA_TEXT)
+  })
+
+  it('the "hoy" label (what carries "today", with aria-current) on every today cell, its inset glow included', () => {
+    const label = colorOf('base.css', '.today-label')
+    // Without a plate under the day number, the label sits on the cell gradient under the inset glow (counted at its
+    // full colour-mix share, its strongest point); with the plate it sits on the flat --bgc, which hides the glow.
+    const plate = /background:\s*var\(--bgc\)/.test(ruleOf('base.css', '.cell.today .day-num') ?? '')
+    const glowShare = Number(/inset 0 0 \d+px color-mix\(in srgb, var\(--glow\) (\d+)%/.exec(ruleOf('base.css', '.cell.today')!)![1]) / 100
+    for (const c of [{ background: t.empty, foreground: t.ink }, ...cells]) {
+      const fg = label === 'inherit' ? c.foreground : resolveColor(label, t)
+      const surfaces = plate ? [c.background] : bothStops(c).map((s) => overlay(t.glow, s, glowShare))
+      expect(worst(fg, surfaces), `${fg} on ${c.background}`).toBeGreaterThanOrEqual(AA_TEXT)
+    }
   })
 
   it('more pending tasks never pull the cell back toward parchment, and nearer dates are more saturated', () => {

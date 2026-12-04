@@ -7,15 +7,22 @@ const pct = (share: number) => Math.round(share * 100)
 const flat = { ...tokensFor('forest'), 'forest-hi': GREY, 'forest-lo': GREY, 'forest-mid': GREY, sun: GREY }
 
 describe('the backdrop model', () => {
-  it('matches the .app background and vignette written in base.css', () => {
-    const css = appBackdropCss()
+  it('is exactly the .app background (same layers, same order) and vignette written in base.css, with nothing else painting', () => {
+    const { app, before } = appBackdropCss()
     const { sun, mid, vignette, angleDeg } = BACKDROP
-    expect(css).toContain(
-      `radial-gradient(ellipse ${pct(sun.rx)}% ${pct(sun.ry)}% at ${pct(sun.cx)}% ${pct(sun.cy)}%, color-mix(in srgb, var(--sun) ${pct(sun.share)}%, transparent) 0%, transparent ${pct(sun.end)}%)`,
+    // Top layer first, as in CSS: the sun, the forest-mid glow, then the gradient.
+    expect(app.background).toBe(
+      [
+        `radial-gradient(ellipse ${pct(sun.rx)}% ${pct(sun.ry)}% at ${pct(sun.cx)}% ${pct(sun.cy)}%, color-mix(in srgb, var(--sun) ${pct(sun.share)}%, transparent) 0%, transparent ${pct(sun.end)}%)`,
+        `radial-gradient(ellipse ${pct(mid.rx)}% ${pct(mid.ry)}% at ${pct(mid.cx)}% ${pct(mid.cy)}%, var(--forest-mid) 0%, transparent ${pct(mid.end)}%)`,
+        `linear-gradient(${angleDeg}deg, var(--forest-hi), var(--forest-lo))`,
+      ].join(', '),
     )
-    expect(css).toContain(`radial-gradient(ellipse ${pct(mid.rx)}% ${pct(mid.ry)}% at ${pct(mid.cx)}% ${pct(mid.cy)}%, var(--forest-mid) 0%, transparent ${pct(mid.end)}%)`)
-    expect(css).toContain(`linear-gradient(${angleDeg}deg, var(--forest-hi), var(--forest-lo))`)
-    expect(css).toContain(`radial-gradient(ellipse at center, transparent ${pct(vignette.start)}%, var(--shade-6) 100%)`)
+    expect(before.background).toBe(`radial-gradient(ellipse at center, transparent ${pct(vignette.start)}%, var(--shade-6) 100%)`)
+    for (const decls of [app, before]) {
+      const painting = Object.keys(decls).filter((p) => /^(background-|opacity$|filter$|mix-blend-mode$|backdrop-filter$)/.test(p))
+      expect(painting).toEqual([])
+    }
   })
 
   it('is the plain gradient midpoint at the centre (no sun, glow or vignette reach it)', () => {
