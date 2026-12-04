@@ -1,4 +1,5 @@
 :root {
+  --hover-shift: 2px; /* how far a hovered task slides right; its width reserves it */
   --parch: #e2d4ad;
   --empty: #d3c59f;
   --hi: #9a3329;

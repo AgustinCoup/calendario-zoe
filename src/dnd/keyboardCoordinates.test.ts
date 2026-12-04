@@ -84,3 +84,12 @@ describe('jumpToNeighbourTarget', () => {
     expect(jumpToNeighbourTarget(key('ArrowDown'), args(null, {}))).toBeUndefined()
   })
 })
+
+describe('pickNeighbour with a slightly off-centre item', () => {
+  test('a cell in the column the item sits in is not "ahead" when it is only a pixel or two sideways', () => {
+    // The hovered-task shift leaves the lifted block a couple of px left of its column's centre.
+    const above = at('above', 1, 1)
+    const right = at('right', 6, 2)
+    expect(pickNeighbour('ArrowRight', { x: 149, y: 250 }, [above, right])).toEqual(center(6, 2))
+  })
+})

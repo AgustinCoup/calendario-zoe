@@ -6,6 +6,8 @@ export type Direction = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown'
 const DIRECTIONS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
 /** Targets whose centres are closer than this to the lifted item count as "the same place". */
 const SAME_PLACE_EPSILON_PX = 1
+/** A target ahead by no more than this is the same column/row: a block sits a few px off its cell's centre. */
+const ALIGNED_TOLERANCE_PX = 4
 
 export interface Point {
   x: number
@@ -47,7 +49,7 @@ export function pickNeighbour(dir: Direction, from: Point, targets: readonly Tar
     if (contains(target, from)) continue
     const center = centerOf(target)
     const { along, cross } = axes(dir, from, center)
-    if (Math.hypot(center.x - from.x, center.y - from.y) < SAME_PLACE_EPSILON_PX || along <= 0) continue
+    if (Math.hypot(center.x - from.x, center.y - from.y) < SAME_PLACE_EPSILON_PX || along <= ALIGNED_TOLERANCE_PX) continue
     const score = along + cross * CROSS_AXIS_WEIGHT
     if (!best || score < best.score || (score === best.score && target.id < best.id)) {
       best = { center, score, id: target.id }

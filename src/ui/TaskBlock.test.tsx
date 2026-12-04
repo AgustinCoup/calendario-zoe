@@ -119,3 +119,19 @@ describe('resize announcement', () => {
     expect(region).toHaveTextContent('Duración 1 h')
   })
 })
+
+describe('hover shift', () => {
+  it('names the shift once in the theme and reserves it on every element that translates on hover', () => {
+    expect(readStyle('theme.css')).toMatch(/--hover-shift:\s*2px/)
+    const hovers = ['base.css', 'day.css', 'tray.css', 'weeks.css']
+      .map((file) => ({ file, css: readStyle(file) }))
+      .flatMap(({ file, css }) => [...css.matchAll(/([^{}]+):hover\s*\{[^}]*translateX\(([^)]*\)?)\)/g)].map((m) => ({ file, sel: m[1].trim(), arg: m[2] })))
+    expect(hovers.length).toBeGreaterThan(0)
+    for (const { arg } of hovers) expect(arg).toBe('var(--hover-shift)')
+    expect(readStyle('base.css')).toMatch(/\.task\s*\{[^}]*width:\s*calc\(100%\s*-\s*var\(--hover-shift\)\)/)
+  })
+
+  it('timed week blocks never shift', () => {
+    expect(readStyle('weeks.css')).toMatch(/\.day-timeline \.task\.timed:hover\s*\{\s*transform:\s*none/)
+  })
+})
