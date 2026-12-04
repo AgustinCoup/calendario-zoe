@@ -241,3 +241,86 @@ test('a post-it shrunk to the minimum keeps every control inside the note', asyn
   await inside(page.locator('.postit-resize'), 'grip')
   expect((await text(page).boundingBox())!.height).toBeGreaterThanOrEqual(20)
 })
+
+const NOTES_KEY = 'calendario-zoe:notes:v1:2026-11'
+const savedPostIt = (page: Page) =>
+  page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).postits[0] as { x: number; y: number }, NOTES_KEY)
+
+async function leaveAnnotateMode(page: Page) {
+  await page.getByRole('button', { name: 'Salir' }).click()
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
+}
+
+test('outside annotate mode a post-it moves with a drag, opens nothing, survives a reload, and annotate mode undoes the move', async ({ page }) => {
+  await addPostIt(page)
+  await page.keyboard.type('Se mueve solo')
+  await page.keyboard.press('Tab')
+  await leaveAnnotateMode(page)
+  const start = await relative(page)
+  const layer = (await page.locator('.postit-layer').boundingBox())!
+
+  // Press without passing the threshold: nothing moves, nothing opens.
+  const box = (await postit(page).boundingBox())!
+  await page.mouse.move(box.x + 20, box.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 22, box.y + 21)
+  await page.mouse.up()
+  await expect(page.locator('.day-panel, form, .form-backdrop')).toHaveCount(0)
+  const still = await relative(page)
+  expect(Math.abs(still.x - start.x)).toBeLessThan(0.001)
+
+  await dragBy(page, postit(page), DRAG_PX.x, DRAG_PX.y)
+  const moved = await relative(page)
+  expect(moved.x - start.x).toBeCloseTo(DRAG_PX.x / layer.width, 2)
+  expect(moved.y - start.y).toBeCloseTo(DRAG_PX.y / layer.height, 2)
+  await expect(page.locator('.day-panel, form, .form-backdrop')).toHaveCount(0)
+  await expect(text(page)).not.toBeFocused()
+  await expect(text(page)).toHaveValue('Se mueve solo')
+
+  await page.reload()
+  const after = await relative(page)
+  for (const key of ['x', 'y', 'w', 'h'] as const) expect(Math.abs(after[key] - moved[key]), key).toBeLessThan(TOLERANCE)
+
+  // The move is one step of the month's history (kept in memory, so move again after the reload): entering
+  // annotate mode and undoing puts it back.
+  await dragBy(page, postit(page), -DRAG_PX.x, 0)
+  expect((await relative(page)).x).toBeLessThan(moved.x)
+  await page.keyboard.press('a')
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Control+z')
+  await expect.poll(async () => Math.abs((await relative(page)).x - moved.x)).toBeLessThan(TOLERANCE)
+})
+
+test('a post-it dragged over a task never starts a task drag and drops nothing on the day below', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await addPostIt(page)
+  await page.keyboard.press('Tab')
+  await leaveAnnotateMode(page)
+  const before = await savedPostIt(page)
+  await dragBy(page, postit(page), 0, 90)
+  const saved = await savedPostIt(page)
+  expect(saved.y).toBeGreaterThan(before.y)
+  await expect(page.getByText('Tarea uno').first()).toBeVisible()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('calendario-zoe:items:v2')!).items[0].date)).toBe('2026-11-24')
+})
+
+test('in a week view the faint post-it cannot be moved', async ({ page }) => {
+  await page.evaluate(
+    (key) => localStorage.setItem(key, JSON.stringify({ version: 1, strokes: [], postits: [{ id: 'p', x: 0.1, y: 0.7, w: 0.2, h: 0.04, text: 'Nota', color: 'amber' }] })),
+    NOTES_KEY,
+  )
+  await page.reload()
+  await expect(page.locator('[role="gridcell"]')).toHaveCount(42)
+  await page.keyboard.press('4')
+  const note = page.locator('.week-annotations [data-postit-id="p"]')
+  await expect(note).toHaveCount(1)
+  const before = (await note.boundingBox())!
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(before.x + before.width / 2 + 80, before.y + before.height / 2 + 30, { steps: MOVE_STEPS })
+  await page.mouse.up()
+  const after = (await note.boundingBox())!
+  expect(after).toEqual(before)
+  const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).postits[0], NOTES_KEY)
+  expect(stored).toMatchObject({ x: 0.1, y: 0.7 })
+})

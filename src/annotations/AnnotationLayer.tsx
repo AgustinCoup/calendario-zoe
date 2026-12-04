@@ -9,6 +9,8 @@ interface Props {
   annotations: MonthAnnotations
   /** True while annotate mode is on: the layer then takes the pointer and everything below is inert. */
   mode: boolean
+  /** Month view: outside annotate mode the post-its can still be moved (the week views' faint layer cannot). */
+  movable?: boolean
   tool: Tool
   /** The displayed month: a gesture in progress is dropped when it changes. */
   monthKey?: string
@@ -69,7 +71,7 @@ const StoredStrokes = memo(function StoredStrokes({ strokes, size }: { strokes: 
 })
 
 export function AnnotationLayer({
-  annotations, mode, tool, monthKey, dispatch, selectedPostIt = null, onSelectPostIt, focusPostIt = null, onPostItFocused,
+  annotations, mode, movable = false, tool, monthKey, dispatch, selectedPostIt = null, onSelectPostIt, focusPostIt = null, onPostItFocused,
 }: Props) {
   const ref = useRef<SVGSVGElement>(null)
   const size = useLayerSize(ref)
@@ -115,6 +117,7 @@ export function AnnotationLayer({
           autoFocus={focusPostIt === p.id}
           onFocused={onPostItFocused}
           editable={mode}
+          movable={movable}
           flushKey={mode}
           label={`Texto del post-it ${i + 1} de ${annotations.postits.length}`}
           position={{ index: i + 1, total: annotations.postits.length }}

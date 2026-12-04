@@ -69,7 +69,10 @@ describe('post-it stacking and pointer rules', () => {
   it('cursors: grab on the editable note, text on the focused text, default when read-only', () => {
     expect(prop(rule(POSTITS, '.postit.is-editable'), 'cursor')).toBe('grab')
     expect(prop(rule(POSTITS, '.postit-text:focus'), 'cursor')).toBe('text')
-    expect(prop(rule(POSTITS, '.postit:not(.is-editable)'), 'cursor')).toBe('default')
+    expect(prop(rule(POSTITS, '.postit:not(.is-editable):not(.is-movable)'), 'cursor')).toBe('default')
+    // Month view outside annotate mode: the read-only note can still be dragged.
+    expect(prop(rule(POSTITS, '.postit.is-movable'), 'cursor')).toBe('grab')
+    expect(prop(rule(POSTITS, '.postit.is-movable.is-gesturing'), 'cursor')).toBe('grabbing')
   })
 
   it('long text scrolls inside the editable post-it and is cut with a bottom fade when read-only', () => {

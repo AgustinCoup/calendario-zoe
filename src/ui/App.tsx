@@ -272,6 +272,7 @@ export function App() {
             <AnnotationLayer
               annotations={annotations}
               mode={isAnnotating}
+              movable
               tool={tool}
               monthKey={monthKey}
               dispatch={annotate}

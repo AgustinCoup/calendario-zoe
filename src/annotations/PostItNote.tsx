@@ -15,6 +15,8 @@ interface Props {
   postit: PostIt
   /** Annotate mode: the note can be edited, moved, resized, recoloured and deleted. Otherwise it is read-only. */
   editable: boolean
+  /** Month view outside annotate mode: the note can only be moved (a press that does not travel does nothing). */
+  movable?: boolean
   selected: boolean
   dispatch: (action: AnnotationAction) => void
   /** Pixel size of the layer the post-it is normalised against. */
@@ -61,7 +63,7 @@ function focusAfterDelete(neighbour: HTMLElement | null) {
   })
 }
 
-export function PostItNote({ postit, editable, selected, dispatch, bounds, onSelect, autoFocus, onFocused, flushKey, label = 'Texto del post-it', position }: Props) {
+export function PostItNote({ postit, editable, movable = false, selected, dispatch, bounds, onSelect, autoFocus, onFocused, flushKey, label = 'Texto del post-it', position }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const commitGeometry = (geometry: Geometry) => dispatch({ type: 'updatePostIt', id: postit.id, patch: geometry })
@@ -70,6 +72,7 @@ export function PostItNote({ postit, editable, selected, dispatch, bounds, onSel
     postit,
     size: bounds,
     onCommit: commitGeometry,
+    moveOnly: !editable && movable,
     // A pending arrow-key move is committed on pointer-down; the drag then continues from it.
     getOrigin: () => keysRef.current?.current() ?? null,
     // A press on the unfocused text that never became a move starts the editing, caret at the end.
@@ -130,7 +133,9 @@ export function PostItNote({ postit, editable, selected, dispatch, bounds, onSel
   }
 
   const cancelPress = (e: SyntheticEvent) => e.preventDefault()
-  // Editable: the gesture handlers cover the whole frame. Read-only: a press does nothing (and does not select).
+  // Editable: the gesture handlers cover the whole frame. Read-only: a press does nothing (and does not select),
+  // unless the note is movable: then only a press that travels past the threshold moves it.
+  const isMovable = !editable && movable
   const frameHandlers = editable
     ? {
         ...gesture,
@@ -146,12 +151,14 @@ export function PostItNote({ postit, editable, selected, dispatch, bounds, onSel
           if (e.target instanceof Element && e.target.closest('textarea') !== document.activeElement) cancelPress(e)
         },
       }
-    : { onPointerDown: cancelPress, onMouseDown: cancelPress }
+    : isMovable
+      ? { ...gesture, onMouseDown: cancelPress }
+      : { onPointerDown: cancelPress, onMouseDown: cancelPress }
 
   return (
     <div
       ref={root}
-      className={`postit${editable ? ' is-editable' : ''}${selected ? ' is-selected' : ''}${isGesturing ? ' is-gesturing' : ''}`}
+      className={`postit${editable ? ' is-editable' : ''}${isMovable ? ' is-movable' : ''}${selected ? ' is-selected' : ''}${isGesturing ? ' is-gesturing' : ''}`}
       data-testid="postit"
       data-postit-id={postit.id}
       data-color={postit.color}

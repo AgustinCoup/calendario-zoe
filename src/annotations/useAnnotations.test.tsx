@@ -108,6 +108,16 @@ describe('useAnnotations', () => {
     expect(result.current.annotations.strokes).toHaveLength(2)
   })
 
+  it('a post-it move is one undo step: undo restores the old position', () => {
+    const { result } = setup()
+    act(() => result.current.dispatch({ type: 'addPostIt', postit: makePostIt('p1', { x: 0.1, y: 0.1 }) }))
+    act(() => result.current.dispatch({ type: 'updatePostIt', id: 'p1', patch: { x: 0.5, y: 0.4 } }))
+    expect(result.current.annotations.postits[0]).toMatchObject({ x: 0.5, y: 0.4 })
+    act(() => result.current.undo())
+    expect(result.current.annotations.postits[0]).toMatchObject({ x: 0.1, y: 0.1 })
+    expect(stored('2026-11').postits[0]).toMatchObject({ x: 0.1, y: 0.1 })
+  })
+
   it('does not record history for rejected actions', () => {
     const { result } = setup()
     act(() => result.current.dispatch({ type: 'removeStrokes', ids: ['nope'] }))

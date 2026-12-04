@@ -37,6 +37,8 @@ interface Options {
   getOrigin?: () => PostIt | null
   /** A press released without reaching the threshold: `target` is what was pressed (the text, the padding...). */
   onPress?: (target: Element) => void
+  /** Read-only note outside annotate mode: every press is a move candidate (no resize, buttons or text focus) and `onPress` never runs. */
+  moveOnly?: boolean
 }
 
 /** Mouse moves with no button down belong to no gesture (the release happened out of our sight). */
@@ -52,7 +54,7 @@ const isStale = (e: PointerEv) => e.pointerType === 'mouse' && e.buttons === 0
  * pointer moves and is committed once: on release or when capture is lost; a cancel drops it. Unmounting
  * (e.g. a month change) drops it too, since nothing is committed outside `finish`.
  */
-export function usePostItGesture({ postit, size, onCommit, getOrigin, onPress }: Options) {
+export function usePostItGesture({ postit, size, onCommit, getOrigin, onPress, moveOnly = false }: Options) {
   const gesture = useRef<Gesture | null>(null)
   const [live, setLive] = useState<PostIt | null>(null)
 
@@ -65,13 +67,15 @@ export function usePostItGesture({ postit, size, onCommit, getOrigin, onPress }:
   const start = (e: PointerEv) => {
     if (gesture.current || !e.isPrimary || e.button !== PRIMARY_BUTTON) return
     const target = e.target instanceof Element ? e.target : null
-    if (target?.closest(BUTTON_SELECTOR)) return
-    const text = target?.closest(TEXT_SELECTOR)
-    if (text && text === document.activeElement) return // editing: dragging selects text
+    if (!moveOnly) {
+      if (target?.closest(BUTTON_SELECTOR)) return
+      const text = target?.closest(TEXT_SELECTOR)
+      if (text && text === document.activeElement) return // editing: dragging selects text
+    }
     e.preventDefault()
     const frame = e.currentTarget
     if (typeof frame.setPointerCapture === 'function') frame.setPointerCapture(e.pointerId)
-    const kind: Kind = target?.closest(RESIZE_SELECTOR) ? 'resize' : 'move'
+    const kind: Kind = !moveOnly && target?.closest(RESIZE_SELECTOR) ? 'resize' : 'move'
     const origin = getOrigin?.() ?? postit
     const g: Gesture = {
       kind, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, origin, size, last: origin,
@@ -102,7 +106,7 @@ export function usePostItGesture({ postit, size, onCommit, getOrigin, onPress }:
     if (!g.moved && isRelease && passedThreshold(g, e)) g.moved = true // a move event may have been coalesced away
     setLive(null)
     if (!g.moved) {
-      if (isRelease && g.target) onPress?.(g.target)
+      if (isRelease && g.target && !moveOnly) onPress?.(g.target)
       return
     }
     const final = isRelease ? compute(g, e) : g.last

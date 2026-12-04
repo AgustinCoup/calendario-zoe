@@ -8,8 +8,8 @@ const ptr = (x: number, y: number, extra: object = {}) => ({
   clientX: x, clientY: y, pointerId: 1, button: 0, buttons: 1, pointerType: 'mouse', isPrimary: true, ...extra,
 })
 
-function Harness({ onCommit, onPress }: { onCommit: (g: unknown) => void; onPress: (t: Element) => void }) {
-  const { handlers, shown } = usePostItGesture({ postit: POSTIT, size: SIZE, onCommit, onPress })
+function Harness({ onCommit, onPress, moveOnly }: { onCommit: (g: unknown) => void; onPress: (t: Element) => void; moveOnly?: boolean }) {
+  const { handlers, shown } = usePostItGesture({ postit: POSTIT, size: SIZE, onCommit, onPress, moveOnly })
   return (
     <div data-testid="frame" data-x={shown.x} {...handlers}>
       <p data-testid="padding">relleno</p>
@@ -20,10 +20,10 @@ function Harness({ onCommit, onPress }: { onCommit: (g: unknown) => void; onPres
   )
 }
 
-function setup() {
+function setup(moveOnly?: boolean) {
   const onCommit = vi.fn()
   const onPress = vi.fn()
-  render(<Harness onCommit={onCommit} onPress={onPress} />)
+  render(<Harness onCommit={onCommit} onPress={onPress} moveOnly={moveOnly} />)
   return { onCommit, onPress, frame: screen.getByTestId('frame') }
 }
 
@@ -100,5 +100,30 @@ describe('what starts a gesture', () => {
     fireEvent.pointerDown(grip, ptr(0, 0))
     fireEvent.pointerUp(grip, ptr(2, 0))
     expect(onCommit).toHaveBeenCalledWith(expect.objectContaining({ w: 0.202 }))
+  })
+})
+
+describe('moveOnly', () => {
+  it('the resize corner is a move candidate: no commit below the threshold, a move above it', () => {
+    const { onCommit } = setup(true)
+    const grip = screen.getByTestId('grip')
+    fireEvent.pointerDown(grip, ptr(0, 0))
+    fireEvent.pointerUp(grip, ptr(2, 0))
+    expect(onCommit).not.toHaveBeenCalled()
+    fireEvent.pointerDown(grip, ptr(0, 0))
+    fireEvent.pointerUp(grip, ptr(100, 0))
+    expect(onCommit).toHaveBeenCalledWith(expect.objectContaining({ x: 0.3, w: 0.2 }))
+  })
+
+  it('a text press moves even when the text has the focus, and never calls onPress', () => {
+    const { onCommit, onPress } = setup(true)
+    const text = screen.getByTestId('text')
+    text.focus()
+    expect(fireEvent.pointerDown(text, ptr(0, 0))).toBe(false)
+    fireEvent.pointerUp(text, ptr(100, 0))
+    expect(onCommit).toHaveBeenCalledTimes(1)
+    fireEvent.pointerDown(text, ptr(0, 0))
+    fireEvent.pointerUp(text, ptr(1, 0))
+    expect(onPress).not.toHaveBeenCalled()
   })
 })

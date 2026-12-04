@@ -47,6 +47,9 @@
 /* Annotate mode: the whole note is a drag handle (the focused text and the buttons keep their own cursor). */
 .postit.is-editable { cursor: grab; touch-action: none; }
 .postit.is-editable.is-gesturing { cursor: grabbing; }
+/* Month view outside annotate mode: the read-only note can still be dragged. */
+.postit.is-movable { cursor: grab; touch-action: none; }
+.postit.is-movable.is-gesturing { cursor: grabbing; }
 .postit.is-selected { z-index: 2; box-shadow: 0 4px 12px #000a; }
 .postit.is-gesturing { user-select: none; }
 
@@ -75,7 +78,7 @@
 }
 .postit-text:focus { cursor: text; }
 /* Outside annotate mode: read-only, cut (not scrolled) with a fade at the bottom when it does not fit. */
-.postit:not(.is-editable) { cursor: default; }
+.postit:not(.is-editable):not(.is-movable) { cursor: default; }
 .postit:not(.is-editable) .postit-text {
   overflow: hidden;
   pointer-events: none; /* presses and the wheel go to the frame: the text is neither selected nor scrolled */

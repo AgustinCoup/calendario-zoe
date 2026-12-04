@@ -14,11 +14,11 @@ const ptr = (x: number, y: number, extra: object = {}) => ({
 type Dispatch = ReturnType<typeof vi.fn<(action: AnnotationAction) => void>>
 const updates = (dispatch: Dispatch) => dispatch.mock.calls.map(([a]) => a).filter((a) => a.type === 'updatePostIt')
 
-function setup(editable: boolean, overrides: Partial<PostIt> = {}) {
+function setup(editable: boolean, overrides: Partial<PostIt> = {}, movable = false) {
   const dispatch: Dispatch = vi.fn<(action: AnnotationAction) => void>()
   const postit = makePostIt('p1', { ...SMALL, text: 'hola mundo', ...overrides })
   const jsx = (on: boolean) => (
-    <PostItNote postit={postit} editable={on} selected dispatch={dispatch} bounds={BOUNDS} position={{ index: 1, total: 1 }} />
+    <PostItNote postit={postit} editable={on} movable={movable} selected dispatch={dispatch} bounds={BOUNDS} position={{ index: 1, total: 1 }} />
   )
   const view = render(jsx(editable))
   return {
@@ -225,5 +225,62 @@ describe('click away from a post-it text', () => {
     const el = outside()
     expect(fireEvent.pointerDown(el, ptr(5, 5))).toBe(true)
     el.remove()
+  })
+})
+
+describe('movable outside annotate mode', () => {
+  it('a press and a 5 px move dispatches updatePostIt once with the new position', () => {
+    const { dispatch, note } = setup(false, {}, true)
+    fireEvent.pointerDown(note, ptr(300, 200))
+    fireEvent.pointerMove(note, ptr(305, 200))
+    fireEvent.pointerUp(note, ptr(305, 200, { buttons: 0 }))
+    expect(updates(dispatch)).toEqual([{ type: 'updatePostIt', id: 'p1', patch: { x: 0.205, y: 0.3, w: 0.2, h: 0.2 } }])
+  })
+
+  it('a drag that starts on the read-only text moves it and never focuses the text', () => {
+    const { dispatch, area } = setup(false, {}, true)
+    fireEvent.pointerDown(area, ptr(300, 200))
+    fireEvent.pointerMove(area, ptr(400, 250))
+    fireEvent.pointerUp(area, ptr(400, 250, { buttons: 0 }))
+    expect(updates(dispatch)).toHaveLength(1)
+    expect(area).not.toHaveFocus()
+  })
+
+  it('a press under 4 px dispatches nothing, focuses nothing and the native press is held back', () => {
+    const { dispatch, note, area } = setup(false, {}, true)
+    expect(fireEvent.pointerDown(area, ptr(300, 200))).toBe(false)
+    fireEvent.pointerMove(area, ptr(303, 200))
+    fireEvent.pointerUp(area, ptr(303, 200, { buttons: 0 }))
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(area).not.toHaveFocus()
+    expect(note).toHaveStyle({ left: '20%' })
+    expect(fireEvent.mouseDown(note)).toBe(false)
+  })
+
+  it('still renders no handle, corner, controls or Tab stop, and the keys do nothing', () => {
+    const { dispatch, note, area } = setup(false, {}, true)
+    expect(note.querySelector('.postit-handle, .postit-resize, .postit-controls')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(note).not.toHaveAttribute('tabindex')
+    expect(area).toHaveAttribute('readonly')
+    for (const key of ['ArrowRight', 'ArrowDown', '[', ']', 'Delete']) fireEvent.keyDown(note, { key, altKey: true })
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('a drag from the bottom-right area only moves (never resizes)', () => {
+    const { dispatch, note } = setup(false, {}, true)
+    fireEvent.pointerDown(note, ptr(0, 0))
+    fireEvent.pointerUp(note, ptr(100, 50, { buttons: 0 }))
+    expect(updates(dispatch)[0]).toMatchObject({ patch: { x: 0.3, y: 0.4, w: 0.2, h: 0.2 } })
+  })
+
+  it('carries the movable marker (grab cursor rule) only when movable', () => {
+    expect(setup(false, {}, true).note).toHaveClass('is-movable')
+  })
+})
+
+describe('not movable and not editable', () => {
+  it('has no is-movable marker', () => {
+    expect(setup(false).note).not.toHaveClass('is-movable')
   })
 })
