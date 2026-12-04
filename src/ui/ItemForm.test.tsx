@@ -208,7 +208,7 @@ describe('ItemForm', () => {
     expect(screen.getByLabelText('Fecha')).toHaveValue('2026-11-24')
     await userEvent.type(titleField(), '  Dentista ')
     await userEvent.type(screen.getByLabelText('Nota'), 'traer radiografía')
-    fireEvent.change(screen.getByLabelText('Hora'), { target: { value: '09:30' } })
+    fireEvent.change(screen.getByLabelText('Hora de inicio'), { target: { value: '09:30' } })
     await submit()
     expect(onSubmit).toHaveBeenCalledWith({
       title: 'Dentista', note: 'traer radiografía', date: '2026-11-24', start: '09:30', folderId: 'general',
@@ -228,7 +228,7 @@ describe('ItemForm', () => {
     expect(screen.getByRole('dialog', { name: 'Editar tarea' })).toBeInTheDocument()
     expect(titleField()).toHaveValue('Vieja')
     expect(screen.getByLabelText('Fecha')).toHaveValue('2026-12-01')
-    expect(screen.getByLabelText('Hora')).toHaveValue('08:00')
+    expect(screen.getByLabelText('Hora de inicio')).toHaveValue('08:00')
   })
 
   it('Esc and Cancelar cancel', async () => {

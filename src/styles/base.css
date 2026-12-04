@@ -247,7 +247,7 @@ button { font: inherit; color: inherit; }
   position: fixed;
   z-index: 20;
   width: min(320px, calc(100vw - 16px));
-  padding: 14px 16px 12px;
+  padding: 10px 16px 10px;
   color: var(--ink);
   background: var(--panel-bg);
   border: 1px solid var(--edge);
@@ -313,10 +313,10 @@ button { font: inherit; color: inherit; }
 .item-form {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   width: min(360px, calc(100vw - 16px));
   max-height: calc(100vh - 16px);
-  overflow-y: auto;
+  overflow: hidden; /* never scrolls: the note field is the only element that shrinks */
   padding: 14px 16px 12px;
   color: var(--ink);
   background: var(--panel-bg);
@@ -325,22 +325,30 @@ button { font: inherit; color: inherit; }
   box-shadow: var(--panel-shadow);
   font-family: var(--font-body);
 }
-.item-form label { font-size: 15px; font-weight: 700; margin-top: 6px; }
+.item-form > * { flex-shrink: 0; }
+.item-form label { font-size: 15px; font-weight: 700; margin-top: 2px; }
 .item-form input, .item-form textarea {
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
+  line-height: 1.2;
   color: var(--ink);
   background: #fbf3d9;
   border: 1px solid var(--edge);
   border-radius: 4px;
-  padding: 4px 8px;
+  padding: 3px 8px;
+  min-width: 0;
+  max-width: 100%;
 }
 .item-form input:focus-visible, .item-form textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.item-form textarea { resize: vertical; }
+.item-form .pop-title { margin: 0 0 2px; font-size: 20px; }
+.item-form .pop-actions { margin-top: 6px; }
+/* The only element that gives way when the bubble is short: at least two lines stay. */
+.item-form textarea { resize: vertical; flex: 1 1 auto; flex-shrink: 1; min-height: calc(2lh + 8px); }
 .form-row { display: flex; gap: 10px; }
-.form-row > div { display: flex; flex-direction: column; flex: 1; }
+.form-row > div { display: flex; flex-direction: column; flex: 1; min-width: 0; max-width: 100%; }
+.form-hint { align-self: flex-end; }
 .note-count { align-self: flex-end; font-size: 13px; color: var(--ink-soft); }
-.form-error { margin: 0; font-size: 15px; font-weight: 700; color: #7a1f16; }
+.form-error { margin: 0; font-size: 14px; line-height: 1.15; font-weight: 700; color: #7a1f16; }
 
 /* Drag and drop: the dragged source fades, the target under the pointer glows brass (outline, no layout shift). */
 .task.dragging, .tray-chip.dragging, .day-item.dragging { opacity: 0.35; }

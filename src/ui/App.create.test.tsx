@@ -117,7 +117,7 @@ test('clearing note and time while editing removes both keys', async () => {
   seed()
   await openEdit()
   await userEvent.clear(within(dialog()).getByLabelText('Nota'))
-  fireEvent.change(within(dialog()).getByLabelText('Hora'), { target: { value: '' } })
+  fireEvent.change(within(dialog()).getByLabelText('Hora de inicio'), { target: { value: '' } })
   await userEvent.click(within(dialog()).getByRole('button', { name: 'Guardar' }))
   const item = stored()[0]
   expect(item).not.toHaveProperty('note')

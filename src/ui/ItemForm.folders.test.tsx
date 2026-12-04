@@ -78,23 +78,32 @@ describe('ItemForm folder selector', () => {
   })
 })
 
-describe('ItemForm start and duration', () => {
-  const start = () => screen.getByLabelText('Hora')
-  const duration = () => screen.getByLabelText('Duración (min)')
-  const fill = async (values: { start?: string; duration?: string }) => {
+describe('ItemForm start and end', () => {
+  const start = () => screen.getByLabelText('Hora de inicio')
+  const end = () => screen.getByLabelText('Hora de fin')
+  const fill = async (values: { start?: string; end?: string }) => {
     await userEvent.type(titleField(), 'Tarea')
     if (values.start !== undefined) fireEvent.change(start(), { target: { value: values.start } })
-    if (values.duration !== undefined) await userEvent.type(duration(), values.duration)
+    if (values.end !== undefined) fireEvent.change(end(), { target: { value: values.end } })
   }
+  const item = (startValue: string, durationMin?: number) => ({
+    id: 'a', title: 'Vieja', date: '2026-12-01', start: startValue, ...(durationMin ? { durationMin } : {}), folderId: 'general', done: false, createdAt: 1,
+  })
 
-  it('stores start and duration', async () => {
+  it('has no "Duración (min)" field any more and hints at midnight', () => {
+    setup()
+    expect(screen.queryByLabelText('Duración (min)')).toBeNull()
+    expect(screen.getByText('00:00 = medianoche')).toBeInTheDocument()
+  })
+
+  it('stores start and the duration given by the end', async () => {
     const { onSubmit } = setup()
-    await fill({ start: '09:30', duration: '90' })
+    await fill({ start: '09:30', end: '11:00' })
     await submit()
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ start: '09:30', durationMin: 90 })
   })
 
-  it('stores a start without duration WITHOUT durationMin', async () => {
+  it('stores a start without end WITHOUT durationMin', async () => {
     const { onSubmit } = setup()
     await fill({ start: '09:30' })
     await submit()
@@ -104,78 +113,81 @@ describe('ItemForm start and duration', () => {
   })
 
   it.each([
-    ['10:00', '15', 15],
-    ['23:00', '60', 60],
-    ['00:00', '1440', 1440],
-    ['22:45', '75', 75],
-  ])('accepts %s + %s min (ends by 24:00)', async (startValue, minutes, expected) => {
+    ['10:00', '10:05', 5],
+    ['23:00', '00:00', 60],
+    ['00:00', '00:00', 1440],
+    ['10:07', '10:44', 37],
+  ])('accepts %s to %s as %d min', async (startValue, endValue, expected) => {
     const { onSubmit } = setup()
-    await fill({ start: startValue, duration: minutes })
+    await fill({ start: startValue, end: endValue })
     await submit()
     expect(onSubmit.mock.calls[0][0].durationMin).toBe(expected)
   })
 
   it.each([
-    ['20', 'múltiplo de 15'],
-    ['0', 'múltiplo de 15'],
-    ['7', 'múltiplo de 15'],
-    ['1455', 'máxima'],
-    ['15.5', 'número entero'],
-    ['abc', 'número entero'],
-    ['-15', 'número entero'],
-  ])('rejects the duration %j and keeps the form open focusing it', async (value, message) => {
+    ['10:00', '09:00', 'debe ser posterior'],
+    ['10:00', '10:00', 'debe ser posterior'],
+    ['10:00', '10:04', 'al menos 5 minutos'],
+    ['23:58', '00:00', 'al menos 5 minutos'],
+  ])('rejects %s to %s, keeps the form open and focuses the end', async (startValue, endValue, message) => {
     const { onSubmit } = setup()
-    await fill({ start: '09:00', duration: value })
+    await fill({ start: startValue, end: endValue })
     await submit()
     expect(onSubmit).not.toHaveBeenCalled()
-    expect(duration()).toHaveFocus()
-    expect(duration()).toHaveAttribute('aria-invalid', 'true')
+    expect(end()).toHaveFocus()
+    expect(end()).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByRole('alert')).toHaveTextContent(new RegExp(message))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
-  it('rejects a task that would cross midnight', async () => {
+  it('rejects an end without a start, focusing the start field', async () => {
     const { onSubmit } = setup()
-    await fill({ start: '23:30', duration: '60' })
-    await submit()
-    expect(onSubmit).not.toHaveBeenCalled()
-    expect(duration()).toHaveFocus()
-    expect(screen.getByRole('alert')).toHaveTextContent(/24:00/)
-  })
-
-  it('rejects a duration without a start, focusing the start field', async () => {
-    const { onSubmit } = setup()
-    await fill({ duration: '60' })
+    await fill({ end: '10:00' })
     await submit()
     expect(onSubmit).not.toHaveBeenCalled()
     expect(start()).toHaveFocus()
-    expect(screen.getByRole('alert')).toHaveTextContent(/hora de inicio/)
+    expect(screen.getByRole('alert')).toHaveTextContent('La hora de fin necesita una hora de inicio.')
   })
 
   it('focuses the first invalid field in form order', async () => {
     setup()
-    await fill({ duration: '20' })
+    await fill({ start: '10:00', end: '09:00' })
     fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '1800-01-01' } })
     await submit()
     expect(screen.getByLabelText('Fecha')).toHaveFocus()
   })
 
-  it('prefills the duration when editing and drops it when the field is cleared', async () => {
-    const { onSubmit } = setup({
-      initial: {
-        id: 'a', title: 'Vieja', date: '2026-12-01', start: '08:00', durationMin: 45, folderId: 'general', done: false, createdAt: 1,
-      },
-    })
-    expect(duration()).toHaveValue('45')
-    await userEvent.clear(duration())
+  it('shows the end of a task being edited, 10:07 + 37 min = 10:44', () => {
+    setup({ initial: item('10:07', 37) })
+    expect(end()).toHaveValue('10:44')
+  })
+
+  it('shows midnight as 00:00 for a task that ends at 24:00', () => {
+    setup({ initial: item('23:00', 60) })
+    expect(end()).toHaveValue('00:00')
+  })
+
+  it('drops the duration when the end is cleared', async () => {
+    const { onSubmit } = setup({ initial: item('08:00', 45) })
+    fireEvent.change(end(), { target: { value: '' } })
     await submit()
     expect('durationMin' in onSubmit.mock.calls[0][0]).toBe(false)
   })
 
-  it('clearing the start of a task that has a duration asks for the start again', async () => {
-    const { onSubmit } = setup({
-      initial: { id: 'a', title: 'Vieja', date: null, start: '08:00', durationMin: 45, folderId: 'general', done: false, createdAt: 1 },
-    })
+  it('moves the end with the start, keeping the duration', () => {
+    setup({ initial: item('10:00', 60) })
+    fireEvent.change(start(), { target: { value: '11:30' } })
+    expect(end()).toHaveValue('12:30')
+  })
+
+  it('does not invent an end when there was none', () => {
+    setup()
+    fireEvent.change(start(), { target: { value: '11:30' } })
+    expect(end()).toHaveValue('')
+  })
+
+  it('clearing the start of a task that has an end asks for the start again', async () => {
+    const { onSubmit } = setup({ initial: item('08:00', 45) })
     fireEvent.change(start(), { target: { value: '' } })
     await submit()
     expect(onSubmit).not.toHaveBeenCalled()

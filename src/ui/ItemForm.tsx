@@ -2,33 +2,17 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { isRealDateKey, MAX_DATE_KEY, MIN_DATE_KEY } from '../domain/dates'
 import { NOTE_MAX_LENGTH, clipToCodePoints, codePointCount, validateTitle } from '../domain/validateTitle'
-import { DURATION_MAX_MIN, DURATION_STEP_MIN, toMinutes } from '../domain/duration'
 import { GENERAL_FOLDER_ID } from '../domain/folders'
 import type { DateKey, Item } from '../domain/types'
 import type { ItemDraft } from '../state/itemsReducer'
 import { folderSurface } from './folderColors'
 import { useFolders } from './FoldersContext'
 import { trapTab } from './focusTrap'
+import { MIDNIGHT_HINT, durationFromEnd, endError, endFieldOf, shiftEnd } from './endTime'
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 
-type Errors = Partial<Record<'title' | 'date' | 'time' | 'duration', string>>
-
-const DIGITS_RE = /^\d+$/
-
-/** The Spanish error of a duration field, or null when it is valid (empty means "no duration"). */
-function durationError(raw: string, start: string): string | null {
-  const text = raw.trim()
-  if (text === '') return null
-  if (!DIGITS_RE.test(text)) return 'La duración debe ser un número entero de minutos.'
-  const minutes = Number(text)
-  if (minutes % DURATION_STEP_MIN !== 0 || minutes < DURATION_STEP_MIN) {
-    return `La duración debe ser un múltiplo de ${DURATION_STEP_MIN} minutos (mínimo ${DURATION_STEP_MIN}).`
-  }
-  if (minutes > DURATION_MAX_MIN) return `La duración máxima es de ${DURATION_MAX_MIN} minutos (24 h).`
-  if (start && TIME_RE.test(start) && toMinutes(start) + minutes > DURATION_MAX_MIN) return 'La tarea no puede pasar de las 24:00.'
-  return null
-}
+type Errors = Partial<Record<'title' | 'date' | 'time' | 'end', string>>
 
 interface Props {
   initial?: Item | ItemDraft
@@ -50,7 +34,7 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel, defaultFold
   const noteRef = useRef<HTMLTextAreaElement>(null)
   const dateRef = useRef<HTMLInputElement>(null)
   const timeRef = useRef<HTMLInputElement>(null)
-  const durationRef = useRef<HTMLInputElement>(null)
+  const endRef = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(initial?.title ?? '')
   const [note, setNote] = useState(initial?.note ?? '')
   // An already-long note may be edited without losing its tail: the limit is never below its opening length.
@@ -58,7 +42,7 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel, defaultFold
   const noteLimit = Math.max(NOTE_MAX_LENGTH, codePointCount(openingNote))
   const [date, setDate] = useState((initial ? initial.date : defaultDate) ?? '')
   const [time, setTime] = useState(initial?.start ?? '')
-  const [duration, setDuration] = useState(initial?.durationMin ? String(initial.durationMin) : '')
+  const [end, setEnd] = useState(initial?.start && initial.durationMin ? endFieldOf(initial.start, initial.durationMin) : '')
   const [folderId, setFolderId] = useState(() => {
     const wanted = initial?.folderId ?? defaultFolderId ?? GENERAL_FOLDER_ID
     return folders.some((f) => f.id === wanted) ? wanted : GENERAL_FOLDER_ID
@@ -96,13 +80,16 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel, defaultFold
     if (!result.ok) next.title = result.error
     if (date && !isRealDateKey(date)) next.date = 'La fecha no es válida (desde 1900).'
     if (time && !TIME_RE.test(time)) next.time = 'La hora no es válida.'
-    const durationProblem = durationError(duration, time)
-    if (durationProblem) next.duration = durationProblem
-    // A duration needs a start: the error sits on the start field, where the missing value is.
-    else if (duration.trim() && !time) next.time = 'La duración necesita una hora de inicio.'
+    if (end && !TIME_RE.test(end)) next.end = 'La hora no es válida.'
+    else {
+      // An end needs a start: that error sits on the start field, where the missing value is.
+      const endProblem = endError(time, end)
+      if (endProblem && !time) next.time = endProblem
+      else if (endProblem) next.end = endProblem
+    }
     setErrors(next)
     // The first invalid field, in form order, takes the focus (and its error is announced by aria-describedby).
-    const firstInvalid = next.title ? titleRef : next.date ? dateRef : next.time ? timeRef : next.duration ? durationRef : null
+    const firstInvalid = next.title ? titleRef : next.date ? dateRef : next.time ? timeRef : next.end ? endRef : null
     if (firstInvalid) return firstInvalid.current?.focus()
     if (!result.ok) return
     const cleanNote = note.trim()
@@ -111,9 +98,17 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel, defaultFold
       ...(cleanNote ? { note: cleanNote } : {}),
       date: date || null,
       ...(time ? { start: time } : {}),
-      ...(time && duration.trim() ? { durationMin: Number(duration) } : {}),
+      ...(time && end ? { durationMin: durationFromEnd(time, end) as number } : {}),
       folderId,
     })
+  }
+
+  // Moving the start moves the end with it, so the task keeps its length.
+  const changeStart = (next: string) => {
+    setEnd((current) => (current ? shiftEnd(time, next, current) : current))
+    setTime(next)
+    clearError('time')
+    clearError('end')
   }
 
   const handleKeyDown = (e: KeyboardEvent<HTMLElement>) => {
@@ -184,58 +179,54 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel, defaultFold
             ))}
           </select>
         </div>
+        <label htmlFor={`${uid}-d`}>Fecha</label>
+        <input
+          id={`${uid}-d`}
+          ref={dateRef}
+          type="date"
+          min={MIN_DATE_KEY}
+          max={MAX_DATE_KEY}
+          value={date}
+          {...invalid('date')}
+          onChange={(e) => {
+            setDate(e.target.value)
+            clearError('date')
+          }}
+        />
         <div className="form-row">
           <div>
-            <label htmlFor={`${uid}-d`}>Fecha</label>
-            <input
-              id={`${uid}-d`}
-              ref={dateRef}
-              type="date"
-              min={MIN_DATE_KEY}
-              max={MAX_DATE_KEY}
-              value={date}
-              {...invalid('date')}
-              onChange={(e) => {
-                setDate(e.target.value)
-                clearError('date')
-              }}
-            />
-          </div>
-          <div>
-            <label htmlFor={`${uid}-h2`}>Hora</label>
+            <label htmlFor={`${uid}-h2`}>Hora de inicio</label>
             <input
               id={`${uid}-h2`}
               ref={timeRef}
               type="time"
               value={time}
               {...invalid('time')}
-              onChange={(e) => {
-                setTime(e.target.value)
-                clearError('time')
-              }}
+              onChange={(e) => changeStart(e.target.value)}
             />
           </div>
           <div>
-            <label htmlFor={`${uid}-u`}>Duración (min)</label>
+            <label htmlFor={`${uid}-e`}>Hora de fin</label>
             <input
-              id={`${uid}-u`}
-              ref={durationRef}
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              value={duration}
-              {...invalid('duration')}
+              id={`${uid}-e`}
+              ref={endRef}
+              type="time"
+              value={end}
+              aria-describedby={errors.end ? `${uid}-end-err` : errors.time ? undefined : `${uid}-e-hint`}
+              aria-invalid={errors.end ? true : undefined}
               onChange={(e) => {
-                setDuration(e.target.value)
-                clearError('duration')
+                setEnd(e.target.value)
+                clearError('end')
                 clearError('time')
               }}
             />
           </div>
         </div>
+        {/* The hint gives way to the errors so a short bubble never needs to scroll. */}
+        {!errors.end && !errors.time && <span id={`${uid}-e-hint`} className="note-count form-hint">{MIDNIGHT_HINT}</span>}
         <FieldError id={`${uid}-date-err`} message={errors.date} />
         <FieldError id={`${uid}-time-err`} message={errors.time} />
-        <FieldError id={`${uid}-duration-err`} message={errors.duration} />
+        <FieldError id={`${uid}-end-err`} message={errors.end} />
         <div className="pop-actions">
           <button type="submit" className="pop-finish">Guardar</button>
           <button type="button" onClick={onCancel}>Cancelar</button>

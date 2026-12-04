@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { endTimeOf } from '../src/domain/duration'
 import { STORAGE_KEY, cell, firstRowDate, monthSettled, open, settled, weeksSettled } from './helpers'
 
 // helpers.NOW is Tuesday 2026-11-24 (week of Mon 23 Nov); 1-week view = 06:00-24:00 over 18 hours.
@@ -19,8 +20,8 @@ async function createTask(page: Page, title: string, folder: string, start: stri
   await page.getByLabel('Título').fill(title)
   await page.getByRole('dialog').getByLabel('Carpeta').selectOption({ label: folder })
   await page.getByRole('dialog').getByLabel('Fecha').fill(date)
-  await page.getByLabel('Hora').fill(start)
-  await page.getByLabel('Duración (min)').fill(duration)
+  await page.getByLabel('Hora de inicio').fill(start)
+  await page.getByLabel('Hora de fin').fill(endTimeOf(start, Number(duration)))
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
