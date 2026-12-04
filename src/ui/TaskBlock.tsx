@@ -3,7 +3,8 @@ import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react'
 import { WeekDragContext } from '../dnd/WeekDragContext'
 import { useItemDraggable } from '../dnd/useItemDraggable'
 import type { Item } from '../domain/types'
-import { DONE_STRIPE_EDGE, taskStyle } from './folderColors'
+import { useThemeColors } from '../theme/ThemeContext'
+import { doneStripeEdge, taskStyle } from './folderColors'
 import { useFolders } from './FoldersContext'
 import type { TimelineRange } from './weeks/timelineLayout'
 import { useResizeBlock } from './weeks/useResizeBlock'
@@ -22,6 +23,7 @@ interface Props {
 export function TaskBlock({ item, onOpen, isTabStop = false, timeline, timelineRange }: Props) {
   const drag = useItemDraggable(item, 'grid')
   const folders = useFolders()
+  const theme = useThemeColors()
   const resize = useResizeBlock(item, timelineRange, useContext(WeekDragContext).onResize)
   const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()
@@ -31,7 +33,7 @@ export function TaskBlock({ item, onOpen, isTabStop = false, timeline, timelineR
     // R (resize) is ours; everything else, M included, goes on to the drag sensor.
     if (!resize.handleKey(e, drag.isDragging)) (drag.bind as { onKeyDown?: (e: KeyboardEvent<HTMLButtonElement>) => void }).onKeyDown?.(e)
   }
-  const surface = item.done ? { ...taskStyle(item, folders), '--done-edge': DONE_STRIPE_EDGE } : taskStyle(item, folders)
+  const surface = item.done ? { ...taskStyle(item, folders, theme), '--done-edge': doneStripeEdge(theme) } : taskStyle(item, folders, theme)
   const live =
     resize.durationMin !== null && timelineRange
       ? { height: `${(resize.durationMin / (timelineRange.endMin - timelineRange.startMin)) * 100}%` }

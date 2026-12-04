@@ -28,9 +28,9 @@
   pointer-events: auto;
   color: var(--ink);
   background: var(--fill);
-  border: 1px solid color-mix(in srgb, var(--fill), #000 35%);
+  border: 1px solid color-mix(in srgb, var(--fill), var(--black) 35%);
   border-radius: 2px;
-  box-shadow: 0 2px 6px #0006;
+  box-shadow: 0 2px 6px var(--shade-6);
 }
 .postit[data-color="moss"] { --fill: var(--postit-moss); }
 .postit[data-color="clay"] { --fill: var(--postit-clay); }
@@ -50,14 +50,14 @@
 /* Month view outside annotate mode: the read-only note can still be dragged. */
 .postit.is-movable { cursor: grab; touch-action: none; }
 .postit.is-movable.is-gesturing { cursor: grabbing; }
-.postit.is-selected { z-index: 2; box-shadow: 0 4px 12px #000a; }
+.postit.is-selected { z-index: 2; box-shadow: 0 4px 12px var(--shade-a); }
 .postit.is-gesturing { user-select: none; }
 
 .postit-handle {
   flex: 0 0 24px;
   min-height: 24px;
   cursor: grab;
-  background: color-mix(in srgb, var(--fill), #000 14%);
+  background: color-mix(in srgb, var(--fill), var(--black) 14%);
 }
 .postit.is-gesturing .postit-handle { cursor: grabbing; }
 
@@ -86,14 +86,14 @@
   cursor: default;
 }
 .postit:not(.is-editable) .postit-text[data-clipped="true"] {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.6em), transparent);
+  mask-image: linear-gradient(to bottom, var(--black) calc(100% - 1.6em), transparent);
 }
 .postit-limit {
   flex: 0 0 auto;
   padding: 0 6px;
   font: 600 12px/1.4 var(--font-body);
   color: var(--ink);
-  border-top: 1px solid color-mix(in srgb, var(--fill), #000 35%);
+  border-top: 1px solid color-mix(in srgb, var(--fill), var(--black) 35%);
 }
 
 /* Controls: shown for the selected post-it (or while focus is inside it). */
@@ -116,7 +116,7 @@
   justify-content: center;
   color: var(--ink);
   background: transparent;
-  border: 1px solid color-mix(in srgb, var(--fill), #000 45%);
+  border: 1px solid color-mix(in srgb, var(--fill), var(--black) 45%);
   border-radius: 50%;
   font: 14px/1 var(--font-body);
   cursor: pointer;
@@ -134,7 +134,7 @@
   height: 24px;
   cursor: nwse-resize;
   touch-action: none;
-  background: linear-gradient(135deg, transparent 55%, color-mix(in srgb, var(--fill), #000 45%) 55% 62%, transparent 62% 72%, color-mix(in srgb, var(--fill), #000 45%) 72% 79%, transparent 79%);
+  background: linear-gradient(135deg, transparent 55%, color-mix(in srgb, var(--fill), var(--black) 45%) 55% 62%, transparent 62% 72%, color-mix(in srgb, var(--fill), var(--black) 45%) 72% 79%, transparent 79%);
 }
 
 /* Inset rings: the note clips its overflow, so nothing may be drawn outside a control. */

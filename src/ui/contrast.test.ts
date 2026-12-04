@@ -101,7 +101,8 @@ describe('dimmed and finished text', () => {
 
   it('finished rows in the day panel', () => {
     const color = resolve(declared(dayCss, '.day-item.done', 'color'))
-    const bg = /background:\s*(#[0-9a-f]{6})([0-9a-f]{2})/i.exec(rule(dayCss, '.day-item.done'))!
+    expect(declared(dayCss, '.day-item.done', 'background')).toBe('var(--done-glass)')
+    const bg = /--done-glass:\s*(#[0-9a-f]{6})([0-9a-f]{2})\s*;/i.exec(readStyle('theme.css'))!
     const alpha = parseInt(bg[2], 16) / 255
     const panel = PANEL_STOPS
     for (const base of [panel[0], panel[1], mix(panel[0], panel[1], 0.5)]) {
@@ -126,7 +127,7 @@ describe('focus ring', () => {
 
 describe('the cell gradient', () => {
   const CELL_HEATS = [0, 0.5, 0.6, 0.7, 1]
-  const percent = Number(/color-mix\(in srgb, var\(--bgc\), #fff (\d+)%\)/.exec(rule(baseCss, '.cell'))?.[1])
+  const percent = Number(/color-mix\(in srgb, var\(--bgc\), var\(--white\) (\d+)%\)/.exec(rule(baseCss, '.cell'))?.[1])
 
   it('uses the lightening the colour code assumes', () => {
     expect(percent / 100).toBe(GRADIENT_LIGHTEN)

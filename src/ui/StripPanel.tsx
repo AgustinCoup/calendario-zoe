@@ -6,6 +6,7 @@ import { useItemDraggable } from '../dnd/useItemDraggable'
 import type { Folder, Item } from '../domain/types'
 import { taskStyle } from './folderColors'
 import { useFolders } from './FoldersContext'
+import { useThemeColors } from '../theme/ThemeContext'
 
 /** Keys that move focus between chips; the value is the target index given the current one and the count. */
 const CHIP_MOVES: Record<string, (index: number, count: number) => number> = {
@@ -23,7 +24,7 @@ interface ChipProps {
 /** A draggable task of the expanded panel. Never a Tab stop: the strip is one stop, ↓ enters the panel. */
 function StripChip({ item, onOpen }: ChipProps) {
   const drag = useItemDraggable(item, 'tray')
-  const style = taskStyle(item, useFolders())
+  const style = taskStyle(item, useFolders(), useThemeColors())
   return (
     <button
       ref={drag.ref}

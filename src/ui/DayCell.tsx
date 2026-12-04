@@ -10,7 +10,9 @@ import { dueLabel, proximity } from '../domain/proximity'
 import type { DateKey, Item } from '../domain/types'
 import { useFolders } from './FoldersContext'
 import { folderColorOf } from './folderColors'
-import { EMPTY_BG, PARCHMENT, INK_TEXT, cellColors, dimColors } from './heatColors'
+import { THEMES, type ThemeColors } from '../theme/themes'
+import { useThemeColors } from '../theme/ThemeContext'
+import { cellColors, dimColors } from './heatColors'
 import { TaskBlock } from './TaskBlock'
 import { useFitCount } from './useFitCount'
 
@@ -41,10 +43,10 @@ export const cellLabel = (key: DateKey, count: number, pending: number, due: str
   `${format(parseDateKey(key), "EEEE d 'de' MMMM 'de' yyyy", { locale: es })}, ${loadLabel(count, pending)}${due && `, ${due}`}`
 
 /** Empty day: its own parchment; only finished tasks: plain parchment; else the folder blend by load and date. */
-export function baseColors(count: number, pendingTasks: number, tone: string, near: number) {
-  if (count === 0) return { background: EMPTY_BG, foreground: INK_TEXT }
-  if (pendingTasks === 0) return { background: PARCHMENT, foreground: INK_TEXT }
-  return cellColors(tone, loadBody(pendingTasks), near)
+export function baseColors(count: number, pendingTasks: number, tone: string, near: number, theme: ThemeColors = THEMES.forest) {
+  if (count === 0) return { background: theme.empty, foreground: theme.inkText }
+  if (pendingTasks === 0) return { background: theme.parch, foreground: theme.inkText }
+  return cellColors(tone, loadBody(pendingTasks), near, theme)
 }
 
 export function DayCell(props: Props) {
@@ -63,7 +65,8 @@ export function DayCell(props: Props) {
   // Colour is not the only signal: a close date with open work is also named in the accessible name.
   const pending = items.filter((it) => !it.done)
   const folders = useFolders()
-  const tone = blendTone(pending.map((it) => folderColorOf(it, folders)))
+  const theme = useThemeColors()
+  const tone = blendTone(pending.map((it) => folderColorOf(it, folders, theme)))
   const near = today ? proximity(dateKey, today, pending.length > 0) : 0
   const due = today && near > 0 ? dueLabel(dateKey, today) : ''
 
@@ -79,8 +82,8 @@ export function DayCell(props: Props) {
 
   const style: Record<string, string | number> = {}
   if (items.length > 0 || !inMonth) {
-    const base = baseColors(items.length, pending.length, tone, near)
-    const { background, foreground } = inMonth ? base : dimColors(base.background)
+    const base = baseColors(items.length, pending.length, tone, near, theme)
+    const { background, foreground } = inMonth ? base : dimColors(base.background, theme)
     style['--bgc'] = background
     style.color = foreground
   }

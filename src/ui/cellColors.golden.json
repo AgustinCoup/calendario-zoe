@@ -1,0 +1,3922 @@
+{
+ "#9a3329|0|0": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0|0.25": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0|0.5": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0|0.75": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0|1": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0.1|0": [
+  "#dbc4a2",
+  "#1b140a",
+  {
+   "background": "#a1a07b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0.1|0.25": [
+  "#dbc4a1",
+  "#1b140a",
+  {
+   "background": "#a1a07a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0.1|0.5": [
+  "#dcc4a0",
+  "#1b140a",
+  {
+   "background": "#a2a07a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0.1|0.75": [
+  "#dcc4a0",
+  "#1b140a",
+  {
+   "background": "#a2a07a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0.1|1": [
+  "#dcc49f",
+  "#1b140a",
+  {
+   "background": "#a2a079",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0.25|0": [
+  "#cfad91",
+  "#1b140a",
+  {
+   "background": "#9a9271",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0.25|0.25": [
+  "#d0ad90",
+  "#1b140a",
+  {
+   "background": "#9a9270",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0.25|0.5": [
+  "#d1ad8e",
+  "#1b140a",
+  {
+   "background": "#9b926f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0.25|0.75": [
+  "#d2ac8c",
+  "#1b140a",
+  {
+   "background": "#9c926e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0.25|1": [
+  "#d3ac8b",
+  "#1b140a",
+  {
+   "background": "#9c926d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0.5|0": [
+  "#b68a77",
+  "#1b140a",
+  {
+   "background": "#8b7d61",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0.5|0.25": [
+  "#b98974",
+  "#1b140a",
+  {
+   "background": "#8d7d5f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0.5|0.5": [
+  "#bc8870",
+  "#1b140a",
+  {
+   "background": "#8e7c5d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#9a3329|0.5|0.75": [
+  "#bf866d",
+  "#1b140a",
+  {
+   "background": "#907b5b",
+   "foreground": "#000000"
+  }
+ ],
+ "#9a3329|0.5|1": [
+  "#c28569",
+  "#1b140a",
+  {
+   "background": "#927a59",
+   "foreground": "#000000"
+  }
+ ],
+ "#9a3329|0.6|0": [
+  "#aa7d6d",
+  "#1b140a",
+  {
+   "background": "#84755b",
+   "foreground": "#000000"
+  }
+ ],
+ "#9a3329|0.6|0.25": [
+  "#af7b69",
+  "#1b140a",
+  {
+   "background": "#877459",
+   "foreground": "#000000"
+  }
+ ],
+ "#9a3329|0.6|0.5": [
+  "#b37965",
+  "#1b140a",
+  {
+   "background": "#897356",
+   "foreground": "#000000"
+  }
+ ],
+ "#9a3329|0.6|0.75": [
+  "#b77761",
+  "#1b140a",
+  {
+   "background": "#8b7254",
+   "foreground": "#000000"
+  }
+ ],
+ "#9a3329|0.6|1": [
+  "#bb755c",
+  "#1b140a",
+  {
+   "background": "#8e7151",
+   "foreground": "#000000"
+  }
+ ],
+ "#9a3329|0.75|0": [
+  "#986b5f",
+  "#000000",
+  {
+   "background": "#665a46",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#9a3329|0.75|0.25": [
+  "#854e45",
+  "#fff8e6",
+  {
+   "background": "#6b5742",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#9a3329|0.75|0.5": [
+  "#8f493f",
+  "#fff8e6",
+  {
+   "background": "#71543e",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#9a3329|0.75|0.75": [
+  "#984539",
+  "#fff8e6",
+  {
+   "background": "#79543c",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#9a3329|0.75|1": [
+  "#a04032",
+  "#fff8e6",
+  {
+   "background": "#7e5138",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#9a3329|1|0": [
+  "#774f49",
+  "#fff8e6",
+  {
+   "background": "#655a45",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#9a3329|1|0.25": [
+  "#814a42",
+  "#fff8e6",
+  {
+   "background": "#6b5741",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#9a3329|1|0.5": [
+  "#89433a",
+  "#fff8e6",
+  {
+   "background": "#70533c",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#9a3329|1|0.75": [
+  "#923c32",
+  "#fff8e6",
+  {
+   "background": "#754e38",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#9a3329|1|1": [
+  "#9a3329",
+  "#fff8e6",
+  {
+   "background": "#7a4932",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#e8a06a|0|0": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0|0.25": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0|0.5": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0|0.75": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0|1": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.1|0": [
+  "#e2cfa9",
+  "#1b140a",
+  {
+   "background": "#a5a77f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.1|0.25": [
+  "#e2cfa8",
+  "#1b140a",
+  {
+   "background": "#a5a77e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.1|0.5": [
+  "#e3cfa8",
+  "#1b140a",
+  {
+   "background": "#a6a77e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.1|0.75": [
+  "#e3cfa7",
+  "#1b140a",
+  {
+   "background": "#a6a77e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.1|1": [
+  "#e3cfa6",
+  "#1b140a",
+  {
+   "background": "#a6a77d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.25|0": [
+  "#e1c8a4",
+  "#1b140a",
+  {
+   "background": "#a5a27c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.25|0.25": [
+  "#e2c8a2",
+  "#1b140a",
+  {
+   "background": "#a5a27b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.25|0.5": [
+  "#e3c8a0",
+  "#1b140a",
+  {
+   "background": "#a6a27a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.25|0.75": [
+  "#e4c79e",
+  "#1b140a",
+  {
+   "background": "#a6a278",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.25|1": [
+  "#e4c79d",
+  "#1b140a",
+  {
+   "background": "#a6a278",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.5|0": [
+  "#dcbd9e",
+  "#1b140a",
+  {
+   "background": "#a29c78",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.5|0.25": [
+  "#dfbd99",
+  "#1b140a",
+  {
+   "background": "#a39c75",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.5|0.5": [
+  "#e1bc95",
+  "#1b140a",
+  {
+   "background": "#a59b73",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.5|0.75": [
+  "#e4bb91",
+  "#1b140a",
+  {
+   "background": "#a69b71",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.5|1": [
+  "#e6ba8c",
+  "#1b140a",
+  {
+   "background": "#a89a6e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.6|0": [
+  "#d9ba9c",
+  "#1b140a",
+  {
+   "background": "#a09a77",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.6|0.25": [
+  "#ddb896",
+  "#1b140a",
+  {
+   "background": "#a29974",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.6|0.5": [
+  "#e0b791",
+  "#1b140a",
+  {
+   "background": "#a49871",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.6|0.75": [
+  "#e3b68b",
+  "#1b140a",
+  {
+   "background": "#a6986d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.6|1": [
+  "#e7b585",
+  "#1b140a",
+  {
+   "background": "#a89769",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.75|0": [
+  "#d4b499",
+  "#1b140a",
+  {
+   "background": "#9d9675",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.75|0.25": [
+  "#d9b292",
+  "#1b140a",
+  {
+   "background": "#a09571",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.75|0.5": [
+  "#deb18b",
+  "#1b140a",
+  {
+   "background": "#a3956d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.75|0.75": [
+  "#e3af83",
+  "#1b140a",
+  {
+   "background": "#a69368",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|0.75|1": [
+  "#e7ad7b",
+  "#1b140a",
+  {
+   "background": "#a89263",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|1|0": [
+  "#c9ac98",
+  "#1b140a",
+  {
+   "background": "#969275",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|1|0.25": [
+  "#d1a98d",
+  "#1b140a",
+  {
+   "background": "#9b906e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|1|0.5": [
+  "#d9a682",
+  "#1b140a",
+  {
+   "background": "#a08e68",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|1|0.75": [
+  "#e1a376",
+  "#1b140a",
+  {
+   "background": "#a58c60",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e8a06a|1|1": [
+  "#e8a06a",
+  "#1b140a",
+  {
+   "background": "#a98a59",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0|0": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0|0.25": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0|0.5": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0|0.75": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0|1": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.1|0": [
+  "#e0cfa6",
+  "#1b140a",
+  {
+   "background": "#a4a77d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.1|0.25": [
+  "#e1cfa5",
+  "#1b140a",
+  {
+   "background": "#a5a77d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.1|0.5": [
+  "#e1cfa4",
+  "#1b140a",
+  {
+   "background": "#a5a77c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.1|0.75": [
+  "#e1cfa4",
+  "#1b140a",
+  {
+   "background": "#a5a77c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.1|1": [
+  "#e1cfa3",
+  "#1b140a",
+  {
+   "background": "#a5a77b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.25|0": [
+  "#ddc89d",
+  "#1b140a",
+  {
+   "background": "#a2a278",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.25|0.25": [
+  "#dec89b",
+  "#1b140a",
+  {
+   "background": "#a3a277",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.25|0.5": [
+  "#dfc898",
+  "#1b140a",
+  {
+   "background": "#a3a275",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.25|0.75": [
+  "#dfc896",
+  "#1b140a",
+  {
+   "background": "#a3a274",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.25|1": [
+  "#e0c894",
+  "#1b140a",
+  {
+   "background": "#a4a272",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.5|0": [
+  "#d5bd91",
+  "#1b140a",
+  {
+   "background": "#9d9c71",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.5|0.25": [
+  "#d8bd8b",
+  "#1b140a",
+  {
+   "background": "#9f9c6d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.5|0.5": [
+  "#dabc86",
+  "#1b140a",
+  {
+   "background": "#a09b6a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.5|0.75": [
+  "#dcbc80",
+  "#1b140a",
+  {
+   "background": "#a29b66",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.5|1": [
+  "#debb7a",
+  "#1b140a",
+  {
+   "background": "#a39b63",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.6|0": [
+  "#d2b98e",
+  "#1b140a",
+  {
+   "background": "#9c996f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.6|0.25": [
+  "#d5b886",
+  "#1b140a",
+  {
+   "background": "#9d996a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.6|0.5": [
+  "#d7b87f",
+  "#1b140a",
+  {
+   "background": "#9f9966",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.6|0.75": [
+  "#dab777",
+  "#1b140a",
+  {
+   "background": "#a09861",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.6|1": [
+  "#ddb66f",
+  "#1b140a",
+  {
+   "background": "#a2985c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.75|0": [
+  "#cbb38a",
+  "#1b140a",
+  {
+   "background": "#97966c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.75|0.25": [
+  "#cfb280",
+  "#1b140a",
+  {
+   "background": "#9a9566",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.75|0.5": [
+  "#d4b175",
+  "#1b140a",
+  {
+   "background": "#9d9560",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.75|0.75": [
+  "#d8b06a",
+  "#1b140a",
+  {
+   "background": "#9f9459",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|0.75|1": [
+  "#dcaf5e",
+  "#1b140a",
+  {
+   "background": "#a29352",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|1|0": [
+  "#bfaa87",
+  "#1b140a",
+  {
+   "background": "#90906b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|1|0.25": [
+  "#c6a878",
+  "#1b140a",
+  {
+   "background": "#948f62",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|1|0.5": [
+  "#cca667",
+  "#1b140a",
+  {
+   "background": "#988e57",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|1|0.75": [
+  "#d3a454",
+  "#1b140a",
+  {
+   "background": "#9c8d4c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d9a23c|1|1": [
+  "#d9a23c",
+  "#1b140a",
+  {
+   "background": "#a08c3e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0|0": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0|0.25": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0|0.5": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0|0.75": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0|1": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.1|0": [
+  "#e0d3a8",
+  "#1b140a",
+  {
+   "background": "#a4a97e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.1|0.25": [
+  "#e0d3a8",
+  "#1b140a",
+  {
+   "background": "#a4a97e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.1|0.5": [
+  "#e0d3a7",
+  "#1b140a",
+  {
+   "background": "#a4a97e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.1|0.75": [
+  "#e1d3a6",
+  "#1b140a",
+  {
+   "background": "#a5a97d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.1|1": [
+  "#e1d2a6",
+  "#1b140a",
+  {
+   "background": "#a5a87d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.25|0": [
+  "#ddd0a3",
+  "#1b140a",
+  {
+   "background": "#a2a77b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.25|0.25": [
+  "#ddd0a1",
+  "#1b140a",
+  {
+   "background": "#a2a77a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.25|0.5": [
+  "#ded09f",
+  "#1b140a",
+  {
+   "background": "#a3a779",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.25|0.75": [
+  "#ded09c",
+  "#1b140a",
+  {
+   "background": "#a3a777",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.25|1": [
+  "#dfd09a",
+  "#1b140a",
+  {
+   "background": "#a3a776",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.5|0": [
+  "#d7cc9d",
+  "#1b140a",
+  {
+   "background": "#9fa578",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.5|0.25": [
+  "#d8cc98",
+  "#1b140a",
+  {
+   "background": "#9fa575",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.5|0.5": [
+  "#d9cc92",
+  "#1b140a",
+  {
+   "background": "#a0a571",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.5|0.75": [
+  "#dbcc8d",
+  "#1b140a",
+  {
+   "background": "#a1a56e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.5|1": [
+  "#dccc87",
+  "#1b140a",
+  {
+   "background": "#a2a56b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.6|0": [
+  "#d4cb9c",
+  "#1b140a",
+  {
+   "background": "#9da477",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.6|0.25": [
+  "#d6cb95",
+  "#1b140a",
+  {
+   "background": "#9ea473",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.6|0.5": [
+  "#d7cb8e",
+  "#1b140a",
+  {
+   "background": "#9fa46f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.6|0.75": [
+  "#d9cb86",
+  "#1b140a",
+  {
+   "background": "#a0a46a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.6|1": [
+  "#dbcb7f",
+  "#1b140a",
+  {
+   "background": "#a1a466",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.75|0": [
+  "#d1c89b",
+  "#1b140a",
+  {
+   "background": "#9ba277",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.75|0.25": [
+  "#d3c892",
+  "#1b140a",
+  {
+   "background": "#9ca271",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.75|0.5": [
+  "#d5c888",
+  "#1b140a",
+  {
+   "background": "#9da26b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.75|0.75": [
+  "#d7c87d",
+  "#1b140a",
+  {
+   "background": "#9fa265",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|0.75|1": [
+  "#d9c872",
+  "#1b140a",
+  {
+   "background": "#a0a25e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|1|0": [
+  "#cac49e",
+  "#1b140a",
+  {
+   "background": "#97a078",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|1|0.25": [
+  "#cdc48f",
+  "#1b140a",
+  {
+   "background": "#99a06f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|1|0.5": [
+  "#d0c47f",
+  "#1b140a",
+  {
+   "background": "#9aa066",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|1|0.75": [
+  "#d3c46e",
+  "#1b140a",
+  {
+   "background": "#9ca05c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#d6c45a|1|1": [
+  "#d6c45a",
+  "#1b140a",
+  {
+   "background": "#9ea050",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0|0": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0|0.25": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0|0.5": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0|0.75": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0|1": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.1|0": [
+  "#d2c9a3",
+  "#1b140a",
+  {
+   "background": "#9ca37b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.1|0.25": [
+  "#d2c9a3",
+  "#1b140a",
+  {
+   "background": "#9ca37b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.1|0.5": [
+  "#d2c9a2",
+  "#1b140a",
+  {
+   "background": "#9ca37b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.1|0.75": [
+  "#d2c9a2",
+  "#1b140a",
+  {
+   "background": "#9ca37b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.1|1": [
+  "#d2c9a1",
+  "#1b140a",
+  {
+   "background": "#9ca37a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.25|0": [
+  "#bbb995",
+  "#1b140a",
+  {
+   "background": "#8e9973",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.25|0.25": [
+  "#bbb994",
+  "#1b140a",
+  {
+   "background": "#8e9972",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.25|0.5": [
+  "#bbba92",
+  "#1b140a",
+  {
+   "background": "#8e9a71",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.25|0.75": [
+  "#bbba91",
+  "#1b140a",
+  {
+   "background": "#8e9a71",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.25|1": [
+  "#bbba8f",
+  "#1b140a",
+  {
+   "background": "#8e9a6f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.5|0": [
+  "#979e7e",
+  "#1b140a",
+  {
+   "background": "#788965",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.5|0.25": [
+  "#979f7b",
+  "#1b140a",
+  {
+   "background": "#788a63",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.5|0.5": [
+  "#969f78",
+  "#1b140a",
+  {
+   "background": "#788a62",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.5|0.75": [
+  "#96a075",
+  "#1b140a",
+  {
+   "background": "#788a60",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.5|1": [
+  "#96a072",
+  "#1b140a",
+  {
+   "background": "#788a5e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#4d6e3a|0.6|0": [
+  "#8a9376",
+  "#1b140a",
+  {
+   "background": "#708360",
+   "foreground": "#000000"
+  }
+ ],
+ "#4d6e3a|0.6|0.25": [
+  "#899472",
+  "#1b140a",
+  {
+   "background": "#70835e",
+   "foreground": "#000000"
+  }
+ ],
+ "#4d6e3a|0.6|0.5": [
+  "#88956e",
+  "#1b140a",
+  {
+   "background": "#6f845c",
+   "foreground": "#000000"
+  }
+ ],
+ "#4d6e3a|0.6|0.75": [
+  "#88956a",
+  "#1b140a",
+  {
+   "background": "#6f8459",
+   "foreground": "#000000"
+  }
+ ],
+ "#4d6e3a|0.6|1": [
+  "#879666",
+  "#1b140a",
+  {
+   "background": "#6f8457",
+   "foreground": "#000000"
+  }
+ ],
+ "#4d6e3a|0.75|0": [
+  "#778369",
+  "#1b140a",
+  {
+   "background": "#4f5e45",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#4d6e3a|0.75|0.25": [
+  "#758464",
+  "#1b140a",
+  {
+   "background": "#4e5f43",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#4d6e3a|0.75|0.5": [
+  "#74855f",
+  "#1b140a",
+  {
+   "background": "#4d5f41",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#4d6e3a|0.75|0.75": [
+  "#73865b",
+  "#1b140a",
+  {
+   "background": "#4d603e",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#4d6e3a|0.75|1": [
+  "#718755",
+  "#1b140a",
+  {
+   "background": "#4c603c",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#4d6e3a|1|0": [
+  "#525e4c",
+  "#fff8e6",
+  {
+   "background": "#4d6146",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#4d6e3a|1|0.25": [
+  "#4e5f46",
+  "#fff8e6",
+  {
+   "background": "#4a6143",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#4d6e3a|1|0.5": [
+  "#4c6041",
+  "#fff8e6",
+  {
+   "background": "#4a6240",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#4d6e3a|1|0.75": [
+  "#49623b",
+  "#fff8e6",
+  {
+   "background": "#48633c",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#4d6e3a|1|1": [
+  "#456334",
+  "#fff8e6",
+  {
+   "background": "#446237",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#8fc19a|0|0": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0|0.25": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0|0.5": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0|0.75": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0|1": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.1|0": [
+  "#dad2ad",
+  "#1b140a",
+  {
+   "background": "#a0a881",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.1|0.25": [
+  "#dad2ad",
+  "#1b140a",
+  {
+   "background": "#a0a881",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.1|0.5": [
+  "#dad2ac",
+  "#1b140a",
+  {
+   "background": "#a0a881",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.1|0.75": [
+  "#dad2ac",
+  "#1b140a",
+  {
+   "background": "#a0a881",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.1|1": [
+  "#dad2ab",
+  "#1b140a",
+  {
+   "background": "#a0a880",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.25|0": [
+  "#cecfae",
+  "#1b140a",
+  {
+   "background": "#99a782",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.25|0.25": [
+  "#cecfac",
+  "#1b140a",
+  {
+   "background": "#99a781",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.25|0.5": [
+  "#cecfab",
+  "#1b140a",
+  {
+   "background": "#99a780",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.25|0.75": [
+  "#cecfaa",
+  "#1b140a",
+  {
+   "background": "#99a780",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.25|1": [
+  "#cecfa8",
+  "#1b140a",
+  {
+   "background": "#99a77e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.5|0": [
+  "#bdc9ad",
+  "#1b140a",
+  {
+   "background": "#8fa381",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.5|0.25": [
+  "#bcc9ab",
+  "#1b140a",
+  {
+   "background": "#8ea380",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.5|0.5": [
+  "#bbcaa8",
+  "#1b140a",
+  {
+   "background": "#8ea47e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.5|0.75": [
+  "#bbcaa6",
+  "#1b140a",
+  {
+   "background": "#8ea47d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.5|1": [
+  "#bacba3",
+  "#1b140a",
+  {
+   "background": "#8da47b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.6|0": [
+  "#b7c6ad",
+  "#1b140a",
+  {
+   "background": "#8ba181",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.6|0.25": [
+  "#b6c7aa",
+  "#1b140a",
+  {
+   "background": "#8ba280",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.6|0.5": [
+  "#b4c7a7",
+  "#1b140a",
+  {
+   "background": "#8aa27e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.6|0.75": [
+  "#b3c8a4",
+  "#1b140a",
+  {
+   "background": "#89a27c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.6|1": [
+  "#b2c9a2",
+  "#1b140a",
+  {
+   "background": "#88a37b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.75|0": [
+  "#afc1ac",
+  "#1b140a",
+  {
+   "background": "#879e81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.75|0.25": [
+  "#adc2a9",
+  "#1b140a",
+  {
+   "background": "#859f7f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.75|0.5": [
+  "#aac4a5",
+  "#1b140a",
+  {
+   "background": "#84a07d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.75|0.75": [
+  "#a8c5a2",
+  "#1b140a",
+  {
+   "background": "#82a17b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|0.75|1": [
+  "#a5c69f",
+  "#1b140a",
+  {
+   "background": "#81a179",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|1|0": [
+  "#a5b9a9",
+  "#1b140a",
+  {
+   "background": "#81997f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|1|0.25": [
+  "#a0bba5",
+  "#1b140a",
+  {
+   "background": "#7e9b7d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|1|0.5": [
+  "#9bbda2",
+  "#1b140a",
+  {
+   "background": "#7b9c7b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|1|0.75": [
+  "#95bf9e",
+  "#1b140a",
+  {
+   "background": "#779d78",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fc19a|1|1": [
+  "#8fc19a",
+  "#1b140a",
+  {
+   "background": "#739e76",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0|0": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0|0.25": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0|0.5": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0|0.75": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0|1": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.1|0": [
+  "#d0caa9",
+  "#1b140a",
+  {
+   "background": "#9aa47f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.1|0.25": [
+  "#d0caa8",
+  "#1b140a",
+  {
+   "background": "#9aa47e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.1|0.5": [
+  "#d0caa8",
+  "#1b140a",
+  {
+   "background": "#9aa47e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.1|0.75": [
+  "#d0caa7",
+  "#1b140a",
+  {
+   "background": "#9aa47e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.1|1": [
+  "#d0caa7",
+  "#1b140a",
+  {
+   "background": "#9aa47e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.25|0": [
+  "#b5baa1",
+  "#1b140a",
+  {
+   "background": "#8a9a7a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.25|0.25": [
+  "#b5baa0",
+  "#1b140a",
+  {
+   "background": "#8a9a7a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.25|0.5": [
+  "#b5ba9f",
+  "#1b140a",
+  {
+   "background": "#8a9a79",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.25|0.75": [
+  "#b5ba9e",
+  "#1b140a",
+  {
+   "background": "#8a9a78",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.25|1": [
+  "#b5bb9d",
+  "#1b140a",
+  {
+   "background": "#8a9b78",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.5|0": [
+  "#8e9f91",
+  "#1b140a",
+  {
+   "background": "#738a71",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.5|0.25": [
+  "#8da091",
+  "#1b140a",
+  {
+   "background": "#728a71",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.5|0.5": [
+  "#8ba090",
+  "#1b140a",
+  {
+   "background": "#718a70",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.5|0.75": [
+  "#8aa18f",
+  "#1b140a",
+  {
+   "background": "#708b6f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.5|1": [
+  "#89a18e",
+  "#1b140a",
+  {
+   "background": "#708b6f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#27706e|0.6|0": [
+  "#80948a",
+  "#1b140a",
+  {
+   "background": "#6a836c",
+   "foreground": "#000000"
+  }
+ ],
+ "#27706e|0.6|0.25": [
+  "#7e9589",
+  "#1b140a",
+  {
+   "background": "#69846c",
+   "foreground": "#000000"
+  }
+ ],
+ "#27706e|0.6|0.5": [
+  "#7b9689",
+  "#1b140a",
+  {
+   "background": "#67846c",
+   "foreground": "#000000"
+  }
+ ],
+ "#27706e|0.6|0.75": [
+  "#799788",
+  "#1b140a",
+  {
+   "background": "#66856b",
+   "foreground": "#000000"
+  }
+ ],
+ "#27706e|0.6|1": [
+  "#779887",
+  "#1b140a",
+  {
+   "background": "#65866b",
+   "foreground": "#000000"
+  }
+ ],
+ "#27706e|0.75|0": [
+  "#6c847e",
+  "#1b140a",
+  {
+   "background": "#495f4f",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#27706e|0.75|0.25": [
+  "#68857e",
+  "#1b140a",
+  {
+   "background": "#485f4f",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#27706e|0.75|0.5": [
+  "#64867e",
+  "#1b140a",
+  {
+   "background": "#46604f",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#27706e|0.75|0.75": [
+  "#60887e",
+  "#1b140a",
+  {
+   "background": "#44614f",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#27706e|0.75|1": [
+  "#5b897e",
+  "#1b140a",
+  {
+   "background": "#42624f",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#27706e|1|0": [
+  "#495f5d",
+  "#fff8e6",
+  {
+   "background": "#48614f",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#27706e|1|0.25": [
+  "#42605f",
+  "#fff8e6",
+  {
+   "background": "#446251",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#27706e|1|0.5": [
+  "#3b6362",
+  "#fff8e6",
+  {
+   "background": "#3e6251",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#27706e|1|0.75": [
+  "#306361",
+  "#fff8e6",
+  {
+   "background": "#396452",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#27706e|1|1": [
+  "#236563",
+  "#fff8e6",
+  {
+   "background": "#326553",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#8fb3e0|0|0": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0|0.25": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0|0.5": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0|0.75": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0|1": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.1|0": [
+  "#d9d1b5",
+  "#1b140a",
+  {
+   "background": "#a0a886",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.1|0.25": [
+  "#d9d1b4",
+  "#1b140a",
+  {
+   "background": "#a0a886",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.1|0.5": [
+  "#d9d1b4",
+  "#1b140a",
+  {
+   "background": "#a0a886",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.1|0.75": [
+  "#dad1b4",
+  "#1b140a",
+  {
+   "background": "#a0a886",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.1|1": [
+  "#dad1b3",
+  "#1b140a",
+  {
+   "background": "#a0a885",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.25|0": [
+  "#cdccbe",
+  "#1b140a",
+  {
+   "background": "#99a58c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.25|0.25": [
+  "#cdccbe",
+  "#1b140a",
+  {
+   "background": "#99a58c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.25|0.5": [
+  "#cdccbd",
+  "#1b140a",
+  {
+   "background": "#99a58b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.25|0.75": [
+  "#cdccbc",
+  "#1b140a",
+  {
+   "background": "#99a58a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.25|1": [
+  "#cdccbc",
+  "#1b140a",
+  {
+   "background": "#99a58a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.5|0": [
+  "#bcc4c7",
+  "#1b140a",
+  {
+   "background": "#8ea091",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.5|0.25": [
+  "#bbc4c7",
+  "#1b140a",
+  {
+   "background": "#8ea091",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.5|0.5": [
+  "#bac4c8",
+  "#1b140a",
+  {
+   "background": "#8da092",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.5|0.75": [
+  "#b9c4c8",
+  "#1b140a",
+  {
+   "background": "#8da092",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.5|1": [
+  "#b9c4c9",
+  "#1b140a",
+  {
+   "background": "#8da092",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.6|0": [
+  "#b6c0c8",
+  "#1b140a",
+  {
+   "background": "#8b9e92",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.6|0.25": [
+  "#b4c0ca",
+  "#1b140a",
+  {
+   "background": "#8a9e93",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.6|0.5": [
+  "#b3c1cb",
+  "#1b140a",
+  {
+   "background": "#899e93",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.6|0.75": [
+  "#b2c1cc",
+  "#1b140a",
+  {
+   "background": "#889e94",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.6|1": [
+  "#b0c1ce",
+  "#1b140a",
+  {
+   "background": "#879e95",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.75|0": [
+  "#aebbc8",
+  "#1b140a",
+  {
+   "background": "#869b92",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.75|0.25": [
+  "#abbbcc",
+  "#1b140a",
+  {
+   "background": "#849b94",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.75|0.5": [
+  "#a9bbcf",
+  "#1b140a",
+  {
+   "background": "#839b96",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.75|0.75": [
+  "#a6bcd2",
+  "#1b140a",
+  {
+   "background": "#819b98",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|0.75|1": [
+  "#a4bcd5",
+  "#1b140a",
+  {
+   "background": "#809b99",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|1|0": [
+  "#a3b1c4",
+  "#1b140a",
+  {
+   "background": "#7f958f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|1|0.25": [
+  "#9eb2cb",
+  "#1b140a",
+  {
+   "background": "#7c9593",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|1|0.5": [
+  "#99b2d2",
+  "#1b140a",
+  {
+   "background": "#799598",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|1|0.75": [
+  "#94b3d9",
+  "#1b140a",
+  {
+   "background": "#76969c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#8fb3e0|1|1": [
+  "#8fb3e0",
+  "#1b140a",
+  {
+   "background": "#7396a0",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0|0": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0|0.25": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0|0.5": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0|0.75": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0|1": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.1|0": [
+  "#d0c9ae",
+  "#1b140a",
+  {
+   "background": "#9aa382",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.1|0.25": [
+  "#d0c9ae",
+  "#1b140a",
+  {
+   "background": "#9aa382",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.1|0.5": [
+  "#d0c9ae",
+  "#1b140a",
+  {
+   "background": "#9aa382",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.1|0.75": [
+  "#d0c9ad",
+  "#1b140a",
+  {
+   "background": "#9aa381",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.1|1": [
+  "#d0c9ad",
+  "#1b140a",
+  {
+   "background": "#9aa381",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.25|0": [
+  "#b6b7ad",
+  "#1b140a",
+  {
+   "background": "#8b9881",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.25|0.25": [
+  "#b6b8ad",
+  "#1b140a",
+  {
+   "background": "#8b9981",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.25|0.5": [
+  "#b6b8ac",
+  "#1b140a",
+  {
+   "background": "#8b9981",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.25|0.75": [
+  "#b6b8ac",
+  "#1b140a",
+  {
+   "background": "#8b9981",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.25|1": [
+  "#b6b8ac",
+  "#1b140a",
+  {
+   "background": "#8b9981",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.5|0": [
+  "#8f9ba3",
+  "#1b140a",
+  {
+   "background": "#73877b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.5|0.25": [
+  "#8e9ba4",
+  "#1b140a",
+  {
+   "background": "#73877c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.5|0.5": [
+  "#8c9ba5",
+  "#1b140a",
+  {
+   "background": "#72877d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.5|0.75": [
+  "#8b9ba7",
+  "#1b140a",
+  {
+   "background": "#71877e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.5|1": [
+  "#8a9ba8",
+  "#1b140a",
+  {
+   "background": "#70877e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#35629a|0.6|0": [
+  "#818f9d",
+  "#1b140a",
+  {
+   "background": "#6b8078",
+   "foreground": "#000000"
+  }
+ ],
+ "#35629a|0.6|0.25": [
+  "#7f8f9f",
+  "#1b140a",
+  {
+   "background": "#6a8079",
+   "foreground": "#000000"
+  }
+ ],
+ "#35629a|0.6|0.5": [
+  "#7d90a1",
+  "#1b140a",
+  {
+   "background": "#69817a",
+   "foreground": "#000000"
+  }
+ ],
+ "#35629a|0.6|0.75": [
+  "#7b90a3",
+  "#1b140a",
+  {
+   "background": "#67817b",
+   "foreground": "#000000"
+  }
+ ],
+ "#35629a|0.6|1": [
+  "#7990a6",
+  "#1b140a",
+  {
+   "background": "#66817d",
+   "foreground": "#000000"
+  }
+ ],
+ "#35629a|0.75|0": [
+  "#6d7e91",
+  "#000000",
+  {
+   "background": "#4c5e5a",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#35629a|0.75|0.25": [
+  "#6a7e95",
+  "#000000",
+  {
+   "background": "#4a5e5c",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#35629a|0.75|0.5": [
+  "#677f9a",
+  "#000000",
+  {
+   "background": "#495f5e",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#35629a|0.75|0.75": [
+  "#637f9e",
+  "#000000",
+  {
+   "background": "#475f60",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#35629a|0.75|1": [
+  "#607fa2",
+  "#000000",
+  {
+   "background": "#465f62",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#35629a|1|0": [
+  "#4c5c71",
+  "#fff8e6",
+  {
+   "background": "#4a605b",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#35629a|1|0.25": [
+  "#475c79",
+  "#fff8e6",
+  {
+   "background": "#476060",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#35629a|1|0.5": [
+  "#405d81",
+  "#fff8e6",
+  {
+   "background": "#436065",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#35629a|1|0.75": [
+  "#395c89",
+  "#fff8e6",
+  {
+   "background": "#3f606a",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#35629a|1|1": [
+  "#325c91",
+  "#fff8e6",
+  {
+   "background": "#3b606f",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#6b4a8c|0|0": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0|0.25": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0|0.5": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0|0.75": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0|1": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.1|0": [
+  "#d4c6ad",
+  "#1b140a",
+  {
+   "background": "#9da181",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.1|0.25": [
+  "#d5c6ac",
+  "#1b140a",
+  {
+   "background": "#9da181",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.1|0.5": [
+  "#d5c6ac",
+  "#1b140a",
+  {
+   "background": "#9da181",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.1|0.75": [
+  "#d5c6ac",
+  "#1b140a",
+  {
+   "background": "#9da181",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.1|1": [
+  "#d5c6ab",
+  "#1b140a",
+  {
+   "background": "#9da180",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.25|0": [
+  "#c0b1aa",
+  "#1b140a",
+  {
+   "background": "#919580",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.25|0.25": [
+  "#c1b1a9",
+  "#1b140a",
+  {
+   "background": "#91957f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.25|0.5": [
+  "#c1b1a9",
+  "#1b140a",
+  {
+   "background": "#91957f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.25|0.75": [
+  "#c2b1a8",
+  "#1b140a",
+  {
+   "background": "#92957e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.25|1": [
+  "#c2b1a8",
+  "#1b140a",
+  {
+   "background": "#92957e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.5|0": [
+  "#a0919d",
+  "#1b140a",
+  {
+   "background": "#7e8178",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.5|0.25": [
+  "#a1909e",
+  "#1b140a",
+  {
+   "background": "#7e8178",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.5|0.5": [
+  "#a2909f",
+  "#1b140a",
+  {
+   "background": "#7f8179",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.5|0.75": [
+  "#a38f9f",
+  "#1b140a",
+  {
+   "background": "#7f8079",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.5|1": [
+  "#a48ea0",
+  "#1b140a",
+  {
+   "background": "#80807a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#6b4a8c|0.6|0": [
+  "#938496",
+  "#1b140a",
+  {
+   "background": "#767a74",
+   "foreground": "#000000"
+  }
+ ],
+ "#6b4a8c|0.6|0.25": [
+  "#948398",
+  "#1b140a",
+  {
+   "background": "#767975",
+   "foreground": "#000000"
+  }
+ ],
+ "#6b4a8c|0.6|0.5": [
+  "#958399",
+  "#1b140a",
+  {
+   "background": "#777975",
+   "foreground": "#000000"
+  }
+ ],
+ "#6b4a8c|0.6|0.75": [
+  "#97829b",
+  "#1b140a",
+  {
+   "background": "#787877",
+   "foreground": "#000000"
+  }
+ ],
+ "#6b4a8c|0.6|1": [
+  "#98819d",
+  "#1b140a",
+  {
+   "background": "#797878",
+   "foreground": "#000000"
+  }
+ ],
+ "#6b4a8c|0.75|0": [
+  "#807289",
+  "#000000",
+  {
+   "background": "#575b59",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#6b4a8c|0.75|0.25": [
+  "#82718d",
+  "#000000",
+  {
+   "background": "#595a5a",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#6b4a8c|0.75|0.5": [
+  "#836f90",
+  "#000000",
+  {
+   "background": "#59595c",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#6b4a8c|0.75|0.75": [
+  "#856e94",
+  "#000000",
+  {
+   "background": "#5c5b60",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#6b4a8c|0.75|1": [
+  "#876c97",
+  "#000000",
+  {
+   "background": "#5d5a61",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#6b4a8c|1|0": [
+  "#625670",
+  "#fff8e6",
+  {
+   "background": "#565c5b",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#6b4a8c|1|0.25": [
+  "#645377",
+  "#fff8e6",
+  {
+   "background": "#585a5f",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#6b4a8c|1|0.5": [
+  "#66517e",
+  "#fff8e6",
+  {
+   "background": "#595963",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#6b4a8c|1|0.75": [
+  "#694d85",
+  "#fff8e6",
+  {
+   "background": "#5d5969",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#6b4a8c|1|1": [
+  "#6b4a8c",
+  "#fff8e6",
+  {
+   "background": "#5e576e",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#c9a0dc|0|0": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0|0.25": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0|0.5": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0|0.75": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0|1": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.1|0": [
+  "#dfcfb5",
+  "#1b140a",
+  {
+   "background": "#a3a786",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.1|0.25": [
+  "#dfcfb4",
+  "#1b140a",
+  {
+   "background": "#a3a786",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.1|0.5": [
+  "#dfcfb4",
+  "#1b140a",
+  {
+   "background": "#a3a786",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.1|0.75": [
+  "#dfcfb3",
+  "#1b140a",
+  {
+   "background": "#a3a785",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.1|1": [
+  "#dfcfb3",
+  "#1b140a",
+  {
+   "background": "#a3a785",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.25|0": [
+  "#d9c8bd",
+  "#1b140a",
+  {
+   "background": "#a0a28b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.25|0.25": [
+  "#dac8bd",
+  "#1b140a",
+  {
+   "background": "#a0a28b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.25|0.5": [
+  "#dac8bc",
+  "#1b140a",
+  {
+   "background": "#a0a28a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.25|0.75": [
+  "#dbc8bb",
+  "#1b140a",
+  {
+   "background": "#a1a28a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.25|1": [
+  "#dbc8bb",
+  "#1b140a",
+  {
+   "background": "#a1a28a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.5|0": [
+  "#d0bdc6",
+  "#1b140a",
+  {
+   "background": "#9a9c90",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.5|0.25": [
+  "#d1bdc6",
+  "#1b140a",
+  {
+   "background": "#9b9c90",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.5|0.5": [
+  "#d3bcc6",
+  "#1b140a",
+  {
+   "background": "#9c9b90",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.5|0.75": [
+  "#d4bbc7",
+  "#1b140a",
+  {
+   "background": "#9d9b91",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.5|1": [
+  "#d5bbc7",
+  "#1b140a",
+  {
+   "background": "#9d9b91",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.6|0": [
+  "#ccb9c7",
+  "#1b140a",
+  {
+   "background": "#989991",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.6|0.25": [
+  "#ceb8c8",
+  "#1b140a",
+  {
+   "background": "#999992",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.6|0.5": [
+  "#cfb8c9",
+  "#1b140a",
+  {
+   "background": "#9a9992",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.6|0.75": [
+  "#d1b7ca",
+  "#1b140a",
+  {
+   "background": "#9b9893",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.6|1": [
+  "#d3b6cb",
+  "#1b140a",
+  {
+   "background": "#9c9893",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.75|0": [
+  "#c6b4c7",
+  "#1b140a",
+  {
+   "background": "#949691",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.75|0.25": [
+  "#c8b2ca",
+  "#1b140a",
+  {
+   "background": "#969593",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.75|0.5": [
+  "#cbb1cd",
+  "#1b140a",
+  {
+   "background": "#979595",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.75|0.75": [
+  "#cdafcf",
+  "#1b140a",
+  {
+   "background": "#999396",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|0.75|1": [
+  "#cfaed2",
+  "#1b140a",
+  {
+   "background": "#9a9398",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|1|0": [
+  "#bbabc3",
+  "#1b140a",
+  {
+   "background": "#8e918f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|1|0.25": [
+  "#bfa9c9",
+  "#1b140a",
+  {
+   "background": "#909092",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|1|0.5": [
+  "#c2a6d0",
+  "#1b140a",
+  {
+   "background": "#928e96",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|1|0.75": [
+  "#c6a3d6",
+  "#1b140a",
+  {
+   "background": "#948c9a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c9a0dc|1|1": [
+  "#c9a0dc",
+  "#1b140a",
+  {
+   "background": "#968a9e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0|0": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0|0.25": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0|0.5": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0|0.75": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0|1": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.1|0": [
+  "#e2cead",
+  "#1b140a",
+  {
+   "background": "#a5a681",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.1|0.25": [
+  "#e2cead",
+  "#1b140a",
+  {
+   "background": "#a5a681",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.1|0.5": [
+  "#e2ceac",
+  "#1b140a",
+  {
+   "background": "#a5a681",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.1|0.75": [
+  "#e3ceac",
+  "#1b140a",
+  {
+   "background": "#a6a681",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.1|1": [
+  "#e3ceab",
+  "#1b140a",
+  {
+   "background": "#a6a680",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.25|0": [
+  "#e0c7ae",
+  "#1b140a",
+  {
+   "background": "#a4a282",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.25|0.25": [
+  "#e1c6ac",
+  "#1b140a",
+  {
+   "background": "#a5a181",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.25|0.5": [
+  "#e2c6ab",
+  "#1b140a",
+  {
+   "background": "#a5a180",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.25|0.75": [
+  "#e3c6aa",
+  "#1b140a",
+  {
+   "background": "#a6a180",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.25|1": [
+  "#e4c6a8",
+  "#1b140a",
+  {
+   "background": "#a6a17e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.5|0": [
+  "#dbbbad",
+  "#1b140a",
+  {
+   "background": "#a19b81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.5|0.25": [
+  "#ddbaab",
+  "#1b140a",
+  {
+   "background": "#a29a80",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.5|0.5": [
+  "#e0b9a8",
+  "#1b140a",
+  {
+   "background": "#a4997e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.5|0.75": [
+  "#e2b8a6",
+  "#1b140a",
+  {
+   "background": "#a5997d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.5|1": [
+  "#e5b7a4",
+  "#1b140a",
+  {
+   "background": "#a7987c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.6|0": [
+  "#d8b7ac",
+  "#1b140a",
+  {
+   "background": "#9f9881",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.6|0.25": [
+  "#dbb5aa",
+  "#1b140a",
+  {
+   "background": "#a19780",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.6|0.5": [
+  "#dfb4a7",
+  "#1b140a",
+  {
+   "background": "#a3967e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.6|0.75": [
+  "#e2b3a4",
+  "#1b140a",
+  {
+   "background": "#a5967c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.6|1": [
+  "#e5b2a2",
+  "#1b140a",
+  {
+   "background": "#a7957b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.75|0": [
+  "#d3b1ab",
+  "#1b140a",
+  {
+   "background": "#9c9580",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.75|0.25": [
+  "#d7afa8",
+  "#1b140a",
+  {
+   "background": "#9f937e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.75|0.5": [
+  "#dcada5",
+  "#1b140a",
+  {
+   "background": "#a2927d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.75|0.75": [
+  "#e1aba2",
+  "#1b140a",
+  {
+   "background": "#a5917b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|0.75|1": [
+  "#e5a99f",
+  "#1b140a",
+  {
+   "background": "#a79079",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|1|0": [
+  "#c7a9a8",
+  "#1b140a",
+  {
+   "background": "#95907e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|1|0.25": [
+  "#cfa5a4",
+  "#1b140a",
+  {
+   "background": "#9a8d7c",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|1|0.5": [
+  "#d7a2a1",
+  "#1b140a",
+  {
+   "background": "#9f8c7a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|1|0.75": [
+  "#de9e9e",
+  "#1b140a",
+  {
+   "background": "#a38978",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#e59a9a|1|1": [
+  "#e59a9a",
+  "#1b140a",
+  {
+   "background": "#a78776",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0|0": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0|0.25": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0|0.5": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0|0.75": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0|1": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.1|0": [
+  "#ded1ac",
+  "#1b140a",
+  {
+   "background": "#a3a881",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.1|0.25": [
+  "#ded1ac",
+  "#1b140a",
+  {
+   "background": "#a3a881",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.1|0.5": [
+  "#ded1ab",
+  "#1b140a",
+  {
+   "background": "#a3a880",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.1|0.75": [
+  "#dfd1aa",
+  "#1b140a",
+  {
+   "background": "#a3a880",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.1|1": [
+  "#dfd1aa",
+  "#1b140a",
+  {
+   "background": "#a3a880",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.25|0": [
+  "#d8ccab",
+  "#1b140a",
+  {
+   "background": "#9fa580",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.25|0.25": [
+  "#d8ccaa",
+  "#1b140a",
+  {
+   "background": "#9fa580",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.25|0.5": [
+  "#d9cba8",
+  "#1b140a",
+  {
+   "background": "#a0a47e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.25|0.75": [
+  "#d9cba7",
+  "#1b140a",
+  {
+   "background": "#a0a47e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.25|1": [
+  "#dacba5",
+  "#1b140a",
+  {
+   "background": "#a0a47d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.5|0": [
+  "#cec3a9",
+  "#1b140a",
+  {
+   "background": "#999f7f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.5|0.25": [
+  "#cfc3a6",
+  "#1b140a",
+  {
+   "background": "#9a9f7d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.5|0.5": [
+  "#d0c3a3",
+  "#1b140a",
+  {
+   "background": "#9a9f7b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.5|0.75": [
+  "#d1c3a0",
+  "#1b140a",
+  {
+   "background": "#9b9f7a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.5|1": [
+  "#d2c39d",
+  "#1b140a",
+  {
+   "background": "#9c9f78",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.6|0": [
+  "#cac0a9",
+  "#1b140a",
+  {
+   "background": "#979e7f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.6|0.25": [
+  "#cbc0a5",
+  "#1b140a",
+  {
+   "background": "#979e7d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.6|0.5": [
+  "#ccc0a1",
+  "#1b140a",
+  {
+   "background": "#989e7a",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.6|0.75": [
+  "#cdc09e",
+  "#1b140a",
+  {
+   "background": "#999e78",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.6|1": [
+  "#cfbf9a",
+  "#1b140a",
+  {
+   "background": "#9a9d76",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.75|0": [
+  "#c3bba7",
+  "#1b140a",
+  {
+   "background": "#939b7e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.75|0.25": [
+  "#c5bba3",
+  "#1b140a",
+  {
+   "background": "#949b7b",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.75|0.5": [
+  "#c7bb9f",
+  "#1b140a",
+  {
+   "background": "#959b79",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.75|0.75": [
+  "#c8bb9a",
+  "#1b140a",
+  {
+   "background": "#969b76",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|0.75|1": [
+  "#caba96",
+  "#1b140a",
+  {
+   "background": "#979a74",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|1|0": [
+  "#b9b3a5",
+  "#1b140a",
+  {
+   "background": "#8d967d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|1|0.25": [
+  "#bbb39f",
+  "#1b140a",
+  {
+   "background": "#8e9679",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|1|0.5": [
+  "#beb39a",
+  "#1b140a",
+  {
+   "background": "#909676",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|1|0.75": [
+  "#c0b294",
+  "#1b140a",
+  {
+   "background": "#919572",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#c2b28e|1|1": [
+  "#c2b28e",
+  "#1b140a",
+  {
+   "background": "#92956f",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0|0": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0|0.25": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0|0.5": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0|0.75": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0|1": [
+  "#e2d4ad",
+  "#1b140a",
+  {
+   "background": "#a5aa81",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0.1|0": [
+  "#cbc3a7",
+  "#1b140a",
+  {
+   "background": "#979f7e",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0.1|0.25": [
+  "#cbc3a6",
+  "#1b140a",
+  {
+   "background": "#979f7d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0.1|0.5": [
+  "#cbc3a6",
+  "#1b140a",
+  {
+   "background": "#979f7d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0.1|0.75": [
+  "#cbc3a5",
+  "#1b140a",
+  {
+   "background": "#979f7d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0.1|1": [
+  "#ccc3a5",
+  "#1b140a",
+  {
+   "background": "#989f7d",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0.25|0": [
+  "#aaaa9b",
+  "#1b140a",
+  {
+   "background": "#849077",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0.25|0.25": [
+  "#aaaa9b",
+  "#1b140a",
+  {
+   "background": "#849077",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0.25|0.5": [
+  "#aaaa9a",
+  "#1b140a",
+  {
+   "background": "#849076",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0.25|0.75": [
+  "#aaaa99",
+  "#1b140a",
+  {
+   "background": "#849075",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0.25|1": [
+  "#abaa99",
+  "#1b140a",
+  {
+   "background": "#849075",
+   "foreground": "#1b140a"
+  }
+ ],
+ "#123456|0.5|0": [
+  "#788082",
+  "#1b140a",
+  {
+   "background": "#525f53",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|0.5|0.25": [
+  "#788183",
+  "#1b140a",
+  {
+   "background": "#505e51",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|0.5|0.5": [
+  "#778183",
+  "#1b140a",
+  {
+   "background": "#516053",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|0.5|0.75": [
+  "#768183",
+  "#1b140a",
+  {
+   "background": "#506053",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|0.5|1": [
+  "#768184",
+  "#1b140a",
+  {
+   "background": "#4e5e52",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|0.6|0": [
+  "#525d67",
+  "#fff8e6",
+  {
+   "background": "#4d6055",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|0.6|0.25": [
+  "#4f5d69",
+  "#fff8e6",
+  {
+   "background": "#4b6057",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|0.6|0.5": [
+  "#4d5d6b",
+  "#fff8e6",
+  {
+   "background": "#4a6058",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|0.6|0.75": [
+  "#4b5e6d",
+  "#fff8e6",
+  {
+   "background": "#4a6159",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|0.6|1": [
+  "#495f70",
+  "#fff8e6",
+  {
+   "background": "#48615b",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|0.75|0": [
+  "#4d5964",
+  "#fff8e6",
+  {
+   "background": "#4c6056",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|0.75|0.25": [
+  "#4b5966",
+  "#fff8e6",
+  {
+   "background": "#4b6057",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|0.75|0.5": [
+  "#485a69",
+  "#fff8e6",
+  {
+   "background": "#496059",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|0.75|0.75": [
+  "#465a6b",
+  "#fff8e6",
+  {
+   "background": "#48605a",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|0.75|1": [
+  "#445a6d",
+  "#fff8e6",
+  {
+   "background": "#46605b",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|1|0": [
+  "#283441",
+  "#fff8e6",
+  {
+   "background": "#364a41",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|1|0.25": [
+  "#233446",
+  "#fff8e6",
+  {
+   "background": "#334a44",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|1|0.5": [
+  "#1e344c",
+  "#fff8e6",
+  {
+   "background": "#304a47",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|1|0.75": [
+  "#193451",
+  "#fff8e6",
+  {
+   "background": "#2d4a4a",
+   "foreground": "#fff8e6"
+  }
+ ],
+ "#123456|1|1": [
+  "#123456",
+  "#fff8e6",
+  {
+   "background": "#284a4d",
+   "foreground": "#fff8e6"
+  }
+ ]
+}

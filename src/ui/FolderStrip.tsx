@@ -8,6 +8,7 @@ import { sortItems } from '../domain/order'
 import type { Folder, Item } from '../domain/types'
 import type { FolderPatch } from '../state/folderActions'
 import { DONE_SURFACE, folderColorOf } from './folderColors'
+import { useThemeColors } from '../theme/ThemeContext'
 import { FolderDeleteDialog } from './FolderDeleteDialog'
 import type { DeleteMode } from './FolderDeleteDialog'
 import { FolderDialog } from './FolderDialog'
@@ -22,9 +23,6 @@ export const DONE_CHIP = DONE_SURFACE
 /** The tab id of "Sin fecha"; folder tabs use their folder id. */
 const UNDATED_TAB_ID = 'undated'
 const UNDATED_NAME = 'Sin fecha'
-/** Neutral parchment for the "Sin fecha" tab (ink text passes AA on it). */
-const UNDATED_COLOR = '#e2d4ad'
-
 type PanelKind = 'folder' | 'undated' | null
 type DialogState = { kind: 'create' } | { kind: 'edit' | 'delete'; folderId: string } | null
 
@@ -68,6 +66,7 @@ export function FolderStrip({
   isInert = false, isLayerOpen = false, onDialogChange,
 }: FolderStripProps) {
   const folders = useFolders()
+  const theme = useThemeColors()
   const scrollRef = useRef<HTMLDivElement>(null)
   useWheelToHorizontal(scrollRef)
   const isDragging = useDndContext().active !== null
@@ -221,7 +220,7 @@ export function FolderStrip({
                 key={folder.id}
                 tabId={folder.id}
                 name={folder.name}
-                color={folderColorOf({ folderId: folder.id }, folders)}
+                color={folderColorOf({ folderId: folder.id }, folders, theme)}
                 count={counts.get(folder.id) ?? 0}
                 dropId={folderDropId(folder.id)}
                 isPressed={activeFolderId === folder.id}
@@ -233,7 +232,7 @@ export function FolderStrip({
             <FolderTab
               tabId={UNDATED_TAB_ID}
               name={UNDATED_NAME}
-              color={UNDATED_COLOR}
+              color={theme.parch}
               count={undated.length}
               dropId={TRAY_DROP_ID}
               isPressed={panel === 'undated'}

@@ -17,7 +17,7 @@ button { font: inherit; color: inherit; }
   padding: var(--margin);
   gap: 0;
   background:
-    radial-gradient(ellipse 55% 50% at 10% 0%, color-mix(in srgb, #ffd88a 33%, transparent) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 50% at 10% 0%, color-mix(in srgb, var(--sun) 33%, transparent) 0%, transparent 70%),
     radial-gradient(ellipse 90% 70% at 60% 120%, var(--forest-mid) 0%, transparent 65%),
     linear-gradient(160deg, var(--forest-hi), var(--forest-lo));
 }
@@ -26,7 +26,7 @@ button { font: inherit; color: inherit; }
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 60%, #0006 100%);
+  background: radial-gradient(ellipse at center, transparent 60%, var(--shade-6) 100%);
 }
 .app::after {
   content: '';
@@ -70,7 +70,7 @@ button { font: inherit; color: inherit; }
   font-size: 20px;
   color: var(--brass2);
   letter-spacing: 0.03em;
-  text-shadow: 0 1px 8px #0007;
+  text-shadow: 0 1px 8px var(--shade-7);
 }
 .topbar h1 i { font-size: 14px; color: var(--mist); margin-left: 6px; }
 .topbar .nav { display: flex; gap: 3px; }
@@ -78,7 +78,7 @@ button { font: inherit; color: inherit; }
   width: 22px;
   height: 22px;
   padding: 0;
-  background: #0002;
+  background: var(--shade-2);
   border: 1px solid color-mix(in srgb, var(--brass) 67%, transparent);
   border-radius: 2px;
   color: var(--brass2);
@@ -133,14 +133,14 @@ button { font: inherit; color: inherit; }
   border-radius: 2px;
   cursor: pointer;
   color: var(--ink);
-  background: linear-gradient(165deg, color-mix(in srgb, var(--bgc), #fff 14%), var(--bgc));
-  border: 1px solid color-mix(in srgb, var(--bgc), #000 38%);
-  box-shadow: inset 0 0 18px #5b441e33, 0 1px 4px #0007;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--bgc), var(--white) 14%), var(--bgc));
+  border: 1px solid color-mix(in srgb, var(--bgc), var(--black) 38%);
+  box-shadow: inset 0 0 18px var(--paper-shade), 0 1px 4px var(--shade-7);
   transition: border-color 0.3s, box-shadow 0.3s;
 }
 .cell:hover {
   border-color: var(--brass);
-  box-shadow: inset 0 0 18px #5b441e33, 0 0 0 1px var(--brass), 0 0 16px color-mix(in srgb, var(--glow) 33%, transparent);
+  box-shadow: inset 0 0 18px var(--paper-shade), 0 0 0 1px var(--brass), 0 0 16px color-mix(in srgb, var(--glow) 33%, transparent);
 }
 /* Off-month cells are dimmed through their colors (DayCell), not opacity: opacity cannot keep AA text. */
 .cell.empty { --bgc: var(--empty); color: var(--ink); }
@@ -188,9 +188,9 @@ button { font: inherit; color: inherit; }
   padding: 2px 7px 3px;
   text-align: left;
   cursor: pointer;
-  border: 1px solid #0005;
+  border: 1px solid var(--shade-5);
   border-radius: 2px;
-  box-shadow: 0 1px 2px #0005;
+  box-shadow: 0 1px 2px var(--shade-5);
   transition: filter 0.2s, transform 0.2s;
 }
 .task:hover { filter: brightness(1.12); transform: translateX(var(--hover-shift)); }
@@ -216,8 +216,8 @@ button { font: inherit; color: inherit; }
   flex-shrink: 0;
   align-self: flex-start;
   padding: 0 6px;
-  background: #0003;
-  border: 1px solid #0004;
+  background: var(--shade-3);
+  border: 1px solid var(--shade-4);
   border-radius: 2px;
   font-size: 13px;
   font-weight: 700;
@@ -237,9 +237,9 @@ button { font: inherit; color: inherit; }
   font-style: italic;
   font-size: 14px;
   color: var(--brass2);
-  background: linear-gradient(#7a5a34, #563c20);
+  background: linear-gradient(var(--wood-hi), var(--wood-lo));
   border-top: 1px solid var(--brass);
-  box-shadow: 0 -4px 14px #0006;
+  box-shadow: 0 -4px 14px var(--shade-6);
 }
 
 /* Task popover: parchment balloon anchored to its task. */
@@ -272,7 +272,7 @@ button { font: inherit; color: inherit; }
   font-size: 15px;
   font-weight: 600;
   color: var(--ink);
-  background: #efe2b6;
+  background: var(--field);
   border: 1px solid var(--edge);
   border-radius: 4px;
   cursor: pointer;
@@ -280,8 +280,8 @@ button { font: inherit; color: inherit; }
 }
 .pop-actions button:hover { filter: brightness(1.06); }
 .pop-actions button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.pop-actions .pop-finish { color: var(--on-ok); background: var(--ok); border-color: #2c4d1e; }
-.pop-actions .pop-delete { color: var(--on-hi); background: var(--hi); border-color: #6e211a; }
+.pop-actions .pop-finish { color: var(--on-ok); background: var(--ok); border-color: var(--ok-edge); }
+.pop-actions .pop-delete { color: var(--on-hi); background: var(--hi); border-color: var(--hi-edge); }
 
 /* Embers rise from a finished task (added to <body> by burstEmbers). */
 .ember {
@@ -330,7 +330,7 @@ button { font: inherit; color: inherit; }
   font: inherit;
   font-size: 17px;
   color: var(--ink);
-  background: #fbf3d9;
+  background: var(--field-hi);
   border: 1px solid var(--edge);
   border-radius: 4px;
   padding: 4px 8px;
@@ -360,21 +360,21 @@ button { font: inherit; color: inherit; }
   .task-form label { font-size: 14px; }
 }
 .note-count { align-self: flex-end; font-size: 13px; color: var(--ink-soft); }
-.form-error { margin: 0; font-size: 15px; font-weight: 700; color: #7a1f16; }
+.form-error { margin: 0; font-size: 15px; font-weight: 700; color: var(--error); }
 
 /* Drag and drop: the dragged source fades, the target under the pointer glows brass (outline, no layout shift). */
 .task.dragging, .tray-chip.dragging, .day-item.dragging { opacity: 0.35; }
-.cell.drop-over { outline: 3px solid var(--brass2); outline-offset: -3px; box-shadow: inset 0 0 18px color-mix(in srgb, var(--brass) 60%, transparent), 0 1px 4px #0007; }
+.cell.drop-over { outline: 3px solid var(--brass2); outline-offset: -3px; box-shadow: inset 0 0 18px color-mix(in srgb, var(--brass) 60%, transparent), 0 1px 4px var(--shade-7); }
 .tray.drop-over { outline: 2px solid var(--brass2); outline-offset: -2px; box-shadow: inset 0 0 14px color-mix(in srgb, var(--brass) 60%, transparent); }
 .drag-preview {
   box-sizing: border-box; position: relative; width: 100%; padding: 3px 9px;
   font-size: 15px; font-weight: 700; line-height: 1.2; cursor: grabbing;
-  border: 1px solid #0005; border-radius: 3px; box-shadow: 0 6px 14px #000a;
+  border: 1px solid var(--shade-5); border-radius: 3px; box-shadow: 0 6px 14px var(--shade-a);
 }
 .drag-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The label hangs below the preview: the overlay keeps its size, so its collision rect never changes mid-drag. */
 .drag-target {
   position: absolute; left: 0; top: 100%; margin-top: 2px; padding: 1px 6px; box-sizing: border-box;
-  background: inherit; border: 1px solid #0005; border-radius: 3px; font-size: 12px; font-weight: 600; white-space: nowrap;
+  background: inherit; border: 1px solid var(--shade-5); border-radius: 3px; font-size: 12px; font-weight: 600; white-space: nowrap;
 }
 .drag-preview em { margin-right: 5px; font-style: normal; font-weight: 600; opacity: 0.8; font-size: 13px; }

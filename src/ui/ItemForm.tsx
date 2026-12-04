@@ -7,6 +7,7 @@ import type { DateKey, Item } from '../domain/types'
 import type { ItemDraft } from '../state/itemsReducer'
 import { folderSurface } from './folderColors'
 import { useFolders } from './FoldersContext'
+import { useThemeColors } from '../theme/ThemeContext'
 import { trapTab } from './focusTrap'
 import { MIDNIGHT_HINT, durationFromEnd, endError, endFieldOf, shiftEnd } from './endTime'
 
@@ -29,6 +30,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 export function ItemForm({ initial, defaultDate, onSubmit, onCancel, defaultFolderId }: Props) {
   const folders = useFolders()
+  const theme = useThemeColors()
   const uid = useId()
   const titleRef = useRef<HTMLInputElement>(null)
   const noteRef = useRef<HTMLTextAreaElement>(null)
@@ -169,11 +171,11 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel, defaultFold
             className="folder-swatch"
             data-testid="folder-swatch"
             aria-hidden="true"
-            style={{ background: folderSurface({ folderId }, folders).background }}
+            style={{ background: folderSurface({ folderId }, folders, theme).background }}
           />
           <select id={`${uid}-f`} value={folderId} onChange={(e) => setFolderId(e.target.value)}>
             {folders.map((folder) => (
-              <option key={folder.id} value={folder.id} style={folderSurface({ folderId: folder.id }, folders)}>
+              <option key={folder.id} value={folder.id} style={folderSurface({ folderId: folder.id }, folders, theme)}>
                 {folder.name}
               </option>
             ))}

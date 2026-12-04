@@ -19,7 +19,7 @@
   font-size: 15px;
   font-weight: 700;
   line-height: 1;
-  border: 1px solid #0006;
+  border: 1px solid var(--shade-6);
   border-radius: 4px;
   cursor: pointer;
 }
@@ -31,4 +31,4 @@
 .folder-delete-text { margin: 0; font-size: 16px; line-height: 1.3; }
 .folder-pick { display: flex; align-items: center; gap: 8px; }
 .folder-pick select { flex: 1; min-width: 0; }
-.folder-swatch { flex: none; width: 18px; height: 18px; border: 1px solid #0006; border-radius: 3px; }
+.folder-swatch { flex: none; width: 18px; height: 18px; border: 1px solid var(--shade-6); border-radius: 3px; }

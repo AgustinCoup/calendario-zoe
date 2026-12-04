@@ -21,6 +21,8 @@ import { usePostIts } from '../annotations/usePostIts'
 import { DayExpanded } from './DayExpanded'
 import { fallbackFocusTarget } from './focusFallback'
 import { FoldersContext } from './FoldersContext'
+import { ThemeContext } from '../theme/ThemeContext'
+import { DEFAULT_THEME, THEMES } from '../theme/themes'
 import { ItemForm } from './ItemForm'
 import { CalendarViews } from './CalendarViews'
 import { StorageBanner } from './StorageBanner'
@@ -219,6 +221,7 @@ export function App() {
 
   return (
     <FoldersContext.Provider value={folders}>
+    <ThemeContext.Provider value={THEMES[DEFAULT_THEME]}>
     <DndShell items={items} dispatch={dispatch} onDragActiveChange={changeDragActive} isDisabled={isAnnotating}>
       <div className="app">
         <div className="sr-only" role="status" aria-live="polite" aria-label="Estado del modo anotar">{announcement}</div>
@@ -332,6 +335,7 @@ export function App() {
         )}
       </div>
     </DndShell>
+    </ThemeContext.Provider>
     </FoldersContext.Provider>
   )
 }

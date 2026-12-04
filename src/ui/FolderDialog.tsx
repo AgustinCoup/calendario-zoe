@@ -7,6 +7,8 @@ import type { Folder } from '../domain/types'
 import { trapTab } from './focusTrap'
 import { useFolders } from './FoldersContext'
 import { textColorOn } from './folderColors'
+import { useThemeColors } from '../theme/ThemeContext'
+import { themedFolderColor } from '../theme/themes'
 
 export interface FolderDraft {
   name: string
@@ -43,6 +45,7 @@ const freshColor = (folders: readonly Folder[]): string =>
 /** Create or edit a folder: name, one of the 12 palette colours or a free `#rrggbb`. Validation errors are Spanish and inline. */
 export function FolderDialog({ folder, onSubmit, onCancel }: Props) {
   const folders = useFolders()
+  const theme = useThemeColors()
   const uid = useId()
   const nameRef = useRef<HTMLInputElement>(null)
   const colorRef = useRef<HTMLInputElement>(null)
@@ -138,7 +141,7 @@ export function FolderDialog({ folder, onSubmit, onCancel }: Props) {
               aria-label={FOLDER_COLOR_NAMES[swatch]}
               tabIndex={swatch === stopSwatch ? 0 : -1}
               className="folder-swatch-btn"
-              style={{ background: swatch, color: textColorOn(swatch) }}
+              style={{ background: themedFolderColor(swatch, theme), color: textColorOn(themedFolderColor(swatch, theme), theme) }}
               onClick={() => choose(swatch)}
             >
               {normalizedColor === swatch ? '✓' : ''}

@@ -10,6 +10,7 @@ import { endTimeOf, formatDuration } from '../domain/duration'
 import { GENERAL_FOLDER } from '../domain/folders'
 import { folderSurface } from './folderColors'
 import { useFolders } from './FoldersContext'
+import { useThemeColors } from '../theme/ThemeContext'
 
 const GAP = 8
 const MARGIN = 8
@@ -51,6 +52,7 @@ export function TaskPopover({ item, anchor, dispatch, onRemove, onClose, onEdit 
   const [isConfirming, setIsConfirming] = useState(false)
   const deleteRef = useRef<HTMLButtonElement>(null)
   const folders = useFolders()
+  const theme = useThemeColors()
   const folder = folders.find((f) => f.id === item.folderId) ?? GENERAL_FOLDER
 
   const place = useCallback(() => {
@@ -141,7 +143,7 @@ export function TaskPopover({ item, anchor, dispatch, onRemove, onClose, onEdit 
             {item.durationMin ? `${item.start} – ${endTimeOf(item.start, item.durationMin)} (${formatDuration(item.durationMin)})` : item.start}
           </span>
         )}
-        <span className="pop-tag" style={folderSurface(item, folders)}>
+        <span className="pop-tag" style={folderSurface(item, folders, theme)}>
           {folder.name}
         </span>
       </div>

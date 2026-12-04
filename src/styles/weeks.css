@@ -23,7 +23,7 @@
   --hour-px: 28px;
   position: relative;
   height: calc(var(--hours) * var(--hour-px));
-  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--hour-px) - 1px), #5b441e22 calc(var(--hour-px) - 1px), #5b441e22 var(--hour-px));
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--hour-px) - 1px), var(--paper-line) calc(var(--hour-px) - 1px), var(--paper-line) var(--hour-px));
 }
 .hour-tick {
   position: absolute;

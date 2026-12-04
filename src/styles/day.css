@@ -44,7 +44,7 @@
 .day-item-title { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
 .day-item-title em { margin-right: 6px; font-style: normal; font-weight: 700; }
 .day-item-note { font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.day-item.done { color: var(--ink-soft); background: #e8dcb8aa; }
+.day-item.done { color: var(--ink-soft); background: var(--done-glass); }
 .day-item.done .day-item-title { text-decoration: line-through; }
 .day-item.drop-over { outline: 3px solid var(--ink); outline-offset: 1px; }
 .day-list.drop-over { outline: 3px solid var(--ink); outline-offset: 2px; background: color-mix(in srgb, var(--brass) 25%, transparent); border-radius: 4px; }

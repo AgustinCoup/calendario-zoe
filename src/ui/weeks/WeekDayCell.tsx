@@ -9,6 +9,7 @@ import type { DateKey, Item } from '../../domain/types'
 import { baseColors, cellLabel } from '../DayCell'
 import { useFolders } from '../FoldersContext'
 import { folderColorOf } from '../folderColors'
+import { useThemeColors } from '../../theme/ThemeContext'
 import { TaskBlock } from '../TaskBlock'
 import { DayTimeline } from './DayTimeline'
 import type { TimelineRange } from './timelineLayout'
@@ -59,6 +60,7 @@ export function WeekDayCell({ dateKey, isToday, items, today, range, tabIndex, o
     if (el) el.scrollTop = tops.length > 0 ? Math.max(0, Math.min(...tops) - el.clientHeight * CONTEXT_ABOVE_FRACTION) : 0
   }, [range])
   const folders = useFolders()
+  const theme = useThemeColors()
   const pendingItems = items.filter((i) => !i.done)
   const pending = pendingItems.length
   const due = proximity(dateKey, today, pending > 0) > 0 ? dueLabel(dateKey, today) : ''
@@ -68,7 +70,7 @@ export function WeekDayCell({ dateKey, isToday, items, today, range, tabIndex, o
   // The month's day colour (tone by folders, body by load, sharpness by date): the same helpers as DayCell.
   const style: Record<string, string> = {}
   if (items.length > 0) {
-    const { background, foreground } = baseColors(items.length, pending, blendTone(pendingItems.map((i) => folderColorOf(i, folders))), proximity(dateKey, today, pending > 0))
+    const { background, foreground } = baseColors(items.length, pending, blendTone(pendingItems.map((i) => folderColorOf(i, folders, theme))), proximity(dateKey, today, pending > 0), theme)
     style['--bgc'] = background
     style.color = foreground
   }

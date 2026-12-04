@@ -12,6 +12,7 @@ import { sortItems } from '../domain/order'
 import type { DateKey, Item } from '../domain/types'
 import { taskStyle } from './folderColors'
 import { useFolders } from './FoldersContext'
+import { useThemeColors } from '../theme/ThemeContext'
 import { trapTab } from './focusTrap'
 import { useGrowFrom } from './useGrowFrom'
 
@@ -50,7 +51,7 @@ function DayItem({ item, onOpen }: { item: Item; onOpen: Props['onOpenTask'] }) 
       data-testid="day-item"
       data-item-id={item.id}
       className={`day-item${item.done ? ' done' : ''}${drag.isDragging ? ' dragging' : ''}${drop.isOver ? ' drop-over' : ''}`}
-      style={taskStyle(item, useFolders())}
+      style={taskStyle(item, useFolders(), useThemeColors())}
       onClick={(e) => onOpen(item.id, e.currentTarget)}
     >
       <span className="day-item-title">

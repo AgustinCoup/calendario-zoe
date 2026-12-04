@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react'
 import { useDropTarget } from '../dnd/useDropTarget'
 import { textColorOn } from './folderColors'
+import { useThemeColors } from '../theme/ThemeContext'
 
 export const tasksLabel = (n: number): string => (n === 1 ? '1 tarea' : `${n} tareas`)
 
@@ -21,6 +22,7 @@ interface Props {
 /** One tab of the folder strip: the folder colour with an AA label, its task count, and a drop target. */
 export function FolderTab({ tabId, name, color, count, dropId, isPressed, tabIndex, onToggle, onContextMenu }: Props) {
   const drop = useDropTarget(dropId)
+  const theme = useThemeColors()
   return (
     <button
       ref={drop.ref}
@@ -31,7 +33,7 @@ export function FolderTab({ tabId, name, color, count, dropId, isPressed, tabInd
       aria-pressed={isPressed}
       aria-label={`${name}, ${tasksLabel(count)}`}
       tabIndex={tabIndex}
-      style={{ background: color, color: textColorOn(color) }}
+      style={{ background: color, color: textColorOn(color, theme) }}
       onClick={() => onToggle(tabId)}
       onContextMenu={(e) => onContextMenu?.(e, tabId)}
     >

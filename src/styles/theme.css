@@ -27,6 +27,31 @@
   --forest-mid: #5f8f4e;
   --forest-lo: #2b4126;
   --scrim: #0007;
+  /* Colours that were literals in the other sheets; a theme tunes them here. */
+  --white: #ffffff;
+  --black: #000000;
+  --sun: #ffd88a;
+  --shade-2: #0002;
+  --shade-3: #0003;
+  --shade-4: #0004;
+  --shade-5: #0005;
+  --shade-6: #0006;
+  --shade-7: #0007;
+  --shade-8: #0008;
+  --shade-a: #000a;
+  --paper-line: #5b441e22;
+  --paper-shade: #5b441e33;
+  --done-glass: #e8dcb8aa;
+  --wood-hi: #7a5a34;
+  --wood-lo: #563c20;
+  --field: #efe2b6;
+  --field-hi: #fbf3d9;
+  --ok-edge: #2c4d1e;
+  --hi-edge: #6e211a;
+  --error: #7a1f16;
+  --ember: #e8531f;
+  --ember-dark: #2b1408;
+  --ash: #8a8580;
   --panel-bg: linear-gradient(165deg, var(--parch-hi), var(--parch-lo));
   --panel-shadow: 0 18px 40px #000a, 0 4px 10px #0006, inset 0 0 22px #5b441e30;
   /* Post-it fills: ink text (--ink) passes AA on all three. */

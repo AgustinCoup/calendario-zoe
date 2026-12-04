@@ -1,3 +1,5 @@
+import { THEMES, type ThemeColors } from '../theme/themes'
+
 type Rgb = [number, number, number]
 
 const toRgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb
@@ -27,8 +29,8 @@ export function contrastRatio(fg: string, bg: string): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 }
 
-export const INK_TEXT = '#1b140a'
-export const CREAM_TEXT = '#fff8e6'
+export const INK_TEXT = THEMES.forest.inkText
+export const CREAM_TEXT = THEMES.forest.creamText
 const BLACK_TEXT = '#000000'
 const WHITE_TEXT = '#ffffff'
 /** WCAG AA for normal text. */
@@ -40,7 +42,7 @@ const better = (a: string, b: string, bg: string): string => (contrastRatio(a, b
  * The text colour for a background: ink or cream, whichever contrasts more; when neither reaches AA
  * (mid-tones, a free colour) pure black or white, whichever contrasts more (always >= 4.58).
  */
-export function textColorOn(background: string): string {
-  const themed = better(INK_TEXT, CREAM_TEXT, background)
+export function textColorOn(background: string, theme: ThemeColors = THEMES.forest): string {
+  const themed = better(theme.inkText, theme.creamText, background)
   return contrastRatio(themed, background) >= AA_TEXT ? themed : better(BLACK_TEXT, WHITE_TEXT, background)
 }

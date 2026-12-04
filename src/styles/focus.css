@@ -6,7 +6,7 @@
 .cell:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: -2px;
-  box-shadow: inset 0 0 0 4px var(--brass2), 0 1px 4px #0007;
+  box-shadow: inset 0 0 0 4px var(--brass2), 0 1px 4px var(--shade-7);
 }
 .task:focus-visible,
 .more:focus-visible,
