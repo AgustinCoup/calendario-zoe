@@ -4,12 +4,12 @@ export interface Tool { kind: 'brush' | 'eraser'; color: BrushColor; width: Brus
 
 export const DEFAULT_TOOL: Tool = { kind: 'brush', color: 'ink', width: 'medium' }
 
-/** Theme tokens for the palette (forest: ink #2b2114, red #9a3329, moss #4d6e3a, brass #c9a85c; every theme defines all four). */
+/** Theme tokens for the palette (forest: ink #2b2114, red #9a3329, moss #4d6e3a, brass #907120; every theme defines all four). */
 export const COLOR_VARS: Readonly<Record<BrushColor, string>> = {
   ink: 'var(--ink)',
   red: 'var(--hi)',
   moss: 'var(--lo)',
-  brass: 'var(--brass)',
+  brass: 'var(--brush-brass)',
 }
 
 export const COLOR_LABELS: Readonly<Record<BrushColor, string>> = {
@@ -33,10 +33,10 @@ export const WIDTH_FRACTION: Readonly<Record<BrushWidth, number>> = {
 }
 
 // A data URI cannot read CSS variables, so the cursor repeats three theme colours as literals:
-// ink (--ink #2b2114), cream (--cream #f6ecd0) and brass2 (--brass2 #ecd391). Keep them in step with theme.css.
+// ink (--ink #2b2114), cream (--cream #f6ecd0) and brass2 (--brass2 #fae19e). Keep them in step with theme.css.
 const CURSOR_INK = '%232b2114'
 const CURSOR_CREAM = '%23f6ecd0'
-const CURSOR_BRASS = '%23ecd391'
+const CURSOR_BRASS = '%23fae19e'
 const CURSOR_SIZE_PX = 22
 export const ERASER_CURSOR =
   `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='${CURSOR_SIZE_PX}' height='${CURSOR_SIZE_PX}'>` +

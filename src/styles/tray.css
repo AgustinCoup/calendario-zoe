@@ -118,7 +118,7 @@
   cursor: pointer;
 }
 .tray-chip.done { text-decoration: line-through; }
-.tray-empty { color: var(--brass2); opacity: 0.7; font-size: 13px; }
+.tray-empty { color: var(--brass2); opacity: 0.9; font-size: 13px; }
 
 /* Firefox: its thin bar is about 8px, so the tabs shrink to 16px to stay unclipped. */
 @supports not selector(::-webkit-scrollbar) {

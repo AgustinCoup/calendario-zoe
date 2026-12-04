@@ -5,8 +5,8 @@
   --hi: #9a3329;
   --ok: #3f6a2c;
   --brass: #c9a85c;
-  --brass2: #ecd391;
-  --today: #f0a73a;
+  --brass2: #fae19e;
+  --today: #ffb74d;
   --ink: #2b2114;
   --cream: #f6ecd0;
   /* Parchment panels (popover, day panel, form): gradient ends, edge line, soft ink and the shared shadow. */
@@ -14,7 +14,7 @@
   --parch-lo: #dfcf9f;
   --edge: #8a6d35;
   --ink-soft: #5a4a33;
-  --mist: #d3cba7;
+  --mist: #f0e8c3;
   --glow: #ffc36b;
   /* Text on the action buttons. */
   --on-hi: #fff1dc;
@@ -59,8 +59,9 @@
   --postit-amber: #f3d77a;
   --postit-moss: #bcd4a0;
   --postit-clay: #e7b192;
-  /* Brush moss (brush.ts: the moss green). */
+  /* Brush moss (brush.ts: the moss green) and brush brass: darker than the --brass of the buttons so a stroke shows on --parch. */
   --lo: #4d6e3a;
+  --brush-brass: #907120;
   /* The two text choices of the colour code (THEMES[...].inkText / creamText; a test keeps them equal). */
   --ink-text: #1b140a;
   --cream-text: #fff8e6;
@@ -132,6 +133,7 @@
   --postit-moss: #3f5a2e;
   --postit-clay: #6e3f2c;
   --lo: #8cb173;
+  --brush-brass: #b8954a;
   --ink-text: #17120b;
   --cream-text: #f3e8cf;
   --card: #433d34;
@@ -190,6 +192,7 @@
   --postit-moss: #bcd4a0;
   --postit-clay: #e7b192;
   --lo: #476536;
+  --brush-brass: #8f6a22;
   --ink-text: #14213a;
   --cream-text: #f4f8fc;
   --card: #f1f5f9;

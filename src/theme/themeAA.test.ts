@@ -1,8 +1,8 @@
-import { COLOR_VARS } from '../annotations/brush'
 import { POSTIT_COLORS } from '../annotations/types'
 import { toOklab } from '../domain/colorMix'
 import { FOLDER_PALETTE } from '../domain/folders'
 import { loadBody } from '../domain/heat'
+import { alphaToken } from '../test-utils/backdrop'
 import { readStyle } from '../test-utils/cssSource'
 import { resolveColor, tokensFor } from '../test-utils/tokens'
 import { baseColors } from '../ui/DayCell'
@@ -13,20 +13,16 @@ import { THEMES, themedFolderColor, type ThemeName } from './themes'
 
 /**
  * WCAG AA per theme, on the real tokens of each theme block (`requireBlock`: a missing or misspelt block fails
- * instead of silently testing forest). Text needs 4.5:1; rings, strokes and other non-text marks 3:1.
+ * instead of silently testing forest). Text needs 4.5:1; rings, strokes and other non-text marks 3:1. What is drawn on
+ * the backdrop and the tray, and the brush, burn and "hoy" marks, are in themeAA.backdrop.test.ts.
  */
 const NON_TEXT = 3
 const BODIES = [0, 0.25, 0.45, 0.7, 1]
 const PROXIMITIES = [0, 0.35, 0.75, 1]
 const FREE_COLOURS = ['#ffffff', '#000000', '#ffff00', '#808080']
 const ALL_THEMES: ThemeName[] = ['forest', 'dark', 'blue']
-/** Forest predates these checks and is frozen pixel for pixel (its measured gaps are in the Task 34 report). */
-const NEW_THEMES: ThemeName[] = ['dark', 'blue']
-const DONE_GLASS = /^(#[0-9a-f]{6})([0-9a-f]{2})$/i
-/** `.day-item` is the card colour at 80 % over the panel; `.tray-empty` is brass2 at 70 % over the tray. */
+/** `.day-item` is the card colour at 80 % over the panel. */
 const DAY_ITEM_ALPHA = 0.8
-const TRAY_EMPTY_ALPHA = 0.7
-const SUN_SHARE = 0.33
 /** Text on the panel gradient: the panels themselves, the soft ink lines and the form error. */
 const PANEL_TEXT: [string, string][] = [
   ['base.css', '.popover'], ['base.css', '.item-form'], ['day.css', '.day-panel'], ['tray.css', '.strip-panel'],
@@ -46,22 +42,12 @@ function colorOf(sheet: string, selector: string): string {
   return value.trim()
 }
 
-/** An 8-digit (alpha) token of a theme, read from its own block (`tokensFor` only reads opaque colours). */
-function alphaToken(name: ThemeName, token: string): string {
-  const css = readStyle('theme.css')
-  const start = css.indexOf(name === 'forest' ? ':root {' : `:root[data-theme="${name}"] {`)
-  if (start < 0) throw new Error(`theme.css has no block for ${name}`)
-  const value = new RegExp(`--${token}:\\s*(#[0-9a-f]{8})\\s*;`, 'i').exec(css.slice(start, css.indexOf('}', start)))?.[1]
-  if (!value) throw new Error(`--${token} is not an 8-digit hex in the ${name} block`)
-  return value
-}
-
 function setup(name: ThemeName) {
   const t = tokensFor(name, { requireBlock: true })
   const theme = THEMES[name]
   const tones = [...FOLDER_PALETTE.map((c) => themedFolderColor(c, theme)), theme.general]
   const panel = [t['parch-hi'], t['parch-lo'], mix(t['parch-hi'], t['parch-lo'], 0.5)]
-  const glass = DONE_GLASS.exec(alphaToken(name, 'done-glass'))!
+  const glass = alphaToken(name, 'done-glass')
   /** Every cell this theme can paint: the sweep, the empty and finished-only days, and all of them off-month. */
   const cells: CellColors[] = []
   for (const tone of [...tones, ...FREE_COLOURS]) {
@@ -121,7 +107,7 @@ describe.each(ALL_THEMES)('%s theme: AA', (name) => {
     for (const fg of [t.ink, t['ink-soft'], t.error, ...declared]) expect(worst(fg, panel), fg).toBeGreaterThanOrEqual(AA_TEXT)
     const rows = panel.map((p) => overlay(t.card, p, DAY_ITEM_ALPHA))
     expect(worst(t.ink, [t.field, t['field-hi'], t.card, ...rows])).toBeGreaterThanOrEqual(AA_TEXT)
-    const doneRows = panel.map((p) => overlay(glass[1], p, parseInt(glass[2], 16) / 255))
+    const doneRows = panel.map((p) => overlay(glass.hex, p, glass.alpha))
     expect(worst(t['ink-soft'], doneRows)).toBeGreaterThanOrEqual(AA_TEXT)
     expect(ratio(t['on-ok'], t.ok)).toBeGreaterThanOrEqual(AA_TEXT)
     expect(ratio(t['on-hi'], t.hi)).toBeGreaterThanOrEqual(AA_TEXT)
@@ -143,33 +129,5 @@ describe.each(ALL_THEMES)('%s theme: AA', (name) => {
     for (const s of surfaces) {
       expect(Math.max(ratio(t.ink, s), ratio(t['focus-band'], s)), s).toBeGreaterThanOrEqual(NON_TEXT)
     }
-  })
-})
-
-describe.each(NEW_THEMES)('%s theme: AA beyond the paper', (name) => {
-  const { t } = setup(name)
-  const backdrop = [t.forest, t['forest-hi'], t['forest-lo'], mix(t['forest-hi'], t.sun, SUN_SHARE)]
-  const tray = [t['wood-hi'], t['wood-lo']]
-
-  it('top bar, day names and body text on the backdrop; the outer focus ring around them', () => {
-    for (const fg of [t.brass2, t.mist, t.cream]) expect(worst(fg, backdrop), fg).toBeGreaterThanOrEqual(AA_TEXT)
-    expect(worst(t.brass2, [...backdrop, ...tray])).toBeGreaterThanOrEqual(NON_TEXT)
-  })
-
-  it('tray text, its empty hint and its buttons', () => {
-    expect(worst(t.brass2, tray)).toBeGreaterThanOrEqual(AA_TEXT)
-    for (const w of tray) expect(ratio(overlay(t.brass2, w, TRAY_EMPTY_ALPHA), w), w).toBeGreaterThanOrEqual(AA_TEXT)
-  })
-
-  it('brush colours stand out from the parchment', () => {
-    for (const ref of Object.values(COLOR_VARS)) expect(ratio(resolveColor(ref, t), t.parch), ref).toBeGreaterThanOrEqual(NON_TEXT)
-  })
-
-  it('the burn ghost char, the fire front, the embers and the ash stand out from the parchment', () => {
-    for (const k of ['ember-dark', 'ember', 'glow', 'ash']) expect(ratio(t[k], t.parch), k).toBeGreaterThanOrEqual(NON_TEXT)
-  })
-
-  it('the "hoy" border stands out from the cell', () => {
-    for (const bg of [t.parch, t.empty]) expect(ratio(t.today, bg), bg).toBeGreaterThanOrEqual(NON_TEXT)
   })
 })
