@@ -39,10 +39,10 @@ describe('finished task stripe', () => {
     expect(screen.getByTestId('task-block').style.boxShadow).toBe('')
   })
 
-  it('draws the edge in base.css and composes it with the brass focus band in focus.css', () => {
+  it('draws the edge in base.css and composes it with the focus band in focus.css', () => {
     expect(readStyle('base.css')).toMatch(/\.task\.done\s*\{\s*box-shadow:\s*var\(--done-edge\)/)
     expect(readStyle('focus.css')).toMatch(
-      /\.task\.done:focus-visible\s*\{[^}]*box-shadow:\s*var\(--done-edge\),\s*inset 0 0 0 4px var\(--brass2\)/,
+      /\.task\.done:focus-visible\s*\{[^}]*box-shadow:\s*var\(--done-edge\),\s*inset 0 0 0 4px var\(--focus-band\)/,
     )
   })
 })

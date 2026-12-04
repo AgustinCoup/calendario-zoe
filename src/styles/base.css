@@ -46,7 +46,7 @@ button { font: inherit; color: inherit; }
   align-items: center;
   padding: 3px 10px;
   margin-bottom: 3px;
-  background: var(--cream);
+  background: var(--card);
   color: var(--ink);
   border: 1px solid var(--hi);
   border-radius: 2px;

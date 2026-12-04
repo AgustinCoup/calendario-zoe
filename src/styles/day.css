@@ -29,7 +29,7 @@
 .day-head h2 { flex: 1; margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 400; }
 .day-head button {
   width: 30px; height: 30px; padding: 0; line-height: 1; font-size: 20px; font-weight: 700;
-  color: var(--ink); background: var(--cream); border: 1px solid var(--edge); border-radius: 50%; cursor: pointer;
+  color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: 50%; cursor: pointer;
 }
 .day-head button:hover { filter: brightness(1.06); }
 .day-head button:focus-visible, .day-item:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -38,7 +38,7 @@
 .day-empty { margin: 4px 0 0; font-size: 16px; font-style: italic; color: var(--ink-soft); }
 .day-item {
   display: flex; flex-direction: column; gap: 2px; width: 100%; margin-top: 4px; padding: 6px 9px; text-align: left;
-  font: inherit; color: var(--ink); background: color-mix(in srgb, var(--cream) 80%, transparent); border: 1px solid color-mix(in srgb, var(--edge) 40%, transparent); border-radius: 4px; cursor: pointer;
+  font: inherit; color: var(--ink); background: color-mix(in srgb, var(--card) 80%, transparent); border: 1px solid color-mix(in srgb, var(--edge) 40%, transparent); border-radius: 4px; cursor: pointer;
 }
 .day-item:hover { filter: brightness(1.1); }
 .day-item-title { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }

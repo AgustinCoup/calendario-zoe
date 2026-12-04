@@ -36,8 +36,8 @@ export function cellColors(tone: string, body: number, proximity: number, theme:
   const start = clamp01(body)
   const readable = (b: number): boolean => passesAA(tintColor(tone, b, proximity, theme), theme)
   if (readable(start)) return withContrast(tintColor(tone, start, proximity, theme), theme)
-  // Too light for any text at the lightened stop: take MORE body (the colour only gets darker and further from
-  // parchment, so a heavier cell never looks lighter than a lighter one). If even full body fails, darken it.
+  // No text reaches AA at the lightened stop: take MORE body (the colour only moves further from the
+  // parchment, so a heavier cell never looks closer to it than a lighter one). If even full body fails, nudge it away.
   if (!readable(1)) return withContrast(tintColor(tone, 1, proximity, theme), theme)
   return withContrast(tintColor(tone, firstReadableBody(readable, start), proximity, theme), theme)
 }
@@ -75,16 +75,24 @@ const reachesAA = (fg: string, base: string): boolean =>
 const passesAA = (background: string, theme: ThemeColors): boolean => reachesAA(textColorOn(background, theme), background)
 
 /**
- * The text colour for `base`; if it fails on the lightened stop the background is nudged DARKER, never lighter: a lighter
- * nudge would pull a heavier cell back toward parchment (the body of a cell must never look lighter than with less load).
+ * Where a failing background is nudged: AWAY from the parchment, never toward it, or a heavier cell would sink back
+ * into the plain paper (the body of a cell must never look closer to it than with less load). On a light parchment (forest,
+ * blue) that is darker with the cream text; on a dark one (the dark theme's charcoal) lighter with the ink text.
  */
+function nudgeAway(theme: ThemeColors): { target: string; text: string } {
+  const lightPaper = contrastRatio(BLACK, theme.parch) >= contrastRatio(WHITE, theme.parch)
+  return lightPaper ? { target: BLACK, text: theme.creamText } : { target: WHITE, text: theme.inkText }
+}
+
+/** The text colour for `base`; if it fails on the lightened stop the background is nudged away from the parchment. */
 function withContrast(base: string, theme: ThemeColors): CellColors {
   const foreground = textColorOn(base, theme)
   if (reachesAA(foreground, base)) return { background: base, foreground }
 
+  const { target, text } = nudgeAway(theme)
   for (let i = 1; i <= MAX_NUDGES; i++) {
-    const darker = mix(base, BLACK, i * NUDGE_STEP)
-    if (reachesAA(theme.creamText, darker)) return { background: darker, foreground: theme.creamText }
+    const nudged = mix(base, target, i * NUDGE_STEP)
+    if (reachesAA(text, nudged)) return { background: nudged, foreground: text }
   }
   return { background: base, foreground }
 }

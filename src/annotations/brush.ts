@@ -4,7 +4,7 @@ export interface Tool { kind: 'brush' | 'eraser'; color: BrushColor; width: Brus
 
 export const DEFAULT_TOOL: Tool = { kind: 'brush', color: 'ink', width: 'medium' }
 
-/** Theme tokens for the palette (ink #2b2114, red #9a3329, moss #4d6e3a, brass #c9a85c). */
+/** Theme tokens for the palette (forest: ink #2b2114, red #9a3329, moss #4d6e3a, brass #c9a85c; every theme defines all four). */
 export const COLOR_VARS: Readonly<Record<BrushColor, string>> = {
   ink: 'var(--ink)',
   red: 'var(--hi)',

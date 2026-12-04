@@ -5,6 +5,7 @@ export type TokenTheme = 'forest' | 'dark' | 'blue'
 const HEX_TOKEN = /--([\w-]+):\s*(#[0-9a-f]{6})\s*;/gi
 /** Any `:root` or `:root[data-theme=...]` rule (quotes optional); the selector is captured whole. */
 const RULE = /([^{}]*:root[^{}]*)\{([^}]*)\}/g
+const COMMENT = /\/\*[\s\S]*?\*\//g
 const THEME_ATTR = /\[data-theme=(?:"([\w-]+)"|'([\w-]+)'|([\w-]+))\]/
 
 /** The theme a `:root...` selector is for: null for the plain base `:root`, undefined for anything else. */
@@ -32,7 +33,9 @@ function blockTokens(css: string, theme: string | null): { found: boolean; token
 }
 
 /** The tokens of `theme` in `css`: the base `:root` set overlaid with its `:root[data-theme]` block. */
-export function parseThemeTokens(css: string, theme: TokenTheme, opts: { requireBlock?: boolean } = {}): Record<string, string> {
+export function parseThemeTokens(source: string, theme: TokenTheme, opts: { requireBlock?: boolean } = {}): Record<string, string> {
+  // A comment before a block would end up in its selector (and one inside could hold a stray token): drop them all.
+  const css = source.replace(COMMENT, '')
   const base = blockTokens(css, null).tokens
   if (theme === 'forest') return base
   const themed = blockTokens(css, theme)

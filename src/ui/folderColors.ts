@@ -21,12 +21,15 @@ export function folderSurface(item: Pick<Item, 'folderId'>, folders: readonly Fo
   return { background, color: textColorOn(background, theme) }
 }
 
-/** Finished tasks and chips: muted parchment with ink text (AA, tested); the folder colour stays as a left stripe. */
-export const doneSurface = (theme: ThemeColors = THEMES.forest): Surface => ({ background: 'var(--done)', color: theme.inkText })
+/** The text on the theme's finished surface: ink on forest's muted parchment, cream on the dark theme's charcoal. */
+const doneText = (theme: ThemeColors): string => textColorOn(theme.done, theme)
+
+/** Finished tasks and chips: the muted `--done` surface with its AA text (tested); the folder colour stays as a left stripe. */
+export const doneSurface = (theme: ThemeColors = THEMES.forest): Surface => ({ background: 'var(--done)', color: doneText(theme) })
 export const DONE_SURFACE: Surface = doneSurface()
 export const DONE_STRIPE_WIDTH = '4px'
-/** A 1px ink line between the stripe and the surface keeps the stripe visible (a light folder colour on parchment is faint). */
-export const doneStripeEdge = (theme: ThemeColors = THEMES.forest): string => `inset 1px 0 0 ${theme.inkText}, 0 1px 2px var(--shade-5)`
+/** A 1px text-coloured line between the stripe and the surface keeps the stripe visible (a light folder colour on parchment is faint). */
+export const doneStripeEdge = (theme: ThemeColors = THEMES.forest): string => `inset 1px 0 0 ${doneText(theme)}, 0 1px 2px var(--shade-5)`
 export const DONE_STRIPE_EDGE = doneStripeEdge()
 
 /** The inline style of a task element: its folder surface, or the muted done surface with the folder stripe. */

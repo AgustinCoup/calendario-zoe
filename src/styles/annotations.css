@@ -66,7 +66,7 @@
 .topbar button[aria-pressed="true"] {
   background: var(--brass);
   border-color: var(--brass2);
-  color: var(--ink);
+  color: var(--on-brass);
 }
 .topbar button[aria-pressed="true"]:hover { background: var(--brass2); }
 .topbar button:disabled { opacity: 0.45; cursor: default; }
@@ -81,5 +81,5 @@
   border-radius: 2px;
   background: currentColor;
 }
-.brush-toolbar button[aria-pressed="true"] .swatch { border-color: var(--ink); }
+.brush-toolbar button[aria-pressed="true"] .swatch { border-color: var(--on-brass); }
 .brush-sep { width: 1px; height: 16px; margin: 0 3px; background: color-mix(in srgb, var(--brass) 53%, transparent); }

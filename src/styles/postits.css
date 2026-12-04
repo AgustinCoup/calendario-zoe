@@ -143,7 +143,7 @@
 .postit-text:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: -2px;
-  box-shadow: inset 0 0 0 4px var(--brass2);
+  box-shadow: inset 0 0 0 4px var(--focus-band);
 }
 
 /* The toolbar's note about the per-month limit. */

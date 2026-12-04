@@ -119,9 +119,9 @@ describe('dimmed and finished text', () => {
 })
 
 describe('focus ring', () => {
-  it('the ink ring reaches 3:1 on parchment and the brass ring on the fullest cell', () => {
+  it('the ink ring reaches 3:1 on parchment and the focus band on the fullest cell', () => {
     expect(contrastRatio(tokens.ink, tokens.parch)).toBeGreaterThanOrEqual(NON_TEXT)
-    expect(contrastRatio(tokens.brass2, cellColors(HEAT_TONE, 1, 1).background)).toBeGreaterThanOrEqual(NON_TEXT)
+    expect(contrastRatio(tokens['focus-band'], cellColors(HEAT_TONE, 1, 1).background)).toBeGreaterThanOrEqual(NON_TEXT)
   })
 })
 

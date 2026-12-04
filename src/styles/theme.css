@@ -26,7 +26,7 @@
   --forest-hi: #4a6a40;
   --forest-mid: #5f8f4e;
   --forest-lo: #2b4126;
-  --scrim: #0007;
+  --scrim: var(--shade-7);
   /* Colours that were literals in the other sheets; a theme tunes them here. */
   --white: #ffffff;
   --black: #000000;
@@ -53,15 +53,146 @@
   --ember-dark: #2b1408;
   --ash: #8a8580;
   --panel-bg: linear-gradient(165deg, var(--parch-hi), var(--parch-lo));
-  --panel-shadow: 0 18px 40px #000a, 0 4px 10px #0006, inset 0 0 22px #5b441e30;
+  --panel-inset: #5b441e30;
+  --panel-shadow: 0 18px 40px var(--shade-a), 0 4px 10px var(--shade-6), inset 0 0 22px var(--panel-inset);
   /* Post-it fills: ink text (--ink) passes AA on all three. */
   --postit-amber: #f3d77a;
   --postit-moss: #bcd4a0;
   --postit-clay: #e7b192;
+  /* Brush moss (brush.ts: the moss green). */
+  --lo: #4d6e3a;
+  /* The two text choices of the colour code (THEMES[...].inkText / creamText; a test keeps them equal). */
+  --ink-text: #1b140a;
+  --cream-text: #fff8e6;
+  /* A light card under --ink text inside panels: the close button, the day rows, the storage banner. */
+  --card: #f6ecd0;
+  /* Text on the brass fills of pressed buttons. */
+  --on-brass: #2b2114;
+  /* Inner band of the two-tone focus ring; the outer line is --ink, so one of them reaches 3:1 on any surface. */
+  --focus-band: #ecd391;
   --font-display: 'IM Fell English', Georgia, serif;
   --font-body: 'Lora', Georgia, serif;
   --bar-h: 28px;
   --dow-h: 14px;
   --tray-h: 26px;
   --margin: 5px;
+}
+
+/*
+ * "Oscuro": warm charcoal cells and panels, near-black green backdrop, cream text (--ink is the text on paper,
+ * so here it is light). Shades stay black: on the dark backdrop they still read as depth.
+ */
+:root[data-theme="dark"] {
+  --parch: #2e2a24;
+  --empty: #25221d;
+  --hi: #e0705f;
+  --ok: #8fbf6e;
+  --brass: #b8954a;
+  --brass2: #e3c47e;
+  --today: #f0a73a;
+  --ink: #efe4cb;
+  --cream: #f3e9d2;
+  --parch-hi: #3a342c;
+  --parch-lo: #2a2621;
+  --edge: #8a7a5c;
+  --ink-soft: #c9bb9e;
+  --mist: #b9b29a;
+  --glow: #ffb54d;
+  --on-hi: #1c0b07;
+  --on-ok: #0f1a08;
+  --done: #3d3830;
+  --forest: #121a12;
+  --forest-hi: #1d281b;
+  --forest-mid: #26351f;
+  --forest-lo: #0d130c;
+  --sun: #3a3020;
+  --shade-2: #0002;
+  --shade-3: #0003;
+  --shade-4: #0004;
+  --shade-5: #0005;
+  --shade-6: #0006;
+  --shade-7: #0007;
+  --shade-8: #0008;
+  --shade-a: #000a;
+  --paper-line: #f3e9d21a;
+  --paper-shade: #00000040;
+  --done-glass: #4a4339aa;
+  --wood-hi: #3b2c1c;
+  --wood-lo: #24190f;
+  --field: #3a342c;
+  --field-hi: #1f1c18;
+  --ok-edge: #5f8a45;
+  --hi-edge: #a84a3d;
+  --error: #ff9b8a;
+  --ember: #ff6a2a;
+  --ember-dark: #c4502a;
+  --ash: #9a948c;
+  --panel-inset: #00000040;
+  --postit-amber: #6b5520;
+  --postit-moss: #3f5a2e;
+  --postit-clay: #6e3f2c;
+  --lo: #8cb173;
+  --ink-text: #17120b;
+  --cream-text: #f3e8cf;
+  --card: #433d34;
+  --on-brass: #1a1208;
+  --focus-band: #120e09;
+}
+
+/* "Azulado claro": pale greyish-blue cells and panels, slate-blue backdrop, dark blue ink. */
+:root[data-theme="blue"] {
+  --parch: #dbe3ea;
+  --empty: #cdd7e0;
+  --hi: #a3352b;
+  --ok: #2f6a4a;
+  --brass: #a27a2c;
+  --brass2: #f0dca0;
+  --today: #b5560f;
+  --ink: #14223a;
+  --cream: #eef3f8;
+  --parch-hi: #f1f5f9;
+  --parch-lo: #cfd9e3;
+  --edge: #5d7590;
+  --ink-soft: #3d4e66;
+  --mist: #d3dde7;
+  --glow: #c25a14;
+  --on-hi: #fff1ec;
+  --on-ok: #effaf3;
+  --done: #bcc8d3;
+  --forest: #2c3b4c;
+  --forest-hi: #3a4f66;
+  --forest-mid: #4b637d;
+  --forest-lo: #233140;
+  --sun: #566f8a;
+  --shade-2: #0002;
+  --shade-3: #0003;
+  --shade-4: #0004;
+  --shade-5: #0005;
+  --shade-6: #0006;
+  --shade-7: #0007;
+  --shade-8: #0008;
+  --shade-a: #000a;
+  --paper-line: #2a3d5522;
+  --paper-shade: #2a3d5533;
+  --done-glass: #e3e9efaa;
+  --wood-hi: #2e4054;
+  --wood-lo: #223142;
+  --field: #e3eaf1;
+  --field-hi: #f8fafc;
+  --ok-edge: #1f4a33;
+  --hi-edge: #6e211a;
+  --error: #8a1c14;
+  --ember: #c8461a;
+  --ember-dark: #3a1a0c;
+  --ash: #6e6a66;
+  --panel-inset: #2a3d5530;
+  --postit-amber: #f3d77a;
+  --postit-moss: #bcd4a0;
+  --postit-clay: #e7b192;
+  --lo: #476536;
+  --ink-text: #14213a;
+  --cream-text: #f4f8fc;
+  --card: #f1f5f9;
+  --on-brass: #0d1420;
+  --focus-band: #f0dca0;
 }

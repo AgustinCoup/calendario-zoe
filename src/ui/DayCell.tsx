@@ -12,6 +12,7 @@ import { useFolders } from './FoldersContext'
 import { folderColorOf } from './folderColors'
 import { THEMES, type ThemeColors } from '../theme/themes'
 import { useThemeColors } from '../theme/ThemeContext'
+import { textColorOn } from './contrast'
 import { cellColors, dimColors } from './heatColors'
 import { TaskBlock } from './TaskBlock'
 import { useFitCount } from './useFitCount'
@@ -42,10 +43,10 @@ const loadLabel = (count: number, pending: number) =>
 export const cellLabel = (key: DateKey, count: number, pending: number, due: string) =>
   `${format(parseDateKey(key), "EEEE d 'de' MMMM 'de' yyyy", { locale: es })}, ${loadLabel(count, pending)}${due && `, ${due}`}`
 
-/** Empty day: its own parchment; only finished tasks: plain parchment; else the folder blend by load and date. */
+/** Empty day: its own parchment; only finished tasks: plain parchment (text by contrast: cream on the dark theme); else the folder blend by load and date. */
 export function baseColors(count: number, pendingTasks: number, tone: string, near: number, theme: ThemeColors = THEMES.forest) {
-  if (count === 0) return { background: theme.empty, foreground: theme.inkText }
-  if (pendingTasks === 0) return { background: theme.parch, foreground: theme.inkText }
+  if (count === 0) return { background: theme.empty, foreground: textColorOn(theme.empty, theme) }
+  if (pendingTasks === 0) return { background: theme.parch, foreground: textColorOn(theme.parch, theme) }
   return cellColors(tone, loadBody(pendingTasks), near, theme)
 }
 

@@ -92,10 +92,10 @@ describe('post-it controls', () => {
     expect(prop(rule(POSTITS, '.postit-resize'), 'height')).toBe(`${MIN_HIT_PX}px`)
   })
 
-  it('shows a brass focus ring on buttons and the text area', () => {
+  it('shows the two-tone focus ring (ink line, focus band) on buttons and the text area', () => {
     const buttons = rule(POSTITS, '.postit button:focus-visible')
     expect(buttons).toMatch(/outline:\s*2px solid var\(--ink\)/)
-    expect(buttons).toMatch(/var\(--brass2\)/)
+    expect(buttons).toMatch(/inset 0 0 0 4px var\(--focus-band\)/)
     expect(strip(POSTITS)).toMatch(/\.postit-text:focus-visible/)
   })
 })

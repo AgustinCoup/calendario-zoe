@@ -29,6 +29,11 @@ describe('parseThemeTokens', () => {
   it('forest never needs a themed block', () => {
     expect(parseThemeTokens(':root { --a: #111111; }', 'forest', { requireBlock: true })).toEqual({ a: '#111111' })
   })
+
+  it('reads a block preceded by a comment, and ignores tokens that are only in comments', () => {
+    const commented = `/* base */\n:root { --a: #111111; /* --z: #999999; */ }\n/* "Oscuro": {dark} */\n:root[data-theme="dark"] { --b: #333333; }`
+    expect(parseThemeTokens(commented, 'dark', { requireBlock: true })).toEqual({ a: '#111111', b: '#333333' })
+  })
 })
 
 describe('tokensFor on the real theme.css', () => {

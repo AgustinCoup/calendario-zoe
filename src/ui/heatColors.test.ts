@@ -3,6 +3,7 @@ import { toOklab } from '../domain/colorMix'
 import { GRADIENT_LIGHTEN, INK_TEXT, PARCHMENT, cellColors, contrastRatio, dimColors, tintColor } from './heatColors'
 import { loadBody } from '../domain/heat'
 import { mix } from './contrast'
+import { THEMES } from '../theme/themes'
 
 const MIN = 4.5
 const EXTREMES = ['#000000', '#ffffff', '#ffff00', '#0000ff']
@@ -86,6 +87,26 @@ describe('cellColors', () => {
         }
       }
     }
+  })
+})
+
+describe('the AA nudge goes away from the theme parchment', () => {
+  // A mid grey where neither text colour reaches AA on the lightened stop: the background has to move.
+  const MID_GREY = '#6f6f6f'
+  const lum = (hex: string) => contrastRatio(hex, '#000000')
+
+  it('darker with cream text on a light parchment (forest)', () => {
+    const { background, foreground } = cellColors(MID_GREY, 1, 1, THEMES.forest)
+    expect(foreground).toBe(THEMES.forest.creamText)
+    expect(lum(background)).toBeLessThan(lum(MID_GREY))
+  })
+
+  it('lighter with ink text on a dark parchment (dark theme), so more load never sinks back into the charcoal', () => {
+    const { background, foreground } = cellColors(MID_GREY, 1, 1, THEMES.dark)
+    expect(foreground).toBe(THEMES.dark.inkText)
+    expect(lum(background)).toBeGreaterThan(lum(MID_GREY))
+    expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(MIN)
+    expect(contrastRatio(foreground, lightened(background))).toBeGreaterThanOrEqual(MIN)
   })
 })
 
