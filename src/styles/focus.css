@@ -8,6 +8,17 @@
   outline-offset: -2px;
   box-shadow: inset 0 0 0 4px var(--focus-band), 0 1px 4px var(--shade-7);
 }
+/*
+ * Today's day number sits on a plate of the cell colour (base.css) that reaches into that inset band and would
+ * cut it; the band is painted again above the plate (a positioned overlay paints after in-flow children).
+ */
+.cell.today:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 4px var(--focus-band);
+}
 .task:focus-visible,
 .more:focus-visible,
 .tray-chip:focus-visible,

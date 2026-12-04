@@ -14,7 +14,7 @@ import { THEMES, themedFolderColor, type ThemeName } from './themes'
 /**
  * WCAG AA per theme, on the real tokens of each theme block (`requireBlock`: a missing or misspelt block fails
  * instead of silently testing forest). Text needs 4.5:1; rings, strokes and other non-text marks 3:1. What is drawn on
- * the backdrop and the tray, and the brush, burn and "hoy" marks, are in themeAA.backdrop.test.ts.
+ * the backdrop and the tray, and the brush and burn marks, are in themeAA.backdrop.test.ts; the "hoy" label is here.
  */
 const NON_TEXT = 3
 const BODIES = [0, 0.25, 0.45, 0.7, 1]
@@ -34,11 +34,11 @@ const lightened = (bg: string) => mix(bg, '#ffffff', GRADIENT_LIGHTEN)
 const bothStops = ({ background }: CellColors) => [background, lightened(background)]
 const ratio = (fg: string, bg: string) => contrastRatio(fg, bg)
 const worst = (fg: string, bgs: string[]) => Math.min(...bgs.map((bg) => ratio(fg, bg)))
-/** The `color` declared by the first rule whose selector is exactly `selector`. */
 /** The declarations of the first rule whose selector is exactly `selector`, or undefined. */
 const ruleOf = (sheet: string, selector: string): string | undefined =>
   new RegExp(`(?:^|\\})\\s*${selector.replace(/\./g, '\\.')}\\s*\\{([^}]*)\\}`, 'm').exec(readStyle(sheet))?.[1]
 
+/** The `color` declared by the first rule whose selector is exactly `selector`. */
 function colorOf(sheet: string, selector: string): string {
   const escaped = selector.replace(/\./g, '\\.')
   const value = new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{[^}]*?(?:^|[;\\s])color:\\s*([^;}]+)`, 'm').exec(readStyle(sheet))?.[1]

@@ -26,6 +26,36 @@ describe('visible focus', () => {
   })
 })
 
+describe('focus band of a focused today cell', () => {
+  const BASE = readStyle('base.css')
+  const WEEKS = readStyle('weeks.css')
+  const body = (css: string, selector: string) =>
+    new RegExp(`(?:^|\\})\\s*${selector.replace(/[.:()]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'm').exec(css.replace(/\/\*[\s\S]*?\*\//g, ''))?.[1]
+  const pxList = (value: string) => value.trim().split(/\s+/).map((v) => parseFloat(v))
+  const band = Number(/inset 0 0 0 (\d+)px var\(--focus-band\)/.exec(body(FOCUS, '.cell:focus-visible')!)![1])
+  const plate = body(BASE, '.cell.today .day-num')!
+  const ring = Number(/box-shadow:\s*0 0 0 (\d+)px var\(--bgc\)/.exec(plate)?.[1] ?? 0)
+
+  it('the day-number plate reaches into the band in month and week cells (padding minus its ring is under the band width)', () => {
+    for (const padding of [body(BASE, '.cell')!, body(WEEKS, '.week-cell')!].map((b) => pxList(/padding:\s*([^;]+)/.exec(b)![1]))) {
+      const [top, left] = [padding[0], padding[1] ?? padding[0]]
+      expect(Math.min(top, left) - ring).toBeLessThan(band)
+    }
+  })
+
+  it('so the band is repainted above the plate: a positioned overlay over the in-flow plate, letting every pointer through', () => {
+    expect(plate).not.toMatch(/position:|z-index:/)
+    expect(body(BASE, '.cell')).toMatch(/position:\s*relative/)
+    const overlay = body(FOCUS, '.cell.today:focus-visible::after')
+    expect(overlay).toBeDefined()
+    expect(overlay).toMatch(/content:\s*''/)
+    expect(overlay).toMatch(/position:\s*absolute/)
+    expect(overlay).toMatch(/inset:\s*0/)
+    expect(overlay).toMatch(/pointer-events:\s*none/)
+    expect(overlay).toMatch(new RegExp(`box-shadow:\\s*inset 0 0 0 ${band}px var\\(--focus-band\\)`))
+  })
+})
+
 describe('reduced-motion stylesheet', () => {
   const motion = readStyle('motion.css').replace(/\/\*[\s\S]*?\*\//g, '')
 
