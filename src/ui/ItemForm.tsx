@@ -126,7 +126,7 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel, defaultFold
   return (
     <div className="form-backdrop">
       <form
-        className="item-form"
+        className="item-form task-form"
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${uid}-h`}
@@ -212,7 +212,7 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel, defaultFold
               ref={endRef}
               type="time"
               value={end}
-              aria-describedby={errors.end ? `${uid}-end-err` : errors.time ? undefined : `${uid}-e-hint`}
+              aria-describedby={errors.end ? `${uid}-end-err` : `${uid}-e-hint`}
               aria-invalid={errors.end ? true : undefined}
               onChange={(e) => {
                 setEnd(e.target.value)
@@ -222,8 +222,7 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel, defaultFold
             />
           </div>
         </div>
-        {/* The hint gives way to the errors so a short bubble never needs to scroll. */}
-        {!errors.end && !errors.time && <span id={`${uid}-e-hint`} className="note-count form-hint">{MIDNIGHT_HINT}</span>}
+        <span id={`${uid}-e-hint`} className="note-count form-hint">{MIDNIGHT_HINT}</span>
         <FieldError id={`${uid}-date-err`} message={errors.date} />
         <FieldError id={`${uid}-time-err`} message={errors.time} />
         <FieldError id={`${uid}-end-err`} message={errors.end} />

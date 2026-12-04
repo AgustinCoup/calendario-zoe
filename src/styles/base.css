@@ -247,7 +247,7 @@ button { font: inherit; color: inherit; }
   position: fixed;
   z-index: 20;
   width: min(320px, calc(100vw - 16px));
-  padding: 10px 16px 10px;
+  padding: 14px 16px 12px;
   color: var(--ink);
   background: var(--panel-bg);
   border: 1px solid var(--edge);
@@ -313,10 +313,10 @@ button { font: inherit; color: inherit; }
 .item-form {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   width: min(360px, calc(100vw - 16px));
   max-height: calc(100vh - 16px);
-  overflow: hidden; /* never scrolls: the note field is the only element that shrinks */
+  overflow-y: auto;
   padding: 14px 16px 12px;
   color: var(--ink);
   background: var(--panel-bg);
@@ -325,30 +325,42 @@ button { font: inherit; color: inherit; }
   box-shadow: var(--panel-shadow);
   font-family: var(--font-body);
 }
-.item-form > * { flex-shrink: 0; }
-.item-form label { font-size: 15px; font-weight: 700; margin-top: 2px; }
+.item-form label { font-size: 15px; font-weight: 700; margin-top: 6px; }
 .item-form input, .item-form textarea {
   font: inherit;
-  font-size: 16px;
-  line-height: 1.2;
+  font-size: 17px;
   color: var(--ink);
   background: #fbf3d9;
   border: 1px solid var(--edge);
   border-radius: 4px;
-  padding: 3px 8px;
-  min-width: 0;
-  max-width: 100%;
+  padding: 4px 8px;
 }
 .item-form input:focus-visible, .item-form textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.item-form .pop-title { margin: 0 0 2px; font-size: 20px; }
-.item-form .pop-actions { margin-top: 6px; }
-/* The only element that gives way when the bubble is short: at least two lines stay. */
-.item-form textarea { resize: vertical; flex: 1 1 auto; flex-shrink: 1; min-height: calc(2lh + 8px); }
+.item-form textarea { resize: vertical; }
 .form-row { display: flex; gap: 10px; }
-.form-row > div { display: flex; flex-direction: column; flex: 1; min-width: 0; max-width: 100%; }
+.form-row > div { display: flex; flex-direction: column; flex: 1; }
 .form-hint { align-self: flex-end; }
+
+/* Task form only (the folder dialogs share .item-form and keep scrolling): it never scrolls,
+   and the note is the only element that gives way, down to two lines. */
+.task-form { overflow: hidden; }
+.task-form > * { flex-shrink: 0; }
+.task-form input, .task-form textarea { min-width: 0; max-width: 100%; }
+.task-form .form-row > div { min-width: 0; max-width: 100%; }
+.task-form textarea { flex: 1 1 auto; flex-shrink: 1; min-height: calc(2lh + 8px); }
+/* Short viewports (e.g. 320x480) cannot fit every error plus the hint at the normal sizes, so
+   only here the form gets tighter spacing. Text stays at 12px or more (MIN_TEXT_PX). */
+@media (max-height: 560px) {
+  .task-form { gap: 2px; padding: 10px 16px 10px; }
+  .task-form label { margin-top: 2px; }
+  .task-form input, .task-form textarea { font-size: 16px; line-height: 1.2; padding: 3px 8px; }
+  .task-form .pop-title { margin: 0 0 2px; font-size: 20px; }
+  .task-form .pop-actions { margin-top: 6px; }
+  .task-form .form-error { font-size: 13px; line-height: 1.1; }
+  .task-form label { font-size: 14px; }
+}
 .note-count { align-self: flex-end; font-size: 13px; color: var(--ink-soft); }
-.form-error { margin: 0; font-size: 14px; line-height: 1.15; font-weight: 700; color: #7a1f16; }
+.form-error { margin: 0; font-size: 15px; font-weight: 700; color: #7a1f16; }
 
 /* Drag and drop: the dragged source fades, the target under the pointer glows brass (outline, no layout shift). */
 .task.dragging, .tray-chip.dragging, .day-item.dragging { opacity: 0.35; }

@@ -45,6 +45,7 @@ for (const size of SIZES) {
       await page.getByRole('button', { name: 'Guardar' }).click()
       await expect(page.getByRole('alert')).toHaveCount(3)
       expect(await overflows(page)).toEqual([])
+      await expect(page.getByText('00:00 = medianoche')).toBeVisible()
     })
 
     test('with the end error visible the form needs no scroll', async ({ page }) => {
@@ -54,6 +55,7 @@ for (const size of SIZES) {
       await page.getByRole('button', { name: 'Guardar' }).click()
       await expect(page.getByRole('alert')).toHaveText('La tarea dura al menos 5 minutos.')
       expect(await overflows(page)).toEqual([])
+      await expect(page.getByText('00:00 = medianoche')).toBeVisible()
     })
   })
 }
