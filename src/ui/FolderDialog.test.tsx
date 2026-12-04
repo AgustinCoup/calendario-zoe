@@ -4,6 +4,8 @@ import { FOLDER_COLOR_NAMES, FOLDER_PALETTE, GENERAL_FOLDER } from '../domain/fo
 import type { Folder } from '../domain/types'
 import { FolderDialog } from './FolderDialog'
 import { FoldersContext } from './FoldersContext'
+import { ThemeContext } from '../theme/ThemeContext'
+import { THEMES } from '../theme/themes'
 
 const work: Folder = { id: 'work', name: 'Trabajo', color: '#35629a', createdAt: 2 }
 const FOLDERS = [GENERAL_FOLDER, work]
@@ -168,5 +170,27 @@ describe('editing', () => {
     await userEvent.click(screen.getByRole('radio', { name: swatch(FOLDER_PALETTE[2]) }))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: 'General', color: FOLDER_PALETTE[2] })
+  })
+})
+
+describe('the colour preview in a themed app', () => {
+  const FAKE = { ...THEMES.forest, palette: { ...THEMES.forest.palette, [FOLDER_PALETTE[0]]: '#222222' } }
+  const preview = () => document.querySelector<HTMLElement>('.folder-pick .folder-swatch')!
+
+  it('shows the themed colour for a palette colour and the raw hex for a free one', async () => {
+    render(
+      <ThemeContext.Provider value={FAKE}>
+        <FoldersContext.Provider value={FOLDERS}>
+          <FolderDialog onSubmit={vi.fn()} onCancel={vi.fn()} />
+        </FoldersContext.Provider>
+      </ThemeContext.Provider>,
+    )
+    const input = colorInput()
+    await userEvent.clear(input)
+    await userEvent.type(input, FOLDER_PALETTE[0])
+    expect(preview().style.background).toBe('rgb(34, 34, 34)')
+    await userEvent.clear(input)
+    await userEvent.type(input, '#123456')
+    expect(preview().style.background).toBe('rgb(18, 52, 86)')
   })
 })

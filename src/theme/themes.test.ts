@@ -42,10 +42,7 @@ describe('themedFolderColor', () => {
 })
 
 describe('tokensFor', () => {
-  it('forest is the :root set, and every theme has at least those tokens', () => {
+  it('forest is the :root set', () => {
     expect(tokensFor('forest')).toEqual(tokens)
-    for (const name of ['dark', 'blue'] as const) {
-      for (const key of Object.keys(tokens)) expect(tokensFor(name)[key], `${name} --${key}`).toBeDefined()
-    }
   })
 })

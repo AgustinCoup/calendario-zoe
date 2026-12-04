@@ -2,22 +2,47 @@ import { readStyle } from './cssSource'
 
 export type TokenTheme = 'forest' | 'dark' | 'blue'
 
-const BLOCK = /:root(?:\[data-theme="(\w+)"\])?\s*\{([^}]*)\}/g
 const HEX_TOKEN = /--([\w-]+):\s*(#[0-9a-f]{6})\s*;/gi
+/** Any `:root` or `:root[data-theme=...]` rule (quotes optional); the selector is captured whole. */
+const RULE = /([^{}]*:root[^{}]*)\{([^}]*)\}/g
+const THEME_ATTR = /\[data-theme=(?:"([\w-]+)"|'([\w-]+)'|([\w-]+))\]/
 
-/** Plain-hex tokens (`--name: #rrggbb;`) of one `:root` block of theme.css (`null` = the base block). */
-const blockTokens = (theme: string | null): Record<string, string> => {
-  const css = readStyle('theme.css')
-  const entries: [string, string][] = []
-  for (const block of css.matchAll(BLOCK)) {
-    if ((block[1] ?? null) !== theme) continue
-    for (const m of block[2].matchAll(HEX_TOKEN)) entries.push([m[1], m[2]])
-  }
-  return Object.fromEntries(entries)
+/** The theme a `:root...` selector is for: null for the plain base `:root`, undefined for anything else. */
+const selectorTheme = (selector: string): string | null | undefined => {
+  const s = selector.trim()
+  if (s === ':root') return null
+  const m = /^:root\s*(\[data-theme=[^\]]+\])$/.exec(s)
+  const attr = m && THEME_ATTR.exec(m[1])
+  return attr ? (attr[1] ?? attr[2] ?? attr[3]) : undefined
 }
 
-/** The tokens a theme resolves to: the base `:root` set overlaid with `:root[data-theme="<name>"]`. */
-export const tokensFor = (theme: TokenTheme): Record<string, string> => ({ ...blockTokens(null), ...blockTokens(theme) })
+const hexTokens = (body: string): Record<string, string> =>
+  Object.fromEntries([...body.matchAll(HEX_TOKEN)].map((m) => [m[1], m[2]]))
+
+/** Plain-hex tokens of the rules for one theme in `css` (`null` = base `:root`); `found` says whether any such rule exists. */
+function blockTokens(css: string, theme: string | null): { found: boolean; tokens: Record<string, string> } {
+  let found = false
+  let tokens: Record<string, string> = {}
+  for (const rule of css.matchAll(RULE)) {
+    if (selectorTheme(rule[1]) !== theme) continue
+    found = true
+    tokens = { ...tokens, ...hexTokens(rule[2]) }
+  }
+  return { found, tokens }
+}
+
+/** The tokens of `theme` in `css`: the base `:root` set overlaid with its `:root[data-theme]` block. */
+export function parseThemeTokens(css: string, theme: TokenTheme, opts: { requireBlock?: boolean } = {}): Record<string, string> {
+  const base = blockTokens(css, null).tokens
+  if (theme === 'forest') return base
+  const themed = blockTokens(css, theme)
+  if (!themed.found && opts.requireBlock) throw new Error(`theme.css has no :root[data-theme="${theme}"] block`)
+  return { ...base, ...themed.tokens }
+}
+
+/** `tokensFor('dark', { requireBlock: true })` throws when the theme's block is missing (use it in per-theme AA tests). */
+export const tokensFor = (theme: TokenTheme, opts: { requireBlock?: boolean } = {}): Record<string, string> =>
+  parseThemeTokens(readStyle('theme.css'), theme, opts)
 
 /** The forest (default) tokens. */
 export const tokens = tokensFor('forest')

@@ -153,7 +153,7 @@ export function FolderDialog({ folder, onSubmit, onCancel }: Props) {
           <span
             className="folder-swatch"
             aria-hidden="true"
-            style={{ background: isValidFolderColor(color.trim()) ? color.trim() : 'transparent' }}
+            style={{ background: isValidFolderColor(color.trim()) ? themedFolderColor(normalizedColor, theme) : 'transparent' }}
           />
           <input
             id={`${uid}-h2`}
