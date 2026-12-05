@@ -58,7 +58,7 @@ describe('WeekStepper', () => {
     const onShift = vi.fn()
     const { container } = render(
       <WeekStepper firstWeek="2026-11-30" enabled onShift={onShift}>
-        <div className="week-scroll"><span data-testid="deep" /></div>
+        <div className="day-timeline"><span data-testid="deep" /></div>
       </WeekStepper>,
     )
     const deep = container.querySelector('[data-testid="deep"]')!
@@ -67,20 +67,17 @@ describe('WeekStepper', () => {
     expect(onShift).toHaveBeenCalledWith(1)
   })
 
-  it('Shift+wheel over a timeline scrolls it vertically and never steps (Chromium sends it as deltaX)', () => {
+  it('the wheel over a day timeline steps a week even with Shift: no timeline scrolls (spec §6.1)', () => {
     const onShift = vi.fn()
     const { container } = render(
       <WeekStepper firstWeek="2026-11-30" enabled onShift={onShift}>
-        <div className="week-scroll"><span data-testid="deep" /></div>
+        <div className="day-timeline"><span data-testid="deep" /></div>
       </WeekStepper>,
     )
-    const scroller = container.querySelector<HTMLElement>('.week-scroll')!
-    const deep = container.querySelector('[data-testid="deep"]')!
-    fireEvent.wheel(deep, { deltaY: 100, shiftKey: true })
-    expect(scroller.scrollTop).toBe(100)
-    fireEvent.wheel(deep, { deltaX: 60, deltaY: 0, shiftKey: true })
-    expect(scroller.scrollTop).toBe(160)
-    expect(onShift).not.toHaveBeenCalled()
+    const timeline = container.querySelector<HTMLElement>('.day-timeline')!
+    fireEvent.wheel(container.querySelector('[data-testid="deep"]')!, { deltaY: 100, shiftKey: true })
+    expect(timeline.scrollTop).toBe(0)
+    expect(onShift).toHaveBeenCalledExactlyOnceWith(1)
   })
 
   it('leaves the wheel to a block that is being resized', () => {

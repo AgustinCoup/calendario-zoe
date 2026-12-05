@@ -1,6 +1,7 @@
 /*
- * Week views: rows of equal height, seven equal columns. Each day is a cell with an all-day strip on top and a
- * scrollable timeline below (the cell scrolls inside; nothing is hidden behind a "+N más").
+ * Week views: rows of equal height, seven equal columns. Each day is a cell with an all-day strip on top and its
+ * timeline below. Nothing scrolls (spec tanda 3 §6.1): the whole range is always visible, hours are elastic
+ * (elasticScale.ts), and what does not fit is cut (titles with an ellipsis) or behind a "+N más".
  */
 .weeks { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
 .weeks-grid {
@@ -8,23 +9,29 @@
   grid-template-rows: var(--dow-h) repeat(var(--week-rows), minmax(0, 1fr));
 }
 .week-cell { padding: 2px 3px; gap: 2px; }
-.week-cell .day-num { font-size: 14px; }
+/* Today's border is 1px thicker: 1px less padding keeps its content box (and its timeline) the same as its row's. */
+.week-cell.today { padding: 1px 2px; }
+/* One header height for every day (busy, empty, today), so the seven timelines of a row start at one y. */
+.week-cell .day-num { font-size: 14px; height: 17px; }
+/* As tall as the row's busiest strip (--allday-lines, WeekRow), so the seven timelines of a row are equally tall. */
 .allday-strip {
-  flex: 0 1 auto;
-  max-height: 40%;
-  min-height: 0;
+  --allday-line: 17px;
+  --allday-gap: 2px;
+  flex: none;
+  height: calc(var(--allday-lines) * var(--allday-line) + (var(--allday-lines) - 1) * var(--allday-gap));
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  overflow-y: auto;
+  gap: var(--allday-gap);
+  overflow: hidden;
 }
-.week-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
 .day-timeline {
-  --hour-px: 28px;
   position: relative;
-  height: calc(var(--hours) * var(--hour-px));
-  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--hour-px) - 1px), var(--paper-line) calc(var(--hour-px) - 1px), var(--paper-line) var(--hour-px));
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
+/* One faint line per whole hour, placed by the row's scale (WeekRow): the same hour at one height across the row. */
+.hour-line { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--paper-line); pointer-events: none; }
 .hour-tick {
   position: absolute;
   left: 0;
@@ -35,12 +42,12 @@
 }
 .day-timeline .task.timed {
   position: absolute;
-  min-height: 14px;
-  padding: 1px 3px;
+  padding: 0 3px;
   overflow: hidden;
 }
 .day-timeline .task.timed:hover { transform: none; }
-.day-timeline .task.timed .task-title { font-size: 12px; line-height: 1.1; }
+/* One line (MIN_BLOCK_PX tall with the border), cut with an ellipsis: the whole title is in the name and the popover. */
+.day-timeline .task.timed .task-title { font-size: 12px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .day-timeline .task.timed .task-title em { font-size: 11px; margin-right: 3px; }
 .day-timeline .task.timed .task-note { display: none; }
 /* An ink outline keeps a block apart from a day tinted with its own folder colour. */
@@ -63,13 +70,15 @@
 .drop-ghost.allday { top: 0; left: 3px; width: calc(100% - 6px); height: 22px; }
 .resize-handle { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; cursor: ns-resize; touch-action: none; }
 .day-timeline .task.timed.resizing { outline: 2px dashed var(--ink); outline-offset: 1px; }
-.week-cell .allday-strip .task { padding: 1px 4px; }
-.week-cell .allday-strip .task-title { font-size: 12px; }
+.week-cell .allday-strip .task, .week-cell .allday-strip .more { flex: none; height: var(--allday-line); overflow: hidden; }
+.week-cell .allday-strip .task { padding: 0 4px; }
+.week-cell .allday-strip .more { font-size: 12px; line-height: 1; }
+.week-cell .allday-strip .task-title { font-size: 12px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .week-cell .allday-strip .task-note { display: none; }
 /*
  * Annotations of the visible months, cut to week rows (WeekAnnotations): the root is a size container so a band
  * layer can be as tall as the whole area (100cqh) and be shifted up to its band. Faint, over the grid but never
- * in the way (no pointer events). It sits between the cell tint and the blocks: no cell, scroller or timeline
+ * in the way (no pointer events). It sits between the cell tint and the blocks: no cell, strip or timeline
  * makes a stacking context, so the blocks' z-index (above) lifts them over the notes and their own colours are untouched.
  */
 .week-annotations { position: absolute; inset: 0; z-index: 5; container-type: size; opacity: 0.4; pointer-events: none; overflow: hidden; }

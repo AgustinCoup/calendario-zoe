@@ -3,12 +3,11 @@ import { es } from 'date-fns/locale'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FocusEvent, KeyboardEvent } from 'react'
 import { parseDateKey } from '../../domain/dates'
-import { sortItems } from '../../domain/order'
 import type { DateKey, Item } from '../../domain/types'
 import { DAY_NAMES } from '../MonthGrid'
-import { WeekDayCell } from './WeekDayCell'
 import type { TimelineRange } from './timelineLayout'
 import { navigateWeeks } from './weekNav'
+import { WeekRow } from './WeekRow'
 
 const OPEN_KEYS = new Set(['Enter', ' '])
 const COLS = 7
@@ -38,7 +37,7 @@ const rangeLabel = (days: DateKey[]) => {
   return `Semanas del ${format(first, "d 'de' MMMM", { locale: es })} al ${format(last, "d 'de' MMMM 'de' yyyy", { locale: es })}`
 }
 
-/** Rows of equal height and seven equal columns (not the month's weight engine); no "+N más": a cell scrolls inside. */
+/** Rows of equal height and seven equal columns (not the month's weight engine); no cell ever scrolls (WeekRow). */
 export function WeekGrid({ weeks, items, today, range, onOpenDay, onOpenTask, onShiftWeeks, canStep = false, isInert = false }: Props) {
   const gridRef = useRef<HTMLDivElement>(null)
   const [focusKey, setFocusKey] = useState<DateKey | null>(null)
@@ -111,21 +110,7 @@ export function WeekGrid({ weeks, items, today, range, onOpenDay, onOpenTask, on
           ))}
         </div>
         {weeks.map((week) => (
-          <div key={week[0]} role="row" style={{ display: 'contents' }}>
-            {week.map((key) => (
-              <WeekDayCell
-                key={key}
-                dateKey={key}
-                isToday={key === today}
-                items={sortItems(byDay.get(key) ?? [])}
-                today={today}
-                range={range}
-                tabIndex={key === tabKey ? 0 : -1}
-                onOpenDay={onOpenDay}
-                onOpenTask={onOpenTask}
-              />
-            ))}
-          </div>
+          <WeekRow key={week[0]} week={week} byDay={byDay} today={today} range={range} tabKey={tabKey} onOpenDay={onOpenDay} onOpenTask={onOpenTask} />
         ))}
       </div>
     </div>

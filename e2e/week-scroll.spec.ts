@@ -21,7 +21,7 @@ async function wheelOverWeeks(page: Page, deltaY: number) {
 async function overDayBody(page: Page, date?: string) {
   // By default the Thursday of the first visible row, whatever the rows are.
   const day = date ? cell(page, date) : page.locator('[role="gridcell"]').nth(3)
-  const box = (await day.locator('.week-scroll').boundingBox())!
+  const box = (await day.locator('.day-timeline').boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   return box
 }
@@ -143,30 +143,37 @@ test('stepping is off during a keyboard drag and in the R resize mode', async ({
   await page.keyboard.press('Escape')
 })
 
-test('the wheel over a timeline always steps; Shift+wheel scrolls that timeline and does not step', async ({ page }) => {
-  const scroller = cell(page, '2026-11-26').locator('.week-scroll')
-  expect(await scroller.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+test('the wheel over a timeline always steps, and nothing in a day ever scrolls (Shift+wheel included)', async ({ page }) => {
+  const scrollable = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('.week-cell, .week-cell *')].filter((el) => {
+        const style = getComputedStyle(el)
+        return /auto|scroll/.test(style.overflowX + style.overflowY) || el.scrollTop > 0 || el.scrollLeft > 0
+      }).length,
+    )
+  expect(await scrollable()).toBe(0)
   await wheelOverWeeks(page, 100)
   await weeksSettled(page)
   expect(await firstRowDate(page)).toBe('2026-11-30')
   await overDayBody(page, '2026-12-03')
-  const before = await cell(page, '2026-12-03').locator('.week-scroll').evaluate((el) => el.scrollTop)
   await page.keyboard.down('Shift')
   await page.mouse.wheel(0, 60)
   await page.keyboard.up('Shift')
-  await expect.poll(() => cell(page, '2026-12-03').locator('.week-scroll').evaluate((el) => el.scrollTop)).toBeGreaterThan(before)
   await weeksSettled(page)
-  expect(await firstRowDate(page)).toBe('2026-11-30')
+  expect(await scrollable()).toBe(0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
 
-test('each day opens on its first timed task (not at the top), without moving the page or the focus', async ({ page }) => {
-  const scroller = cell(page, '2026-11-24').locator('.week-scroll')
-  expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
-  const area = (await scroller.boundingBox())!
+test('every day shows its whole range: the first task and the range ends are inside the cell, with no scroll', async ({ page }) => {
+  const timeline = (await cell(page, '2026-11-24').locator('.day-timeline').boundingBox())!
+  const day = (await cell(page, '2026-11-24').boundingBox())!
+  expect(timeline.y + timeline.height).toBeLessThanOrEqual(day.y + day.height + 0.5)
   const task = (await block(page, '2026-11-24', 'a').boundingBox())!
-  expect(task.y).toBeGreaterThanOrEqual(area.y - 1)
-  expect(task.y).toBeLessThan(area.y + area.height)
-  expect(await cell(page, '2026-11-26').locator('.week-scroll').evaluate((el) => el.scrollTop)).toBe(0)
+  expect(task.y).toBeGreaterThanOrEqual(timeline.y - 0.5)
+  expect(task.y + task.height).toBeLessThanOrEqual(timeline.y + timeline.height + 0.5)
+  const lines = cell(page, '2026-11-24').locator('.hour-line')
+  await expect(lines).toHaveCount(19)
+  expect((await lines.first().boundingBox())!.y).toBeCloseTo(timeline.y, 0)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
 
@@ -182,7 +189,7 @@ test('with animations on the step settles and no grid element is left with a tra
   await page.getByRole('button', { name: 'Semana siguiente' }).click()
   await weeksSettled(page)
   const transforms = await page.evaluate(() =>
-    ['.weeks', '.weeks-grid', '.week-cell', '.week-scroll', '.day-timeline'].map((s) => getComputedStyle(document.querySelector(s)!).transform),
+    ['.weeks', '.weeks-grid', '.week-cell', '.day-timeline'].map((s) => getComputedStyle(document.querySelector(s)!).transform),
   )
   expect(transforms.every((t) => t === 'none')).toBe(true)
 })

@@ -1,6 +1,8 @@
 import { clampDuration, DURATION_MIN_MIN, formatMinutes, latestStartMin } from '../domain/duration'
 import { shiftDays } from '../domain/dates'
 import type { DateKey } from '../domain/types'
+import { linearScale, unscaleAt } from '../ui/weeks/elasticScale'
+import type { ElasticScale } from '../ui/weeks/elasticScale'
 import { SHIFT_STEP_MIN, snapToStep, stepFrom } from './dragStep'
 
 export { clampDuration, formatMinutes }
@@ -38,8 +40,8 @@ function dayChangeMinutes(minutes: number, range: TimeRange, step: number): numb
 }
 
 /**
- * The start a pointer released at `pointerY` stands for, on a timeline whose full-height element is `cellRect`
- * (the rect already follows the scroll): rounded to the view's step on the clock grid (spec §6.6) and kept inside
+ * The start a pointer released at `pointerY` stands for, on a timeline whose element is `cellRect`: the minute the
+ * row's `scale` draws there (spec §6.4), rounded to the view's step on the clock grid (spec §6.6) and kept inside
  * the range, so a task never starts at or after its end. Range ends are whole hours, so they sit on every grid.
  */
 export function resolveTimeDrop(
@@ -47,10 +49,10 @@ export function resolveTimeDrop(
   cellRect: { top: number; height: number },
   range: TimeRange,
   step: number,
+  scale: ElasticScale = linearScale(range),
 ): { start: string } {
-  const total = range.endMin - range.startMin
   const fraction = cellRect.height > 0 ? (pointerY - cellRect.top) / cellRect.height : 0
-  return { start: formatMinutes(intoRange(snapToStep(range.startMin + fraction * total, step), range, step)) }
+  return { start: formatMinutes(intoRange(snapToStep(unscaleAt(scale, fraction), step), range, step)) }
 }
 
 /**

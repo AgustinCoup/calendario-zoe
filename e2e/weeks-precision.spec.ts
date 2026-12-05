@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { cell, tabTo } from './helpers'
-import { DRAG_STEPS, HOUR_PX, announcement, arrowUntil, block, dragBlockTo, hoursShown, openWeek, storedItem, yAt } from './weekDrag'
+import { DRAG_STEPS, announcement, arrowUntil, block, dragBlockTo, hoursShown, moveEndTo, openWeek, pressHandle, storedItem, yAt } from './weekDrag'
 
 // Spec tanda 3 §6.5-6.6: per-view drag precision on the clock grid, off-grid data left alone, Fixed / Fit hours.
 
@@ -20,11 +20,9 @@ test('in three weeks a drop lands on a whole hour', async ({ page }) => {
 
 test('in three weeks an off-grid 10:07 task stretched an hour ends at 12:00, never 12:07, and reloads', async ({ page }) => {
   await openWeek(page, [{ id: 't1', title: 'Rara', date: '2026-11-24', start: '10:07', durationMin: 60 }], '4')
-  const handle = block(page, '2026-11-24', 't1').locator('.resize-handle')
-  await handle.hover()
-  const box = (await handle.boundingBox())!
-  await page.mouse.down()
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + HOUR_PX, { steps: DRAG_STEPS })
+  // An hour further than its 11:07 end.
+  const press = await pressHandle(page, '2026-11-24', 't1')
+  await moveEndTo(page, '2026-11-24', 12 * 60 + 7, press)
   await page.mouse.up()
   await expect.poll(async () => (await storedItem(page, 't1')).durationMin).toBe(113)
   await page.reload()
@@ -127,17 +125,13 @@ test('in Fit stretching a block past the fitted end opens the hours, saves the f
   await page.getByRole('button', { name: 'Ajustar a tareas' }).click()
   // 10:00-11:00 fits 07:00-13:00: the end of a 15:00 stretch would be cut without the union.
   await expect.poll(() => hoursShown(page, '2026-11-24')).toBe('6')
-  const handle = block(page, '2026-11-24', 't1').locator('.resize-handle')
-  await handle.hover()
-  const box = (await handle.boundingBox())!
-  await page.mouse.down()
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 2 * HOUR_PX, { steps: DRAG_STEPS })
+  // Past the click threshold the hours open; the end is then aimed on the opened timeline (read through its scale).
+  const press = await pressHandle(page, '2026-11-24', 't1')
   await expect.poll(() => hoursShown(page, '2026-11-24')).toBe('18')
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 4 * HOUR_PX, { steps: DRAG_STEPS })
-  // The live block reaches 15:00 inside the opened hours (5 h of 18): not cut at the fitted 13:00.
-  const timeline = (await cell(page, '2026-11-24').locator('.day-timeline').boundingBox())!
+  await moveEndTo(page, '2026-11-24', 15 * 60, press)
+  // The live block reaches the drawn 15:00 line inside the opened hours: not cut at the fitted 13:00, no jump.
   const live = (await block(page, '2026-11-24', 't1').boundingBox())!
-  expect(live.height / timeline.height).toBeCloseTo(5 / 18, 1)
+  expect(live.y + live.height).toBeCloseTo(await yAt(page, '2026-11-24', 15 * 60), 0)
   await page.mouse.up()
   await expect.poll(async () => (await storedItem(page, 't1')).durationMin).toBe(300)
   // 10:00-15:00 fits 09:00-16:00.

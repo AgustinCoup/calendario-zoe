@@ -1,5 +1,7 @@
 import { toMinutes } from '../domain/duration'
 import type { DateKey, Item } from '../domain/types'
+import { linearScale } from '../ui/weeks/elasticScale'
+import type { ElasticScale } from '../ui/weeks/elasticScale'
 import type { Action } from '../state/itemsReducer'
 import { GRID_DRAG_PREFIX } from './dragData'
 import type { DragData } from './dragData'
@@ -10,11 +12,12 @@ import type { TimeCursor, TimeRange, WeekTarget } from './timeDrop'
 const DAY_PREFIX = 'day:'
 
 /**
- * A week cell registers this as its droppable data: the timeline range tells the shell "this day has hours", and
- * `stepMin` is the drag precision of the view the cell belongs to (spec §6.6).
+ * A week cell registers this as its droppable data: the timeline range tells the shell "this day has hours",
+ * `scale` is how its row draws them (spec §6.4) and `stepMin` is the drag precision of the view (spec §6.6).
  */
 export interface WeekDropData {
   week: TimeRange
+  scale: ElasticScale
   stepMin: number
 }
 
@@ -24,7 +27,7 @@ export interface WeekDragEvent {
   over: { id: string | number; data?: { current?: unknown } } | null
   activatorEvent?: Event
   delta?: { x: number; y: number }
-  /** Where the pointer really is (the shell tracks it). dnd-kit's delta is short by the scroll of a cell scrolled before the drag. */
+  /** Where the pointer really is (the shell tracks it; dnd-kit's delta can lag behind it). */
   pointerY?: number
   /** The dragged block's top edge when the drag began (the shell measures it before a Fit range widens under it). */
   originTop?: number | null
@@ -33,6 +36,12 @@ export interface WeekDragEvent {
 /** The timeline range of the week cell a drag is over, or null for anything else (month cell, tray, folder tab...). */
 export const weekRangeOf = (over: WeekDragEvent['over']): TimeRange | null =>
   (over?.data?.current as Partial<WeekDropData> | undefined)?.week ?? null
+
+/** How the row of the week cell a drag is over draws its hours (linear when the data names no scale). */
+export function weekScaleOf(over: WeekDragEvent['over']): ElasticScale | null {
+  const data = over?.data?.current as Partial<WeekDropData> | undefined
+  return data?.week ? (data.scale ?? linearScale(data.week)) : null
+}
 
 /** The drag step of the week cell a drag is over (every cell of the app names one). */
 export const weekStepOf = (over: WeekDragEvent['over']): number =>
@@ -47,9 +56,9 @@ export const targetOfCursor = (cursor: TimeCursor): WeekTarget => ({
 const cellOf = (date: DateKey): HTMLElement | null => document.querySelector<HTMLElement>(`[role="gridcell"][data-date="${date}"]`)
 
 /**
- * Where the dragged block's top edge sits now, measured on the page (every cell opens scrolled to its first task,
- * and dnd-kit's initial rect does not follow that scroll). Falls back to dnd-kit's rect when the block cannot be
- * measured (jsdom, hidden). The shell calls it when a drag begins; `blockTop` prefers that reading.
+ * Where the dragged block's top edge sits now, measured on the page. Falls back to dnd-kit's rect when the block
+ * cannot be measured (jsdom, hidden). The shell calls it when a drag begins (before a Fit range widens and the
+ * row's scale moves the block); `blockTop` prefers that reading.
  */
 export function measureBlockTop(event: Pick<WeekDragEvent, 'active'>): number | null {
   const itemId = (event.active.data.current as Partial<DragData> | undefined)?.itemId
@@ -64,20 +73,19 @@ export function measureBlockTop(event: Pick<WeekDragEvent, 'active'>): number | 
 const blockTop = (event: WeekDragEvent): number | null => event.originTop ?? measureBlockTop(event)
 
 /** The all-day target for the cell, or its own time when the cell cannot be measured (jsdom, hidden). */
-function pointerTarget(event: WeekDragEvent, date: DateKey, range: TimeRange, step: number, own: string | null): WeekTarget {
-  const cell = cellOf(date)
-  const scroller = cell?.querySelector('.week-scroll')
-  const timeline = cell?.querySelector('.day-timeline')
+function pointerTarget(event: WeekDragEvent, date: DateKey, scale: ElasticScale, step: number, own: string | null): WeekTarget {
+  const timeline = cellOf(date)?.querySelector('.day-timeline')
   const pointer = event.activatorEvent
-  if (!scroller || !timeline || !pointer || !('clientY' in pointer)) return { date, start: own }
+  if (!timeline || !pointer || !('clientY' in pointer)) return { date, start: own }
   const startY = (pointer as PointerEvent).clientY
   const pointerY = event.pointerY ?? startY + (event.delta?.y ?? 0)
-  // Above the scrolling timeline (the day number and the all-day strip): "all day".
-  if (pointerY < scroller.getBoundingClientRect().top) return { date, start: null }
+  const rect = timeline.getBoundingClientRect()
+  // Above the timeline (the day number and the all-day strip): "all day".
+  if (pointerY < rect.top) return { date, start: null }
   // The block's own top edge (not the pointer) decides the time, so a block grabbed low still lands where it looks.
   const origin = blockTop(event)
   const top = origin === null ? pointerY : origin + (pointerY - startY)
-  return { date, start: resolveTimeDrop(top, timeline.getBoundingClientRect(), range, step).start }
+  return { date, start: resolveTimeDrop(top, rect, scale.range, step, scale).start }
 }
 
 /**
@@ -85,8 +93,8 @@ function pointerTarget(event: WeekDragEvent, date: DateKey, range: TimeRange, st
  * its cursor; a pointer drag reads the pointer against the cell's timeline. Null when the target is not a week cell.
  */
 export function resolveWeekTarget(event: WeekDragEvent, cursor: TimeCursor | null): WeekTarget | null {
-  const range = weekRangeOf(event.over)
-  if (!event.over || !range) return null
+  const scale = weekScaleOf(event.over)
+  if (!event.over || !scale) return null
   const date = String(event.over.id).slice(DAY_PREFIX.length)
   const own = (event.active.data.current as DragData | undefined)?.start ?? null
   if (event.activatorEvent instanceof KeyboardEvent) {
@@ -94,7 +102,7 @@ export function resolveWeekTarget(event: WeekDragEvent, cursor: TimeCursor | nul
     if (!cursor) return { date, start: own }
     return targetOfCursor(cursor)
   }
-  return pointerTarget(event, date, range, weekStepOf(event.over), own)
+  return pointerTarget(event, date, scale, weekStepOf(event.over), own)
 }
 
 /** The action a drop at `target` stands for, or null when the task already is there. */

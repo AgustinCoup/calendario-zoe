@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { Item } from '../domain/types'
+import { linearScale } from '../ui/weeks/elasticScale'
+import type { ElasticScale } from '../ui/weeks/elasticScale'
 import { TIMELINE_RANGES } from '../ui/weeks/timelineLayout'
 import { useResizeBlock } from '../ui/weeks/useResizeBlock'
 
@@ -18,10 +20,14 @@ export interface ProbeProps {
   /** The view's drag step: 5 (one week), 15 (two weeks) or 60 (three weeks). */
   stepMin?: number
   onActiveChange?: (isActive: boolean) => void
+  /** The row's scale (linear 06-24 by default). */
+  scale?: ElasticScale
 }
 
-function Probe({ item, onResize, onParentDown, onParentClick, isDragging = false, stepMin = 15, onActiveChange }: ProbeProps) {
-  const resize = useResizeBlock(item, DAY, { onResize, stepMin, onActiveChange })
+const LINEAR_DAY = linearScale(DAY)
+
+export function Probe({ item, onResize, onParentDown, onParentClick, isDragging = false, stepMin = 15, onActiveChange, scale = LINEAR_DAY }: ProbeProps) {
+  const resize = useResizeBlock(item, scale, { onResize, stepMin, onActiveChange })
   return (
     <div className="day-timeline" data-testid="timeline">
       <button data-testid="block" onKeyDown={(e) => resize.handleKey(e, isDragging)} onBlur={resize.cancel} onPointerDown={onParentDown} onClick={onParentClick}>
@@ -42,7 +48,7 @@ export const mockTimeline = () =>
 
 export const setupResize = (item = mk(), extra: Partial<ProbeProps> = {}) => {
   const onResize = vi.fn()
-  render(<Probe item={item} onResize={onResize} {...extra} />)
-  return { onResize, block: screen.getByTestId('block') }
+  const view = render(<Probe item={item} onResize={onResize} {...extra} />)
+  return { onResize, block: screen.getByTestId('block'), rerender: view.rerender }
 }
 export const pressKey = (el: HTMLElement, key: string) => fireEvent.keyDown(el, { key })

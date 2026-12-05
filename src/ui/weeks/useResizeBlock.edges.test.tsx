@@ -1,5 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react'
-import { mk, mockTimeline, pressKey as press, setupResize as setup } from '../../test-utils/resizeProbe'
+import { Probe, mk, mockTimeline, pressKey as press, setupResize as setup } from '../../test-utils/resizeProbe'
+import { buildElasticScale, linearScale, scaleAt } from './elasticScale'
+import { TIMELINE_RANGES } from './timelineLayout'
 
 // Spec §6.6 and Review Focus 1: the end on the clock grid of the view's step; off-grid data left alone.
 afterEach(() => vi.restoreAllMocks())
@@ -110,5 +112,55 @@ describe('off-grid starts and durations (Review Focus 1)', () => {
     fireEvent.pointerMove(handle, { clientY: 402, pointerId: 1 })
     fireEvent.pointerUp(handle, { clientY: 402, pointerId: 1 })
     expect(onResize).not.toHaveBeenCalled()
+  })
+})
+
+describe('the pointer goes through the row scale (spec §6.4)', () => {
+  // mockTimeline: the timeline is 1080 px tall, its top at 100.
+  const yOf = (scale: ReturnType<typeof linearScale>, minute: number) => 100 + scaleAt(scale, minute) * 1080
+
+  it('on an elastic row the end lands on the hour drawn under the pointer', () => {
+    mockTimeline()
+    const item = mk({ start: '10:00', durationMin: 15 })
+    // Short tasks on other days of the row stretch 10:30-11:50: linear px would overshoot by about 100 minutes.
+    const others = [30, 40, 50, 60, 70, 80, 90, 100, 110].map((m) => mk({ id: `o${m}`, date: '2026-11-25', start: `${10 + Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`, durationMin: 5 }))
+    const scale = buildElasticScale([item, ...others], TIMELINE_RANGES.day, 1080)
+    const { onResize } = setup(item, { scale, stepMin: 5 })
+    const handle = screen.getByTestId('handle')
+    fireEvent.pointerDown(handle, { clientY: yOf(scale, 615), pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: yOf(scale, 720), pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: yOf(scale, 720), pointerId: 1 })
+    // 10:00-12:00, wherever 12:00 is drawn on this row.
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 120)
+  })
+
+  it('keeps the grab offset: a press a few px above the drawn end moves the end by what the pointer moved', () => {
+    mockTimeline()
+    const scale = buildElasticScale([mk()], TIMELINE_RANGES.day, 1080)
+    const { onResize } = setup(mk(), { scale, stepMin: 5 })
+    const handle = screen.getByTestId('handle')
+    fireEvent.pointerDown(handle, { clientY: yOf(scale, 660) - 3, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: yOf(scale, 690) - 3, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: yOf(scale, 690) - 3, pointerId: 1 })
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 90)
+  })
+
+  it('the range widening at the threshold (Fit) causes no jump: the end follows the pointer on the current scale', () => {
+    mockTimeline()
+    const fitted = linearScale({ startMin: 420, endMin: 780 })
+    const opened = linearScale(TIMELINE_RANGES.day)
+    const onActiveChange = vi.fn()
+    const { onResize, rerender } = setup(mk(), { scale: fitted, onActiveChange })
+    const handle = screen.getByTestId('handle')
+    // The block ends at 11:00, drawn at 820 on 07:00-13:00 (3 px a minute).
+    fireEvent.pointerDown(handle, { clientY: 820, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: 830, pointerId: 1 })
+    expect(onActiveChange).toHaveBeenLastCalledWith(true)
+    // The owner opens the hours to 06:00-24:00 (1 px a minute): the next move reads the pointer on that scale.
+    rerender(<Probe item={mk()} onResize={onResize} scale={opened} onActiveChange={onActiveChange} />)
+    fireEvent.pointerMove(handle, { clientY: yOf(opened, 13 * 60), pointerId: 1 })
+    expect(screen.getByTestId('block')).toHaveTextContent('180')
+    fireEvent.pointerUp(handle, { clientY: yOf(opened, 13 * 60), pointerId: 1 })
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 180)
   })
 })

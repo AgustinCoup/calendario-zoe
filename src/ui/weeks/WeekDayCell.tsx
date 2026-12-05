@@ -1,4 +1,5 @@
-import { useContext, useLayoutEffect, useMemo, useRef } from 'react'
+import { useContext, useMemo } from 'react'
+import type { CSSProperties, Ref } from 'react'
 import { dayDropId } from '../../dnd/resolveDrop'
 import { useDropTarget } from '../../dnd/useDropTarget'
 import type { WeekDropData } from '../../dnd/weekDrag'
@@ -11,9 +12,10 @@ import { baseColors, cellLabel } from '../DayCell'
 import { useFolders } from '../FoldersContext'
 import { folderColorOf } from '../folderColors'
 import { useThemeColors } from '../../theme/ThemeContext'
+import { MoreButton } from '../MoreButton'
 import { TaskBlock } from '../TaskBlock'
 import { DayTimeline } from './DayTimeline'
-import type { TimelineRange } from './timelineLayout'
+import type { ElasticScale } from './elasticScale'
 
 interface Props {
   dateKey: DateKey
@@ -21,15 +23,20 @@ interface Props {
   /** The day's visible tasks, already in display order. */
   items: Item[]
   today: DateKey
-  range: TimelineRange
+  /** The row's elastic scale (and its range), shared by the seven days. */
+  scale: ElasticScale
+  /** The row's timeline height in px (0 until measured). */
+  heightPx: number
+  /** Lines of the all-day strip, the same for the whole row (0: no strip). */
+  allDayLines: number
+  /** Set on one day of the row: the row measures its timelines' height there. */
+  measureRef?: Ref<HTMLDivElement>
   /** Roving tabindex: 0 for the grid's single tab stop, -1 for the rest. */
   tabIndex: 0 | -1
   onOpenDay: (key: DateKey, opener: HTMLElement) => void
   onOpenTask: (id: string, anchor: HTMLElement) => void
 }
 
-/** Share of the visible height left above the first task when a day opens on it. */
-const CONTEXT_ABOVE_FRACTION = 0.25
 const SHORT_MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
 /** The day number, with the month when it is the 1st (rows cross month boundaries). */
@@ -39,13 +46,15 @@ const dayText = (key: DateKey) => {
 }
 
 /**
- * One day of a week row: number, an all-day strip on top and the timeline below. The cell is the day's drop
- * target; the strip and the timeline are separate elements so each can take its own drop target later.
+ * One day of a week row: number, an all-day strip on top and the timeline below, nothing scrolls (spec §6.1). The
+ * strip is as tall as the row's busiest one; a day with more than fits shows one line less and a "+N más" that
+ * opens the day (spec §6.7). The cell is the day's drop target.
  */
-export function WeekDayCell({ dateKey, isToday, items, today, range, tabIndex, onOpenDay, onOpenTask }: Props) {
-  const { target, isKeyboard, durationMin, stepMin } = useContext(WeekDragContext)
-  // The range and the view's step ride on the drop target: this cell has hours to aim at, at that precision.
-  const dropData = useMemo(() => ({ week: range, stepMin }) satisfies WeekDropData, [range, stepMin])
+export function WeekDayCell(props: Props) {
+  const { dateKey, isToday, items, today, scale, heightPx, allDayLines, measureRef, tabIndex, onOpenDay, onOpenTask } = props
+  const { target, durationMin, stepMin } = useContext(WeekDragContext)
+  // The range, its scale and the view's step ride on the drop target: hours to aim at, where drawn, at what precision.
+  const dropData = useMemo(() => ({ week: scale.range, scale, stepMin }) satisfies WeekDropData, [scale, stepMin])
   const drop = useDropTarget(dayDropId(dateKey), false, dropData)
   const aimed = target?.date === dateKey ? target : null
   const ghost = aimed?.start ? { start: aimed.start, durationMin: clampDuration(toMinutes(aimed.start), durationMin) } : null
@@ -53,14 +62,8 @@ export function WeekDayCell({ dateKey, isToday, items, today, range, tabIndex, o
     () => ({ allDay: items.filter((i) => !i.start), timed: items.filter((i) => i.start) }),
     [items],
   )
-  // Each day opens on its first timed task (else the range start). Setting scrollTop moves nothing else: no focus, no page.
-  const scroller = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const tops = Array.from(scroller.current?.querySelectorAll<HTMLElement>('.task.timed') ?? [], (el) => el.offsetTop)
-    const el = scroller.current
-    // A little air above the task: flush against the edge, a drag would start inside the auto-scroll zone.
-    if (el) el.scrollTop = tops.length > 0 ? Math.max(0, Math.min(...tops) - el.clientHeight * CONTEXT_ABOVE_FRACTION) : 0
-  }, [range])
+  const isCrowded = allDay.length > allDayLines
+  const shownAllDay = isCrowded ? allDay.slice(0, allDayLines - 1) : allDay
   const folders = useFolders()
   const theme = useThemeColors()
   const pendingItems = items.filter((i) => !i.done)
@@ -94,17 +97,15 @@ export function WeekDayCell({ dateKey, isToday, items, today, range, tabIndex, o
         {isToday && <span className="today-label"> hoy</span>}
       </span>
       {aimed && aimed.start === null && <div className="drop-ghost allday" aria-hidden="true" />}
-      {allDay.length > 0 && (
-        <div className="allday-strip" data-testid="allday-strip" tabIndex={-1}>
-          {allDay.map((item) => (
+      {allDayLines > 0 && (
+        <div className="allday-strip" data-testid="allday-strip" style={{ '--allday-lines': allDayLines } as CSSProperties}>
+          {shownAllDay.map((item) => (
             <TaskBlock key={item.id} item={item} onOpen={onOpenTask} isTabStop={tabIndex === 0} />
           ))}
+          {isCrowded && <MoreButton dateKey={dateKey} count={allDay.length - shownAllDay.length} isTabStop={tabIndex === 0} onOpenDay={onOpenDay} />}
         </div>
       )}
-      {/* tabIndex -1: a scrolling region would otherwise be a Tab stop of its own in some browsers */}
-      <div ref={scroller} className="week-scroll" tabIndex={-1}>
-        <DayTimeline items={timed} range={range} onOpenTask={onOpenTask} isTabStop={tabIndex === 0} ghost={ghost} revealGhost={isKeyboard} />
-      </div>
+      <DayTimeline items={timed} scale={scale} heightPx={heightPx} onOpenTask={onOpenTask} isTabStop={tabIndex === 0} ghost={ghost} measureRef={measureRef} />
     </div>
   )
 }

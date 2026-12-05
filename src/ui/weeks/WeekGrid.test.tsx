@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DndShell } from '../../dnd/DndShell'
 import { weeksFrom } from '../../domain/dates'
 import { GENERAL_FOLDER } from '../../domain/folders'
-import type { Folder, Item } from '../../domain/types'
+import type { Folder } from '../../domain/types'
 import { readStyle } from '../../test-utils/cssSource'
 import { resolveColor } from '../../test-utils/tokens'
 import { FOLDER_PALETTE } from '../../domain/folders'
@@ -13,41 +13,7 @@ import { baseColors } from '../DayCell'
 import { FoldersContext } from '../FoldersContext'
 import { TIMELINE_RANGES } from './timelineLayout'
 import { WeekGrid } from './WeekGrid'
-
-const TODAY = '2026-11-25'
-const item = (id: string, over: Partial<Item> = {}): Item => ({
-  id, title: `Tarea ${id}`, date: TODAY, folderId: 'general', done: false, createdAt: 1, ...over,
-})
-
-interface Options {
-  items?: Item[]
-  count?: 1 | 2 | 3
-  folders?: Folder[]
-  onOpenDay?: (key: string, el: HTMLElement) => void
-  onOpenTask?: (id: string, el: HTMLElement) => void
-  range?: 'day' | 'full'
-  onShiftWeeks?: (delta: -1 | 1) => void
-  canStep?: boolean
-}
-const renderWeeks = ({ items = [], count = 2, folders = [GENERAL_FOLDER], onOpenDay = vi.fn(), onOpenTask = vi.fn(), range = 'day', onShiftWeeks, canStep = true }: Options = {}) =>
-  render(
-    <FoldersContext.Provider value={folders}>
-      <DndShell items={items} dispatch={vi.fn()}>
-        <WeekGrid
-          weeks={weeksFrom(TODAY, count)}
-          items={items}
-          today={TODAY}
-          range={TIMELINE_RANGES[range]}
-          onOpenDay={onOpenDay}
-          onOpenTask={onOpenTask}
-          onShiftWeeks={onShiftWeeks}
-          canStep={canStep}
-        />
-      </DndShell>
-    </FoldersContext.Provider>,
-  )
-
-const cell = (key: string) => document.querySelector(`[role="gridcell"][data-date="${key}"]`) as HTMLElement
+import { TODAY, cell, item, renderWeeks } from '../../test-utils/weekGridHarness'
 
 describe('WeekGrid', () => {
   it.each([1, 2, 3] as const)('draws %i rows of 7 cells starting on the Monday of the first week', (count) => {
@@ -77,10 +43,9 @@ describe('WeekGrid', () => {
     expect(block.style.height).toMatch(/%$/)
   })
 
-  it('never writes "+N más": every task is drawn however many there are', () => {
+  it('draws every timed task however many there are', () => {
     const many = Array.from({ length: 12 }, (_, i) => item(`t${i}`, { start: '09:00' }))
     renderWeeks({ items: many })
-    expect(screen.queryByText(/más/)).not.toBeInTheDocument()
     expect(screen.getAllByTestId('task-block')).toHaveLength(12)
   })
 
@@ -162,7 +127,7 @@ describe('WeekGrid', () => {
   it('paints notes under the blocks: no stacking context in the cells, blocks above the note layer', () => {
     const css = readStyle('weeks.css')
     const body = (selector: string) => new RegExp(selector.replace(/[.]/g, '\\.') + '\\s*\\{([^}]*)\\}').exec(css)?.[1] ?? ''
-    for (const sel of ['.weeks', '.weeks-grid', '.week-cell', '.week-scroll', '.day-timeline', '.allday-strip']) {
+    for (const sel of ['.weeks', '.weeks-grid', '.week-cell', '.day-timeline', '.allday-strip']) {
       expect(body(sel), sel).not.toMatch(/z-index|opacity|transform|filter|isolation|will-change|contain:/)
     }
     const z = (text: string) => Number(/z-index:\s*(\d+)/.exec(text)?.[1])
@@ -170,9 +135,10 @@ describe('WeekGrid', () => {
     expect(body('.week-cell .task')).toMatch(/position:\s*relative/)
   })
 
-  it('keeps one Tab stop: the scrolling regions are not focusable', () => {
+  it('has no scroller at all, so nothing in a cell is a Tab stop of its own', () => {
     renderWeeks({ items: [item('a'), item('b', { start: '09:00' })] })
-    for (const el of [...document.querySelectorAll('.week-scroll, .allday-strip')]) expect(el).toHaveAttribute('tabindex', '-1')
+    expect(document.querySelector('.week-scroll')).toBeNull()
+    for (const el of [...document.querySelectorAll('.allday-strip, .day-timeline')]) expect(el).not.toHaveAttribute('tabindex')
   })
 })
 
@@ -235,9 +201,18 @@ describe('week styles', () => {
   const css = readStyle('weeks.css')
   const rule = (selector: string) => new RegExp(`${selector.replace(/[.[\]]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? ''
 
-  it('scrolls the timeline inside the cell instead of clipping or growing', () => {
-    expect(rule('.week-scroll')).toMatch(/overflow-y:\s*auto/)
-    expect(rule('.week-scroll')).toMatch(/min-height:\s*0/)
+  it('never scrolls: no scrolling overflow anywhere in the week styles, the timeline and the strip hide theirs', () => {
+    expect(css).not.toMatch(/overflow(-[xy])?:\s*(auto|scroll)/)
+    expect(css).not.toMatch(/\.week-scroll/)
+    expect(rule('.day-timeline')).toMatch(/overflow:\s*hidden/)
+    expect(rule('.day-timeline')).toMatch(/min-height:\s*0/)
+    expect(rule('.allday-strip')).toMatch(/overflow:\s*hidden/)
+  })
+
+  it('cuts block titles with an ellipsis (the full title stays in the accessible name and the popover)', () => {
+    expect(rule('.day-timeline .task.timed .task-title')).toMatch(/text-overflow:\s*ellipsis/)
+    expect(rule('.day-timeline .task.timed .task-title')).toMatch(/white-space:\s*nowrap/)
+    expect(rule('.week-cell .allday-strip .task-title')).toMatch(/text-overflow:\s*ellipsis/)
   })
 
   it('gives every row the same height', () => {
@@ -303,22 +278,5 @@ describe('WeekGrid page keys', () => {
       </FoldersContext.Provider>,
     )
     expect(document.activeElement).toBe(cell('2026-12-03'))
-  })
-})
-
-describe('WeekGrid timelines on mount', () => {
-  const offset = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop')!
-  afterEach(() => Object.defineProperty(HTMLElement.prototype, 'offsetTop', offset))
-
-  it('scrolls each day to its first timed task, and to the top when it has none', () => {
-    Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
-      configurable: true,
-      get(this: HTMLElement) {
-        return this.matches('.task.timed') ? (this.textContent?.includes('Tarde') ? 400 : 120) : 0
-      },
-    })
-    renderWeeks({ count: 1, items: [item('a', { title: 'Tarde', start: '15:00' }), item('b', { title: 'Alba', start: '08:00' })] })
-    expect(cell(TODAY).querySelector<HTMLElement>('.week-scroll')!.scrollTop).toBe(120)
-    expect(cell('2026-11-26').querySelector<HTMLElement>('.week-scroll')!.scrollTop).toBe(0)
   })
 })

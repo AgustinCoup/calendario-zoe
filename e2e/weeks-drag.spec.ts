@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { cell, tabTo } from './helpers'
-import { DRAG_STEPS, HOUR_PX, announcement, arrowUntil, block, dragBlockTo, openWeek, storedItem, yAt } from './weekDrag'
+import { DRAG_STEPS, announcement, arrowUntil, block, dragBlockTo, moveEndTo, openWeek, pressHandle, storedItem, yAt } from './weekDrag'
 
 test('dragging a block to another day and hour saves both and survives a reload', async ({ page }) => {
   await openWeek(page, [{ id: 't1', title: 'Mover', date: '2026-11-24', start: '10:00', durationMin: 60 }])
@@ -69,12 +69,9 @@ test('the preview names the day and hour the block would land on', async ({ page
 
 test('dragging the bottom edge of a block changes its duration, the end on the view grid', async ({ page }) => {
   await openWeek(page, [{ id: 't1', title: 'Estirar', date: '2026-11-24', start: '10:00', durationMin: 60 }])
-  const handle = block(page, '2026-11-24', 't1').locator('.resize-handle')
-  await handle.hover()
-  const box = (await handle.boundingBox())!
-  await page.mouse.down()
-  // The gesture is relative to the press: one hour is 28 px.
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + HOUR_PX, { steps: DRAG_STEPS })
+  // The end follows the pointer to where the timeline draws 12:00 (hours are elastic: no fixed px per hour).
+  const press = await pressHandle(page, '2026-11-24', 't1')
+  await moveEndTo(page, '2026-11-24', 12 * 60, press)
   await page.mouse.up()
   await expect.poll(async () => (await storedItem(page, 't1')).durationMin).toBe(120)
   expect((await storedItem(page, 't1')).start).toBe('10:00')

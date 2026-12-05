@@ -43,7 +43,7 @@ test('hotkeys 1-4 change the view and are ignored in a text field', async ({ pag
   await expect(page.locator('[role="gridcell"]')).toHaveCount(42)
 })
 
-test('rows have the same height, blocks follow their time and overlapping ones sit side by side', async ({ page }) => {
+test('rows have the same height, blocks follow their time (elastic hours) and overlapping ones sit side by side', async ({ page }) => {
   await page.keyboard.press('3')
   await settled(page)
   const heights = await page.evaluate(() =>
@@ -54,28 +54,36 @@ test('rows have the same height, blocks follow their time and overlapping ones s
   const call = await weekBlock(page, 'Llamada').boundingBox()
   expect(meet && call && Math.abs(meet.y - call.y) > 0).toBe(true)
   expect(meet && call && (meet.x + meet.width <= call.x + 1 || call.x + call.width <= meet.x + 1)).toBe(true)
-  // 10:00-12:00 is twice as tall as 1 h: height follows the duration.
-  const next = await weekBlock(page, 'Semana siguiente').boundingBox()
-  expect(next && meet && meet.height / next.height).toBeCloseTo(2, 0)
+  // Elastic hours (spec §6.4): order is kept and the longer block of a row is the taller one, never a linear ratio.
+  const late = await weekBlock(page, 'Cena').boundingBox()
+  expect(meet && call && late && meet.y < call.y && call.y < late.y).toBe(true)
+  expect(meet && call && meet.height > call.height).toBe(true)
+  for (const box of [meet, call, late]) expect(box?.height).toBeGreaterThanOrEqual(15)
 })
 
-test('the all-day strip holds the untimed task and the cell scrolls inside instead of growing', async ({ page }) => {
+test('the all-day strip holds the untimed task and the whole day fits the cell without growing or scrolling', async ({ page }) => {
   await page.keyboard.press('4')
   await expect(cell(page, '2026-11-24').getByTestId('allday-strip')).toContainText('Todo el día')
-  const scroll = cell(page, '2026-11-24').locator('.week-scroll')
-  const sizes = await scroll.evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }))
-  expect(sizes.scroll).toBeGreaterThan(sizes.client)
+  const day = (await cell(page, '2026-11-24').boundingBox())!
+  const timeline = (await cell(page, '2026-11-24').locator('.day-timeline').boundingBox())!
+  expect(timeline.y + timeline.height).toBeLessThanOrEqual(day.y + day.height + 0.5)
+  expect(await cell(page, '2026-11-24').evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true)
+  await expect(cell(page, '2026-11-24').getByTestId('task-block')).toHaveCount(4)
   await expect(page.locator('body')).not.toContainText('más')
 })
 
 test('the 00–24 preset reaches 00:00, 08–20 shortens the day, and the choice is remembered', async ({ page }) => {
   await page.keyboard.press('2')
-  const height = async () => (await cell(page, '2026-11-24').locator('.day-timeline').boundingBox())?.height ?? 0
-  const before = await height()
+  // The timeline always fills the cell (no scroll): the preset changes which hours it holds, not its height.
+  const timeline = cell(page, '2026-11-24').locator('.day-timeline')
+  const firstLine = () => timeline.locator('.hour-line').first().getAttribute('data-minute')
+  await expect(timeline).toHaveAttribute('data-hours', '18')
   await page.getByRole('button', { name: '00–24' }).click()
-  expect(await height()).toBeGreaterThan(before)
+  await expect(timeline).toHaveAttribute('data-hours', '24')
+  expect(await firstLine()).toBe('0')
   await page.getByRole('button', { name: '08–20' }).click()
-  expect(await height()).toBeLessThan(before)
+  await expect(timeline).toHaveAttribute('data-hours', '12')
+  expect(await firstLine()).toBe('480')
   await page.getByRole('button', { name: '00–24' }).click()
   await page.reload()
   await expect(page.getByRole('button', { name: '00–24' })).toHaveAttribute('aria-pressed', 'true')

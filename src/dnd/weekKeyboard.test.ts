@@ -1,3 +1,6 @@
+import type { Item } from '../domain/types'
+import { buildElasticScale, linearScale, scaleAt } from '../ui/weeks/elasticScale'
+import type { ElasticScale } from '../ui/weeks/elasticScale'
 import type { TimeCursor } from './timeDrop'
 import { createWeekKeyboardGetter } from './weekKeyboard'
 
@@ -7,7 +10,7 @@ const cellRect = (col: number) => ({ left: col * SIZE, top: 0, width: SIZE, heig
 
 // Three consecutive days, 2026-12-02 .. 2026-12-04, in columns 0..2.
 const DAYS = ['2026-12-02', '2026-12-03', '2026-12-04']
-const dropData = { current: { week: RANGE, stepMin: 15 } as { week: { startMin: number; endMin: number }; stepMin: number } }
+const dropData = { current: { week: RANGE, stepMin: 15 } as { week: { startMin: number; endMin: number }; stepMin: number; scale?: ElasticScale } }
 const containers = new Map(DAYS.map((d) => [`day:${d}`, { id: `day:${d}`, data: dropData }]))
 const key = (code: string, shiftKey = false) => ({ code, shiftKey, preventDefault: vi.fn() }) as unknown as KeyboardEvent
 
@@ -35,8 +38,8 @@ describe('createWeekKeyboardGetter', () => {
     const next = getter(event, argsFor(lifted)) as { x: number; y: number }
     expect(ref.current).toEqual({ date: '2026-12-03', minutes: 615 })
     expect(event.preventDefault).toHaveBeenCalled()
-    // y = 1000 * (0.15 + 0.7 * 615 / 1440) = 448.96, and the item centre was already at y 400.
-    expect(next.y).toBeCloseTo(448.96, 1)
+    // Linear 06-24: y = 1000 * (0.15 + 0.7 * 255 / 1080) = 315.28, and the item centre was already at y 400.
+    expect(next.y).toBeCloseTo(400 + 315.28 - 400, 1)
   })
 
   it('every step changes the coordinates, so the move is always announced', () => {
@@ -137,6 +140,44 @@ describe('createWeekKeyboardGetter uses the step and the range the week cell car
     ref.current = { date: '2026-12-03', minutes: 540 }
     getter(key('ArrowUp'), argsFor(lifted))
     expect(ref.current).toEqual({ date: '2026-12-03', minutes: 480 })
+  })
+})
+
+describe('createWeekKeyboardGetter parks the preview through the row scale', () => {
+  afterEach(() => {
+    dropData.current = { week: RANGE, stepMin: 15 }
+  })
+  const task = (id: string, start: string, durationMin: number): Item => ({
+    id, title: id, date: '2026-12-03', folderId: 'general', done: false, createdAt: 1, start, durationMin,
+  })
+
+  it('parks at the scaled height of the new time (an elastic row)', () => {
+    const scale = buildElasticScale([task('a', '10:00', 15)], RANGE, 300)
+    dropData.current = { week: RANGE, stepMin: 15, scale }
+    const { getter } = setup()
+    const next = getter(key('ArrowDown'), argsFor(lifted)) as { y: number }
+    expect(next.y).toBeCloseTo(1000 * (0.15 + 0.7 * scaleAt(scale, 615)), 6)
+    expect(scaleAt(scale, 615)).not.toBeCloseTo(scaleAt(linearScale(RANGE), 615), 3)
+  })
+
+  it('moves the preview on every step, even across a stretch an over-demand squeezed to nothing', () => {
+    // 30 overlapping 5-minute tasks fill 09:00-10:00 on a 180 px row: the rest of the day has no height.
+    const crowd = Array.from({ length: 30 }, (_, i) => task(`t${i}`, `09:${String((i * 2) % 56).padStart(2, '0')}`, 5))
+    const scale = buildElasticScale(crowd, RANGE, 180)
+    expect(scaleAt(scale, 1200)).toBe(scaleAt(scale, 1205))
+    dropData.current = { week: RANGE, stepMin: 5, scale }
+    const { getter } = setup({ date: '2026-12-03', minutes: 1200 })
+    // The preview's centre and the sensor's coordinates move together, as in a real drag (both start at y 400).
+    const args = argsFor(lifted) as unknown as { context: { collisionRect: { top: number } }; currentCoordinates: { x: number; y: number } }
+    let previous = args.currentCoordinates.y
+    for (const code of ['ArrowDown', 'ArrowDown', 'ArrowUp']) {
+      const next = getter(key(code), args as never) as { x: number; y: number }
+      expect(next.y).not.toBeCloseTo(previous, 3)
+      expect(Math.sign(next.y - previous)).toBe(code === 'ArrowDown' ? 1 : -1)
+      args.context.collisionRect.top = next.y - 50
+      args.currentCoordinates = next
+      previous = next.y
+    }
   })
 })
 

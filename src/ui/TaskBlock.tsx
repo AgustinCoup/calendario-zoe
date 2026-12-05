@@ -2,11 +2,13 @@ import { useContext } from 'react'
 import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react'
 import { WeekDragContext } from '../dnd/WeekDragContext'
 import { useItemDraggable } from '../dnd/useItemDraggable'
+import { toMinutes } from '../domain/duration'
 import type { Item } from '../domain/types'
 import { useThemeColors } from '../theme/ThemeContext'
 import { doneStripeEdge, taskStyle } from './folderColors'
 import { useFolders } from './FoldersContext'
-import type { TimelineRange } from './weeks/timelineLayout'
+import type { ElasticScale } from './weeks/elasticScale'
+import { placeSpan } from './weeks/timelineLayout'
 import { useResizeBlock } from './weeks/useResizeBlock'
 
 interface Props {
@@ -16,16 +18,16 @@ interface Props {
   isTabStop?: boolean
   /** A block laid on a day timeline: extra class and position (top/height/left/width) from the timeline. */
   timeline?: CSSProperties
-  /** The timeline's range: with it a timed block can be resized (bottom handle, or the R key). */
-  timelineRange?: TimelineRange
+  /** The row's scale (range and elastic hours): with it a timed block can be resized (bottom handle, or the R key). */
+  timelineScale?: ElasticScale
 }
 
-export function TaskBlock({ item, onOpen, isTabStop = false, timeline, timelineRange }: Props) {
+export function TaskBlock({ item, onOpen, isTabStop = false, timeline, timelineScale }: Props) {
   const drag = useItemDraggable(item, 'grid')
   const folders = useFolders()
   const theme = useThemeColors()
   const { onResize, stepMin, onResizeActive } = useContext(WeekDragContext)
-  const resize = useResizeBlock(item, timelineRange, { onResize, stepMin, onActiveChange: onResizeActive })
+  const resize = useResizeBlock(item, timelineScale, { onResize, stepMin, onActiveChange: onResizeActive })
   const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()
     onOpen(item.id, e.currentTarget)
@@ -35,10 +37,10 @@ export function TaskBlock({ item, onOpen, isTabStop = false, timeline, timelineR
     if (!resize.handleKey(e, drag.isDragging)) (drag.bind as { onKeyDown?: (e: KeyboardEvent<HTMLButtonElement>) => void }).onKeyDown?.(e)
   }
   const surface = item.done ? { ...taskStyle(item, folders, theme), '--done-edge': doneStripeEdge(theme) } : taskStyle(item, folders, theme)
+  // While resizing, the block is drawn with the live duration through the same scale as everything else.
+  const start = item.start ? toMinutes(item.start) : 0
   const live =
-    resize.durationMin !== null && timelineRange
-      ? { height: `${(resize.durationMin / (timelineRange.endMin - timelineRange.startMin)) * 100}%` }
-      : {}
+    resize.durationMin !== null && timelineScale ? { height: `${placeSpan(start, start + resize.durationMin, timelineScale).height * 100}%` } : {}
   const style = { ...surface, ...timeline, ...live } as CSSProperties
   return (
     <>
@@ -61,7 +63,7 @@ export function TaskBlock({ item, onOpen, isTabStop = false, timeline, timelineR
           {item.title}
         </span>
         {item.note && <span className="task-note">{item.note}</span>}
-        {timelineRange && item.start && <span className="resize-handle" aria-hidden="true" {...resize.handle} />}
+        {timelineScale && item.start && <span className="resize-handle" aria-hidden="true" {...resize.handle} />}
       </button>
       {/* Always mounted: a live region only announces text that changes inside it. */}
       <span className="sr-only" role="status">{resize.status}</span>

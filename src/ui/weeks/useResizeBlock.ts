@@ -3,8 +3,9 @@ import type { KeyboardEvent, PointerEvent } from 'react'
 import { snapEnd, stepFrom } from '../../dnd/dragStep'
 import { DURATION_MAX_MIN, endTimeOf, formatDuration, latestStartMin, toMinutes } from '../../domain/duration'
 import type { Item } from '../../domain/types'
-import { DEFAULT_DURATION_MIN } from './timelineLayout'
-import type { TimelineRange } from './timelineLayout'
+import { scaleAt, unscaleAt } from './elasticScale'
+import type { ElasticScale } from './elasticScale'
+import { clipToRange, DEFAULT_DURATION_MIN } from './timelineLayout'
 
 const TIMELINE_SELECTOR = '.day-timeline'
 
@@ -29,13 +30,17 @@ export interface ResizeOptions {
  * While it lasts, `durationMin` is the live value the block draws itself with; nothing is saved until accepted.
  * `onActiveChange` hears when a gesture starts (R, or a press that moved) and ends (accept, cancel, blur, unmount):
  * in Fit the hours open to the Fixed preset meanwhile, as for a drag (spec §6.5-6.6), so the block is never cut.
+ * The pointer is read through the row's CURRENT `scale` (spec §6.4): the end goes to the minute drawn under it (less
+ * the few px between the press and the block's drawn end), so the scale changing mid-gesture (the hours opening at
+ * the threshold) never makes the end jump away from the pointer.
  */
-export function useResizeBlock(item: Item, range: TimelineRange | undefined, { onResize, stepMin, onActiveChange }: ResizeOptions) {
+export function useResizeBlock(item: Item, scale: ElasticScale | undefined, { onResize, stepMin, onActiveChange }: ResizeOptions) {
   const [durationMin, setDurationMin] = useState<number | null>(null)
   const live = useRef<number | null>(null)
   const isPointer = useRef(false)
-  // The press: where it was and how long the block lasted, so the gesture is relative and a click changes nothing.
-  const press = useRef({ y: 0, durationMin: 0, isMoved: false })
+  // The press: where it was (a move within the threshold is a click and changes nothing), how far below the block's
+  // drawn end it landed (`grab`, kept through the gesture) and how long the block lasted.
+  const press = useRef({ y: 0, grab: 0, durationMin: 0, isMoved: false })
   // The duration the gesture started from: accepting it unchanged saves nothing.
   const base = useRef(0)
   // Whether the owner was told a gesture is on (so it hears exactly one end for each start).
@@ -51,7 +56,7 @@ export function useResizeBlock(item: Item, range: TimelineRange | undefined, { o
   }, [])
   useEffect(() => () => announce(false), [announce])
   const start = item.start ? toMinutes(item.start) : null
-  const canResize = start !== null && start <= latestStartMin && range !== undefined
+  const canResize = start !== null && start <= latestStartMin && scale !== undefined
   // Only read once `canResize` holds, i.e. with a start.
   const startMin = start ?? 0
   const shown = Math.min(item.durationMin ?? DEFAULT_DURATION_MIN, DURATION_MAX_MIN - startMin)
@@ -101,16 +106,22 @@ export function useResizeBlock(item: Item, range: TimelineRange | undefined, { o
     return true
   }
 
+  const timelineRect = (el: HTMLElement) => el.closest(TIMELINE_SELECTOR)?.getBoundingClientRect() ?? null
+  /** Where (client y) the block's end is drawn now, or null when the timeline cannot be measured. */
+  const drawnEndY = (el: HTMLElement, current: ElasticScale): number | null => {
+    const rect = timelineRect(el)
+    if (!rect || rect.height <= 0) return null
+    return rect.top + scaleAt(current, clipToRange(startMin, startMin + shown, current.range).end) * rect.height
+  }
+
   const follow = (e: PointerEvent<HTMLElement>) => {
-    const timeline = e.currentTarget.closest(TIMELINE_SELECTOR)
-    if (!timeline || !range || !canResize) return
-    const dy = e.clientY - press.current.y
-    if (!press.current.isMoved && Math.abs(dy) <= MOVE_THRESHOLD_PX) return
+    const rect = timelineRect(e.currentTarget)
+    if (!rect || !scale || !canResize) return
+    if (!press.current.isMoved && Math.abs(e.clientY - press.current.y) <= MOVE_THRESHOLD_PX) return
     press.current.isMoved = true
     announce(true)
-    const { height } = timeline.getBoundingClientRect()
-    const minutes = height > 0 ? (dy / height) * (range.endMin - range.startMin) : 0
-    set(toEnd(startMin + press.current.durationMin + minutes))
+    const rawEnd = rect.height > 0 ? unscaleAt(scale, (e.clientY - press.current.grab - rect.top) / rect.height) : startMin + press.current.durationMin
+    set(toEnd(rawEnd))
   }
 
   const handle = {
@@ -121,7 +132,8 @@ export function useResizeBlock(item: Item, range: TimelineRange | undefined, { o
       e.preventDefault()
       isPointer.current = true
       base.current = shown
-      press.current = { y: e.clientY, durationMin: shown, isMoved: false }
+      const end = scale ? drawnEndY(e.currentTarget, scale) : null
+      press.current = { y: e.clientY, grab: end === null ? 0 : e.clientY - end, durationMin: shown, isMoved: false }
       e.currentTarget.setPointerCapture?.(e.pointerId)
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {

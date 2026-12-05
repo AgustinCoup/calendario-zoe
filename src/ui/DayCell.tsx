@@ -14,6 +14,7 @@ import { THEMES, type ThemeColors } from '../theme/themes'
 import { useThemeColors } from '../theme/ThemeContext'
 import { textColorOn } from './contrast'
 import { cellColors, dimColors } from './heatColors'
+import { MoreButton } from './MoreButton'
 import { TaskBlock } from './TaskBlock'
 import { useFitCount } from './useFitCount'
 
@@ -116,20 +117,7 @@ export function DayCell(props: Props) {
           ))}
         </div>
         {(hiddenCount > 0 || measuring) && (
-          <button
-            type="button"
-            className="more"
-            data-fit-more
-            style={hiddenCount > 0 ? undefined : { visibility: 'hidden' }}
-            tabIndex={tabIndex === 0 ? 0 : -1}
-            aria-hidden={hiddenCount > 0 ? undefined : true}
-            onClick={(e) => {
-              e.stopPropagation()
-              onOpenDay(dateKey, e.currentTarget)
-            }}
-          >
-            {`+${hiddenCount} más`}
-          </button>
+          <MoreButton dateKey={dateKey} count={hiddenCount} isTabStop={tabIndex === 0} onOpenDay={onOpenDay} isPlaceholder={hiddenCount === 0} />
         )}
       </div>
     </div>

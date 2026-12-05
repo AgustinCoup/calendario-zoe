@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Item } from '../../domain/types'
-import { PINNED_SPAN_MIN, TIMELINE_RANGES, layoutTimeline } from './timelineLayout'
+import { buildElasticScale, scaleAt } from './elasticScale'
+import { ALLDAY_MAX_LINES, PINNED_SPAN_MIN, TICK_MIN_PX, TIMELINE_RANGES, allDayLinesOf, hourLabels, layoutTimeline } from './timelineLayout'
 
 const DAY = TIMELINE_RANGES.day
 const FULL = TIMELINE_RANGES.full
@@ -92,5 +93,67 @@ describe('layoutTimeline', () => {
     const normal = byId([task('a', '03:00', 60, '2026-06-10'), task('b', '13:00', 60, '2026-06-10')], FULL)
     const shifted = byId([task('a', '03:00', 60, date), task('b', '13:00', 60, date)], FULL)
     expect([shifted.a.top, shifted.b.top]).toEqual([normal.a.top, normal.b.top])
+  })
+})
+
+describe('layoutTimeline through an elastic scale', () => {
+  it('places top and height through the scale, columns unchanged', () => {
+    const tasks = [task('a', '10:00', 15), task('b', '10:00', 60)]
+    const scale = buildElasticScale(tasks, DAY, 200)
+    const l = Object.fromEntries(layoutTimeline(tasks, DAY, scale).map((b) => [b.id, b]))
+    expect(l.a.top).toBeCloseTo(scaleAt(scale, 600))
+    expect(l.a.height).toBeCloseTo(scaleAt(scale, 615) - scaleAt(scale, 600))
+    expect(l.a.height * 200).toBeGreaterThanOrEqual(16 - 1e-9)
+    expect(l.b.height).toBeCloseTo(scaleAt(scale, 660) - scaleAt(scale, 600))
+    expect([l.a.columns, l.b.columns]).toEqual([2, 2])
+  })
+})
+
+describe('hourLabels', () => {
+  const linear = (range = DAY) => buildElasticScale([], range, 0)
+
+  it('draws every hour when each has room, never the range end', () => {
+    // 18 hours on 540 px: 30 px each.
+    expect(hourLabels(linear(), 540)).toEqual(Array.from({ length: 18 }, (_, h) => DAY.startMin + h * 60))
+  })
+
+  it('skips a label closer than TICK_MIN_PX to the previous drawn one', () => {
+    // 18 hours on 180 px: 10 px each, so every second hour (20 px apart) is drawn.
+    const labels = hourLabels(linear(), 180)
+    expect(labels[0]).toBe(DAY.startMin)
+    expect(labels[1]).toBe(DAY.startMin + 120)
+    for (let i = 1; i < labels.length; i++) {
+      expect((labels[i] - labels[i - 1]) / 60 * 10).toBeGreaterThanOrEqual(TICK_MIN_PX)
+    }
+  })
+
+  it('keeps the labels of a compressed stretch apart (an elastic row)', () => {
+    const scale = buildElasticScale([task('a', '10:00', 15), task('b', '18:00', 15)], DAY, 120)
+    const tops = hourLabels(scale, 120).map((m) => scaleAt(scale, m) * 120)
+    for (let i = 1; i < tops.length; i++) expect(tops[i] - tops[i - 1]).toBeGreaterThanOrEqual(TICK_MIN_PX - 1e-9)
+  })
+
+  it('draws no label that would not fit above the bottom, and none on an unmeasured timeline', () => {
+    expect(hourLabels(linear(), 0)).toEqual([])
+    const tops = hourLabels(linear(), 100).map((m) => scaleAt(linear(), m) * 100)
+    expect(Math.max(...tops)).toBeLessThanOrEqual(100 - TICK_MIN_PX)
+  })
+})
+
+describe('allDayLinesOf', () => {
+  const day = (allDay: number, timed = 0) => [
+    ...Array.from({ length: allDay }, (_, i) => task(`u${i}`)),
+    ...Array.from({ length: timed }, (_, i) => task(`t${i}`, '10:00')),
+  ]
+
+  it('is the largest all-day count of the row, timed tasks aside', () => {
+    expect(allDayLinesOf([day(0, 3), day(0), day(0)])).toBe(0)
+    expect(allDayLinesOf([day(1, 4), day(2), day(0)])).toBe(2)
+  })
+
+  it('is capped at ALLDAY_MAX_LINES', () => {
+    expect(ALLDAY_MAX_LINES).toBe(3)
+    expect(allDayLinesOf([day(8), day(1)])).toBe(3)
+    expect(allDayLinesOf([])).toBe(0)
   })
 })

@@ -165,7 +165,7 @@ describe('tasks in the week views', () => {
 })
 
 describe('hour range of the week views (Fixed / Fit)', () => {
-  const hoursShown = () => (document.querySelector('.day-timeline') as HTMLElement).style.getPropertyValue('--hours')
+  const hoursShown = () => document.querySelector('.day-timeline')?.getAttribute('data-hours')
 
   it('Fixed shows the preset: 18 hours on 06–24, 12 on 08–20', async () => {
     seed([item('a', { start: '09:00' })], { view: 'weeks1' })

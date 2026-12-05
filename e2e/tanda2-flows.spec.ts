@@ -2,12 +2,11 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { endTimeOf } from '../src/domain/duration'
 import { STORAGE_KEY, cell, firstRowDate, monthSettled, open, settled, weeksSettled } from './helpers'
+import { yAt } from './weekDrag'
 
 // helpers.NOW is Tuesday 2026-11-24 (week of Mon 23 Nov); 1-week view = 06:00-24:00 over 18 hours.
 const TODAY = '2026-11-24'
 const DRAG_STEPS = 12
-const RANGE_START_MIN = 360
-const RANGE_MINUTES = 1080
 const NOTE_KEY = 'calendario-zoe:notes:v1:2026-11'
 
 const doc = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), STORAGE_KEY)
@@ -64,8 +63,7 @@ test('journey: folder, timed tasks, post-it, weeks, drag across hours, stepping,
   await block.hover()
   const from = (await block.boundingBox())!
   const to = (await cell(page, '2026-11-25').boundingBox())!
-  const timeline = (await cell(page, '2026-11-25').locator('.day-timeline').boundingBox())!
-  const topY = timeline.y + (((12 * 60) - RANGE_START_MIN) / RANGE_MINUTES) * timeline.height
+  const topY = await yAt(page, '2026-11-25', 12 * 60)
   await page.mouse.down()
   await page.mouse.move(to.x + to.width / 2, topY + from.height / 2, { steps: DRAG_STEPS })
   await page.mouse.up()
@@ -76,7 +74,7 @@ test('journey: folder, timed tasks, post-it, weeks, drag across hours, stepping,
   const decNote = page.locator('.week-band[data-month="2026-12"]')
   await expect(decNote).toHaveCount(1) // the 2-week view already shows 1-6 Dec, in its second row
   const noteBefore = (await decNote.boundingBox())!.y
-  const body = (await cell(page, '2026-11-26').locator('.week-scroll').boundingBox())!
+  const body = (await cell(page, '2026-11-26').locator('.day-timeline').boundingBox())!
   await page.mouse.move(body.x + body.width / 2, body.y + body.height / 2)
   await page.mouse.wheel(0, 100)
   await weeksSettled(page)
@@ -94,12 +92,12 @@ test('journey: folder, timed tasks, post-it, weeks, drag across hours, stepping,
   await page.getByRole('button', { name: /^General, / }).click()
   await expect(cocinar).toHaveCount(1)
 
-  // Drag after the step: Cocinar to Thursday 3 Dec at 09:00 (the timeline opens on its first task, so aim by the clock).
+  // Drag after the step: Cocinar to Thursday 3 Dec at 09:00 (hours are elastic: aim at the drawn 09:00 line).
   const target = cell(page, '2026-12-03').locator('.day-timeline')
   await cocinar.hover()
   const grabbed = (await cocinar.boundingBox())!
   const dest = (await target.boundingBox())!
-  const destY = dest.y + (((9 * 60) - RANGE_START_MIN) / RANGE_MINUTES) * dest.height
+  const destY = await yAt(page, '2026-12-03', 9 * 60)
   await page.mouse.down()
   await page.mouse.move(dest.x + dest.width / 2, destY + grabbed.height / 2, { steps: DRAG_STEPS })
   await page.mouse.up()

@@ -1,4 +1,5 @@
 import type { Item } from '../domain/types'
+import { buildElasticScale, scaleAt } from '../ui/weeks/elasticScale'
 import { cursorOf, isSameTarget, resolveWeekTarget, weekActionFor } from './weekDrag'
 import type { WeekDragEvent } from './weekDrag'
 
@@ -40,11 +41,8 @@ describe('resolveWeekTarget', () => {
     const pointer = (clientY: number) => new MouseEvent('pointerdown', { clientY }) as unknown as Event
     const mountCell = () => {
       document.body.innerHTML = `<div role="gridcell" data-date="2026-12-03"><div class="allday-strip"></div>
-        <div class="week-scroll"><div class="day-timeline"></div></div></div>`
-      const rects = new Map<string, ReturnType<typeof rectOf>>([
-        ['week-scroll', rectOf(200, 400)],
-        ['day-timeline', rectOf(100, 1080)],
-      ])
+        <div class="day-timeline"></div></div>`
+      const rects = new Map<string, ReturnType<typeof rectOf>>([['day-timeline', rectOf(100, 1080)]])
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
         return (rects.get([...this.classList][0]) ?? rectOf(0, 0)) as DOMRect
       })
@@ -61,7 +59,7 @@ describe('resolveWeekTarget', () => {
       expect(resolveWeekTarget(event, null)).toEqual({ date: '2026-12-03', start: '11:30' })
     })
 
-    it('uses the tracked pointer instead of the dnd-kit delta (short by the scroll of a pre-scrolled cell)', () => {
+    it('uses the tracked pointer instead of the dnd-kit delta (which can lag behind it)', () => {
       mountCell()
       // dnd-kit says 90 px, the pointer really travelled 130: the block top is at 430 = 11:30.
       const event = eventOf(weekOver('2026-12-03'), { activatorEvent: pointer(320), delta: { x: 0, y: 90 }, pointerY: 450 })
@@ -129,9 +127,21 @@ describe('resolveWeekTarget', () => {
       expect(resolveWeekTarget(event, null)).toEqual({ date: '2026-12-03', start: '10:45' })
     })
 
-    it('a pointer above the scrolling timeline means the all-day strip', () => {
+    it('reads the block top through the row scale the cell carries: the drawn 14:00 line lands at 14:00', () => {
       mountCell()
-      const event = eventOf(weekOver('2026-12-03'), { activatorEvent: pointer(150), delta: { x: 0, y: 0 } })
+      const crowd: Item[] = Array.from({ length: 12 }, (_, i) => item({ id: `t${i}`, start: `${String(8 + Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`, durationMin: 5 }))
+      const scale = buildElasticScale(crowd, RANGE, 1080)
+      const line = 100 + scaleAt(scale, 14 * 60) * 1080
+      // The block was at 300 when the drag began; the pointer moved it to the line.
+      const event = eventOf({ id: 'day:2026-12-03', data: { current: { week: RANGE, scale, stepMin: 15 } } }, {
+        activatorEvent: pointer(320), delta: { x: 0, y: line - 300 },
+      })
+      expect(resolveWeekTarget(event, null)).toEqual({ date: '2026-12-03', start: '14:00' })
+    })
+
+    it('a pointer above the timeline means the all-day strip', () => {
+      mountCell()
+      const event = eventOf(weekOver('2026-12-03'), { activatorEvent: pointer(50), delta: { x: 0, y: 0 } })
       expect(resolveWeekTarget(event, null)).toEqual({ date: '2026-12-03', start: null })
     })
 

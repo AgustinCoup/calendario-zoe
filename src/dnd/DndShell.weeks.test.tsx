@@ -5,6 +5,7 @@ import type { Item } from '../domain/types'
 import { DndShell, handleDragEnd } from './DndShell'
 import { DragPreview } from './DragPreview'
 import { readStyle } from '../test-utils/cssSource'
+import { buildElasticScale, scaleAt } from '../ui/weeks/elasticScale'
 import { WeekDragContext } from './WeekDragContext'
 
 let captured: DndContextProps
@@ -42,7 +43,6 @@ const setup = (items: Item[] = [item]) => {
     <DndShell items={items} dispatch={dispatch}>
       <Probe />
       <div role="gridcell" data-date="2026-12-04">
-        <div className="week-scroll" />
         <div className="day-timeline" />
       </div>
     </DndShell>,
@@ -52,7 +52,7 @@ const setup = (items: Item[] = [item]) => {
 
 beforeEach(() => {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    const rects: Record<string, ReturnType<typeof rectOf>> = { 'week-scroll': rectOf(200, 400), 'day-timeline': rectOf(100, 1080) }
+    const rects: Record<string, ReturnType<typeof rectOf>> = { 'day-timeline': rectOf(100, 1080) }
     return (rects[[...this.classList][0]] ?? rectOf(0, 0)) as DOMRect
   })
 })
@@ -63,9 +63,20 @@ describe('handleDragEnd over a week cell', () => {
     const dispatch = vi.fn()
     // block top: initial 300 + 130 = 430 -> minute 360 + (430 - 100) = 690 = 11:30
     const event = eventOf(weekOver('2026-12-04'), { activatorEvent: pointerAt(320), delta: { x: 0, y: 130 } })
-    render(<div role="gridcell" data-date="2026-12-04"><div className="week-scroll" /><div className="day-timeline" /></div>)
+    render(<div role="gridcell" data-date="2026-12-04"><div className="day-timeline" /></div>)
     expect(handleDragEnd(event, [item], dispatch)).toEqual({ type: 'scheduleItem', id: 'a', date: '2026-12-04', start: '11:30' })
     expect(dispatch).toHaveBeenCalledOnce()
+  })
+
+  it('a pointer drop on an elastic row lands on the hour drawn under the block top (the drawn 14:00 line: 14:00)', () => {
+    const dispatch = vi.fn()
+    const crowd: Item[] = Array.from({ length: 12 }, (_, i) => ({ ...item, id: `t${i}`, start: `${String(8 + Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`, durationMin: 5 }))
+    const scale = buildElasticScale(crowd, RANGE, 1080)
+    const line = 100 + scaleAt(scale, 14 * 60) * 1080
+    const over = { id: 'day:2026-12-04', data: { current: { week: RANGE, scale, stepMin: 15 } } }
+    render(<div role="gridcell" data-date="2026-12-04"><div className="day-timeline" /></div>)
+    const event = eventOf(over, { activatorEvent: pointerAt(320), delta: { x: 0, y: line - 300 } })
+    expect(handleDragEnd(event, [item], dispatch)).toEqual({ type: 'scheduleItem', id: 'a', date: '2026-12-04', start: '14:00' })
   })
 
   it('a keyboard drop follows the cursor', () => {

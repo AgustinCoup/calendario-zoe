@@ -1,3 +1,5 @@
+import type { Item } from '../domain/types'
+import { buildElasticScale, scaleAt } from '../ui/weeks/elasticScale'
 import { clampDuration, formatMinutes, resolveTimeDrop, stepCursor } from './timeDrop'
 
 const DAY = { startMin: 360, endMin: 1440 }
@@ -39,6 +41,29 @@ describe('resolveTimeDrop', () => {
 
   it('falls back to the range start for a collapsed cell', () => {
     expect(resolveTimeDrop(10, { top: 0, height: 0 }, DAY, STEP.two)).toEqual({ start: '06:00' })
+  })
+
+  describe('through an elastic row scale (spec §6.4)', () => {
+    const task = (id: string, start: string, durationMin: number): Item => ({
+      id, title: id, date: '2026-11-25', folderId: 'general', done: false, createdAt: 1, start, durationMin,
+    })
+    // A crowded morning on a 300 px row: 14:00 is drawn far from where it would be linearly.
+    const crowd = Array.from({ length: 12 }, (_, i) => task(`t${i}`, formatMinutes(480 + i * 15), 5))
+    const scale = buildElasticScale(crowd, DAY, 300)
+    const row = { top: 100, height: 300 }
+    const yOf = (minute: number) => row.top + scaleAt(scale, minute) * row.height
+
+    it('a pointer on the drawn 14:00 line lands at 14:00 (step 15), not where linear px would put it', () => {
+      expect(resolveTimeDrop(yOf(840), row, DAY, STEP.two, scale)).toEqual({ start: '14:00' })
+      expect(resolveTimeDrop(yOf(840), row, DAY, STEP.two)).not.toEqual({ start: '14:00' })
+    })
+
+    it('rounds on the clock grid after unscaling, and keeps the range ends', () => {
+      expect(resolveTimeDrop(yOf(487), row, DAY, STEP.one, scale)).toEqual({ start: '08:05' })
+      expect(resolveTimeDrop(yOf(488), row, DAY, STEP.one, scale)).toEqual({ start: '08:10' })
+      expect(resolveTimeDrop(row.top - 50, row, DAY, STEP.two, scale)).toEqual({ start: '06:00' })
+      expect(resolveTimeDrop(row.top + 999, row, DAY, STEP.three, scale)).toEqual({ start: '23:00' })
+    })
   })
 })
 

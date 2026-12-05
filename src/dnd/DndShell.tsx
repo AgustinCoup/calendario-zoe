@@ -86,7 +86,6 @@ export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = fal
   const [activeId, setActiveId] = useState<string | null>(null)
   // The weeks: where the drag would land (state, for the preview and the ghost), and the keyboard drag's position.
   const [target, setTarget] = useState<WeekTarget | null>(null)
-  const [isKeyboard, setIsKeyboard] = useState(false)
   const targetRef = useRef<WeekTarget | null>(null)
   const cursor = useRef<TimeCursor | null>(null)
   // The pointer's own position during a pointer drag (see WeekDragEvent.pointerY), and the dragged block's top
@@ -130,16 +129,15 @@ export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = fal
   const weekDrag = useMemo(
     // The week views override stepMin and onResizeActive with their own (CalendarViews).
     () => ({
-      target, isKeyboard, durationMin: activeItem?.durationMin ?? DEFAULT_DURATION_MIN, onResize: resize,
+      target, durationMin: activeItem?.durationMin ?? DEFAULT_DURATION_MIN, onResize: resize,
       stepMin: DEFAULT_DRAG_STEP_MIN, onResizeActive: ignoreResizeActive,
     }),
-    [target, isKeyboard, activeItem?.durationMin, resize],
+    [target, activeItem?.durationMin, resize],
   )
 
   const track = (event: DragMoveEvent | DragOverEvent) => {
     const next = resolveWeekTarget({ ...(event as WeekDragEvent), pointerY: pointerY.current, originTop: originTop.current }, cursor.current)
     targetRef.current = next
-    setIsKeyboard(cursor.current !== null)
     setTarget((previous) => (isSameTarget(previous, next) ? previous : next))
   }
   const reset = () => {

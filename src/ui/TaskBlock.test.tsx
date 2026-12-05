@@ -6,6 +6,7 @@ import { DONE_STRIPE_EDGE, textColorOn } from './folderColors'
 import { FoldersContext } from './FoldersContext'
 import { readStyle } from '../test-utils/cssSource'
 import { TaskBlock } from './TaskBlock'
+import { linearScale } from './weeks/elasticScale'
 import { TIMELINE_RANGES } from './weeks/timelineLayout'
 
 const makeItem = (over: Partial<Item> = {}): Item => ({
@@ -109,7 +110,7 @@ describe('resize announcement', () => {
     const item = makeItem({ start: '10:00', durationMin: 60 })
     render(
       <DndShell items={[item]} dispatch={vi.fn()}>
-        <TaskBlock item={item} onOpen={vi.fn()} timeline={{ top: '10%' }} timelineRange={TIMELINE_RANGES.day} />
+        <TaskBlock item={item} onOpen={vi.fn()} timeline={{ top: '10%' }} timelineScale={linearScale(TIMELINE_RANGES.day)} />
       </DndShell>,
     )
     const region = screen.getByTestId('task-block').nextElementSibling as HTMLElement
