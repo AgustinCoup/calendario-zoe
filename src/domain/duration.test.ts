@@ -1,9 +1,10 @@
-import { DURATION_MAX_MIN, DURATION_MIN_MIN, DURATION_STEP_MIN, clampDuration, endTimeOf, formatDuration, latestStartMin, toMinutes } from './duration'
+import * as duration from './duration'
+import { DURATION_MAX_MIN, DURATION_MIN_MIN, clampDuration, endTimeOf, formatDuration, latestStartMin, toMinutes } from './duration'
 
 describe('duration helpers', () => {
-  it('keeps the spec constants', () => {
-    expect(DURATION_STEP_MIN).toBe(15)
+  it('keeps the spec constants; the drag step is no data rule and lives with the drag (dnd/dragStep)', () => {
     expect(DURATION_MAX_MIN).toBe(1440)
+    expect('DURATION_STEP_MIN' in duration).toBe(false)
   })
   it.each([['00:00', 0], ['09:30', 570], ['23:59', 1439]])('toMinutes(%s)', (hhmm, minutes) => {
     expect(toMinutes(hhmm)).toBe(minutes)

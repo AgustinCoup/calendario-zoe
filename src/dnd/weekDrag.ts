@@ -3,14 +3,19 @@ import type { DateKey, Item } from '../domain/types'
 import type { Action } from '../state/itemsReducer'
 import { GRID_DRAG_PREFIX } from './dragData'
 import type { DragData } from './dragData'
+import { DEFAULT_DRAG_STEP_MIN } from './dragStep'
 import { formatMinutes, resolveTimeDrop } from './timeDrop'
 import type { TimeCursor, TimeRange, WeekTarget } from './timeDrop'
 
 const DAY_PREFIX = 'day:'
 
-/** A week cell registers this as its droppable data: the timeline range tells the shell "this day has hours". */
+/**
+ * A week cell registers this as its droppable data: the timeline range tells the shell "this day has hours", and
+ * `stepMin` is the drag precision of the view the cell belongs to (spec §6.6).
+ */
 export interface WeekDropData {
   week: TimeRange
+  stepMin: number
 }
 
 /** The part of a dnd-kit drag event the weeks need (a structural subset, so tests can build it by hand). */
@@ -21,11 +26,17 @@ export interface WeekDragEvent {
   delta?: { x: number; y: number }
   /** Where the pointer really is (the shell tracks it). dnd-kit's delta is short by the scroll of a cell scrolled before the drag. */
   pointerY?: number
+  /** The dragged block's top edge when the drag began (the shell measures it before a Fit range widens under it). */
+  originTop?: number | null
 }
 
 /** The timeline range of the week cell a drag is over, or null for anything else (month cell, tray, folder tab...). */
 export const weekRangeOf = (over: WeekDragEvent['over']): TimeRange | null =>
   (over?.data?.current as Partial<WeekDropData> | undefined)?.week ?? null
+
+/** The drag step of the week cell a drag is over (every cell of the app names one). */
+export const weekStepOf = (over: WeekDragEvent['over']): number =>
+  (over?.data?.current as Partial<WeekDropData> | undefined)?.stepMin ?? DEFAULT_DRAG_STEP_MIN
 
 /** The day and start a keyboard cursor stands for. */
 export const targetOfCursor = (cursor: TimeCursor): WeekTarget => ({
@@ -36,11 +47,11 @@ export const targetOfCursor = (cursor: TimeCursor): WeekTarget => ({
 const cellOf = (date: DateKey): HTMLElement | null => document.querySelector<HTMLElement>(`[role="gridcell"][data-date="${date}"]`)
 
 /**
- * Where the dragged block's top edge sat when the drag began. The block stays in its cell under the overlay, so it is
- * measured live (every cell opens scrolled to its first task, and dnd-kit's initial rect does not follow that scroll).
- * Falls back to dnd-kit's rect when the block cannot be measured (jsdom, hidden).
+ * Where the dragged block's top edge sits now, measured on the page (every cell opens scrolled to its first task,
+ * and dnd-kit's initial rect does not follow that scroll). Falls back to dnd-kit's rect when the block cannot be
+ * measured (jsdom, hidden). The shell calls it when a drag begins; `blockTop` prefers that reading.
  */
-function blockTop(event: WeekDragEvent): number | null {
+export function measureBlockTop(event: Pick<WeekDragEvent, 'active'>): number | null {
   const itemId = (event.active.data.current as Partial<DragData> | undefined)?.itemId
   // Only a grid block is still in its cell; a chip (folder panel, tray) is measured by dnd-kit's own rect.
   const isGridDrag = String(event.active.id).startsWith(GRID_DRAG_PREFIX)
@@ -49,8 +60,11 @@ function blockTop(event: WeekDragEvent): number | null {
   return event.active.rect?.current.initial?.top ?? null
 }
 
+/** Where the dragged block's top edge sat when the drag began: a range that widens during the drag moves it. */
+const blockTop = (event: WeekDragEvent): number | null => event.originTop ?? measureBlockTop(event)
+
 /** The all-day target for the cell, or its own time when the cell cannot be measured (jsdom, hidden). */
-function pointerTarget(event: WeekDragEvent, date: DateKey, range: TimeRange, own: string | null): WeekTarget {
+function pointerTarget(event: WeekDragEvent, date: DateKey, range: TimeRange, step: number, own: string | null): WeekTarget {
   const cell = cellOf(date)
   const scroller = cell?.querySelector('.week-scroll')
   const timeline = cell?.querySelector('.day-timeline')
@@ -63,7 +77,7 @@ function pointerTarget(event: WeekDragEvent, date: DateKey, range: TimeRange, ow
   // The block's own top edge (not the pointer) decides the time, so a block grabbed low still lands where it looks.
   const origin = blockTop(event)
   const top = origin === null ? pointerY : origin + (pointerY - startY)
-  return { date, start: resolveTimeDrop(top, timeline.getBoundingClientRect(), range).start }
+  return { date, start: resolveTimeDrop(top, timeline.getBoundingClientRect(), range, step).start }
 }
 
 /**
@@ -80,7 +94,7 @@ export function resolveWeekTarget(event: WeekDragEvent, cursor: TimeCursor | nul
     if (!cursor) return { date, start: own }
     return targetOfCursor(cursor)
   }
-  return pointerTarget(event, date, range, own)
+  return pointerTarget(event, date, range, weekStepOf(event.over), own)
 }
 
 /** The action a drop at `target` stands for, or null when the task already is there. */

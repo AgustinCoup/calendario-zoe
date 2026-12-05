@@ -15,6 +15,7 @@ import type { Action } from '../state/itemsReducer'
 import { useFolders } from '../ui/FoldersContext'
 import { DEFAULT_DURATION_MIN } from '../ui/weeks/timelineLayout'
 import { createAnnouncements, SCREEN_READER_INSTRUCTIONS } from './announcements'
+import { DEFAULT_DRAG_STEP_MIN } from './dragStep'
 import type { DragData } from './dragData'
 import { DragPreview } from './DragPreview'
 import { scopeToOpenPanel } from './dropScope'
@@ -22,7 +23,7 @@ import { focusMovedItem } from './focusMoved'
 import { LiftKeyboardSensor } from './LiftKeyboardSensor'
 import { dayDropId, resolveDrop, STRIP_PANEL_DROP_ID } from './resolveDrop'
 import type { TimeCursor, WeekTarget } from './timeDrop'
-import { isSameTarget, resolveWeekTarget, targetOfCursor, weekActionFor } from './weekDrag'
+import { isSameTarget, measureBlockTop, resolveWeekTarget, targetOfCursor, weekActionFor } from './weekDrag'
 import type { WeekDragEvent } from './weekDrag'
 import { WeekDragContext } from './WeekDragContext'
 import { createWeekKeyboardGetter } from './weekKeyboard'
@@ -87,8 +88,10 @@ export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = fal
   const [isKeyboard, setIsKeyboard] = useState(false)
   const targetRef = useRef<WeekTarget | null>(null)
   const cursor = useRef<TimeCursor | null>(null)
-  // The pointer's own position during a pointer drag (see WeekDragEvent.pointerY).
+  // The pointer's own position during a pointer drag (see WeekDragEvent.pointerY), and the dragged block's top
+  // edge when the drag began (WeekDragEvent.originTop).
   const pointerY = useRef<number | undefined>(undefined)
+  const originTop = useRef<number | null>(null)
   useEffect(() => {
     if (activeId === null) return
     const onMove = (e: PointerEvent) => (pointerY.current = e.clientY)
@@ -124,24 +127,28 @@ export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = fal
     [items, dispatch],
   )
   const weekDrag = useMemo(
-    () => ({ target, isKeyboard, durationMin: activeItem?.durationMin ?? DEFAULT_DURATION_MIN, onResize: resize }),
+    // The week views override stepMin with their own (CalendarViews).
+    () => ({ target, isKeyboard, durationMin: activeItem?.durationMin ?? DEFAULT_DURATION_MIN, onResize: resize, stepMin: DEFAULT_DRAG_STEP_MIN }),
     [target, isKeyboard, activeItem?.durationMin, resize],
   )
 
   const track = (event: DragMoveEvent | DragOverEvent) => {
-    const next = resolveWeekTarget({ ...(event as WeekDragEvent), pointerY: pointerY.current }, cursor.current)
+    const next = resolveWeekTarget({ ...(event as WeekDragEvent), pointerY: pointerY.current, originTop: originTop.current }, cursor.current)
     targetRef.current = next
     setIsKeyboard(cursor.current !== null)
     setTarget((previous) => (isSameTarget(previous, next) ? previous : next))
   }
   const reset = () => {
     cursor.current = null
+    originTop.current = null
     targetRef.current = null
     setTarget(null)
     setActiveId(null)
     onDragActiveChange?.(false)
   }
   const start = (event: DragStartEvent) => {
+    // Measured now, before the re-render: in Fit the range widens as the drag begins and the block moves with it.
+    originTop.current = measureBlockTop(event)
     cursor.current = null
     targetRef.current = null
     setTarget(null)
@@ -149,9 +156,9 @@ export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = fal
     onDragActiveChange?.(true)
   }
   const end = (event: DragEndEvent) => {
-    const keyboardCursor = cursor.current
+    const [keyboardCursor, origin] = [cursor.current, originTop.current]
     reset()
-    const action = handleDragEnd({ ...event, pointerY: pointerY.current } as DragEndEvent, items, dispatch, keyboardCursor)
+    const action = handleDragEnd({ ...event, pointerY: pointerY.current, originTop: origin } as DragEndEvent, items, dispatch, keyboardCursor)
     const id = itemIdOf(event)
     if (action && id) requestAnimationFrame(() => focusMovedItem(id))
   }

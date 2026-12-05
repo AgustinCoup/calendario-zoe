@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fakeStorage } from '../test-utils/fakeStorage'
 import { MOTION_PREFS_KEY, loadMotionPref, saveMotionPref } from './motion'
-import { loadTimelineRange, loadViewPref, saveTimelineRange, saveViewPref } from './viewPref'
+import { loadTimelineFit, loadTimelineRange, loadViewPref, saveTimelineFit, saveTimelineRange, saveViewPref } from './viewPref'
 
 describe('view prefs', () => {
   it('default to the month view and the 06:00-24:00 timeline', () => {
@@ -16,10 +16,27 @@ describe('view prefs', () => {
     expect(loadViewPref(storage)).toBe(view)
   })
 
-  it('round-trips the timeline range', () => {
+  it.each(['day', 'full', 'work'] as const)('round-trips the timeline range %s', (range) => {
     const storage = fakeStorage()
-    saveTimelineRange('full', storage)
+    saveTimelineRange(range, storage)
+    expect(loadTimelineRange(storage)).toBe(range)
+  })
+
+  it('the hour range is Fixed by default and round-trips Fit, under the key timelineFit', () => {
+    const storage = fakeStorage()
+    expect(loadTimelineFit(storage)).toBe('fixed')
+    saveTimelineFit('fit', storage)
+    expect(loadTimelineFit(storage)).toBe('fit')
+    expect(JSON.parse(storage.getItem(MOTION_PREFS_KEY) as string)).toMatchObject({ timelineFit: 'fit' })
+    saveTimelineFit('fixed', storage)
+    expect(loadTimelineFit(storage)).toBe('fixed')
+  })
+
+  it('an old document without the new keys still reads (06-24, Fixed)', () => {
+    const storage = fakeStorage()
+    storage.setItem(MOTION_PREFS_KEY, '{"version":1,"view":"weeks2","timelineRange":"full"}')
     expect(loadTimelineRange(storage)).toBe('full')
+    expect(loadTimelineFit(storage)).toBe('fixed')
   })
 
   it('keeps the other fields of the same document when one is saved', () => {
@@ -44,13 +61,14 @@ describe('view prefs', () => {
   it.each([
     ['broken JSON', '{nope'],
     ['a wrong version', '{"version":2,"view":"weeks3"}'],
-    ['an unknown view', '{"version":1,"view":"year","timelineRange":"night"}'],
+    ['an unknown view', '{"version":1,"view":"year","timelineRange":"night","timelineFit":"auto"}'],
     ['a non-object', '"weeks3"'],
   ])('fall back to the defaults on %s, without throwing', (_n, raw) => {
     const storage = fakeStorage()
     storage.setItem(MOTION_PREFS_KEY, raw)
     expect(loadViewPref(storage)).toBe('month')
     expect(loadTimelineRange(storage)).toBe('day')
+    expect(loadTimelineFit(storage)).toBe('fixed')
   })
 
   it('never throw when the storage is blocked or full', () => {
@@ -61,5 +79,7 @@ describe('view prefs', () => {
     expect(loadViewPref(blocked)).toBe('month')
     expect(() => saveViewPref('weeks1', blocked)).not.toThrow()
     expect(() => saveTimelineRange('full', blocked)).not.toThrow()
+    expect(loadTimelineFit(blocked)).toBe('fixed')
+    expect(() => saveTimelineFit('fit', blocked)).not.toThrow()
   })
 })

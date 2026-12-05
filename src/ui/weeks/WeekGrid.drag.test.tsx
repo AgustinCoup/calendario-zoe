@@ -16,12 +16,12 @@ const item = (id: string, over: Partial<Item> = {}): Item => ({
 const TIMED = item('t', { start: '09:00', durationMin: 60 })
 const ALLDAY = item('d', { order: 0 })
 
-const renderWeeks = (items: Item[], value: Partial<WeekDragValue> = {}) => {
-  const context: WeekDragValue = { target: null, isKeyboard: false, durationMin: 60, onResize: vi.fn(), ...value }
+const renderWeeks = (items: Item[], value: Partial<WeekDragValue> = {}, range = TIMELINE_RANGES.day) => {
+  const context: WeekDragValue = { target: null, isKeyboard: false, durationMin: 60, onResize: vi.fn(), stepMin: 15, ...value }
   render(
     <FoldersContext.Provider value={[GENERAL_FOLDER]}>
       <WeekDragContext.Provider value={context}>
-        <WeekGrid weeks={weeksFrom(TODAY, 1)} items={items} today={TODAY} range={TIMELINE_RANGES.day} onOpenDay={vi.fn()} onOpenTask={vi.fn()} />
+        <WeekGrid weeks={weeksFrom(TODAY, 1)} items={items} today={TODAY} range={range} onOpenDay={vi.fn()} onOpenTask={vi.fn()} />
       </WeekDragContext.Provider>
     </FoldersContext.Provider>,
   )
@@ -57,6 +57,14 @@ describe('the drop ghost', () => {
     const ghost = cell('2026-11-26').querySelector('.drop-ghost') as HTMLElement
     expect(parseFloat(ghost.style.top)).toBe(0)
     expect(parseFloat(ghost.style.height)).toBeGreaterThan(0)
+  })
+
+  it('a target after the range end (08-20, a task kept at 21:00) is pinned at the bottom and stays visible', () => {
+    renderWeeks([], { target: { date: '2026-11-26', start: '21:00' }, durationMin: 60 }, TIMELINE_RANGES.work)
+    const ghost = cell('2026-11-26').querySelector('.drop-ghost') as HTMLElement
+    const [top, height] = [parseFloat(ghost.style.top), parseFloat(ghost.style.height)]
+    expect(height).toBeGreaterThan(0)
+    expect(top + height).toBeCloseTo(100, 3)
   })
 
   it('nothing is drawn without a target', () => {

@@ -101,6 +101,34 @@ describe('resolveWeekTarget', () => {
       expect(resolveWeekTarget(event, null)).toEqual({ date: '2026-12-03', start: '11:30' })
     })
 
+    it.each([
+      [5, '11:25'],
+      [15, '11:30'],
+      [60, '11:00'],
+    ])('snaps to the step the cell carries (%i min)', (stepMin, start) => {
+      mountCell()
+      // block top 300 + 127 = 427 -> minute 360 + 327 = 11:27.
+      const over = { id: 'day:2026-12-03', data: { current: { week: RANGE, stepMin } } }
+      const event = eventOf(over, { activatorEvent: pointer(320), delta: { x: 0, y: 127 } })
+      expect(resolveWeekTarget(event, null)).toEqual({ date: '2026-12-03', start })
+    })
+
+    it('takes the block top the shell measured when the drag began over the live one (a widened range moves the block)', () => {
+      mountCell()
+      const block = document.createElement('div')
+      block.className = 'task'
+      block.dataset.itemId = 'a'
+      document.querySelector('.day-timeline')!.append(block)
+      const measure = vi.mocked(Element.prototype.getBoundingClientRect)
+      const base = measure.getMockImplementation()!
+      measure.mockImplementation(function (this: Element) {
+        return this === block ? (rectOf(700, 28) as DOMRect) : base.call(this)
+      })
+      // Measured at the start: 250. 250 + 130 = 380 -> 10:45 (the block now at 700 must not count).
+      const event = eventOf(weekOver('2026-12-03'), { activatorEvent: pointer(320), delta: { x: 0, y: 130 }, originTop: 250 })
+      expect(resolveWeekTarget(event, null)).toEqual({ date: '2026-12-03', start: '10:45' })
+    })
+
     it('a pointer above the scrolling timeline means the all-day strip', () => {
       mountCell()
       const event = eventOf(weekOver('2026-12-03'), { activatorEvent: pointer(150), delta: { x: 0, y: 0 } })

@@ -246,7 +246,7 @@ export function App() {
           month={calendarView.labelMonth}
           onShift={calendarView.isWeeks ? calendarView.shiftWeeks : shift}
           isWeekView={calendarView.isWeeks}
-          views={<ViewSwitcher view={calendarView.view} onChange={calendarView.changeView} range={calendarView.range} onRangeChange={calendarView.changeRange} />}
+          views={<ViewSwitcher view={calendarView.view} onChange={calendarView.changeView} range={calendarView.range} onRangeChange={calendarView.changeRange} fit={calendarView.fit} onFitChange={calendarView.changeFit} />}
           onCreate={createToday}
           isAnnotating={isAnnotating}
           onToggleAnnotate={toggleAnnotate}
@@ -276,7 +276,7 @@ export function App() {
           month={month}
           items={visibleItems}
           today={today}
-          onOpenDay={openDay} onOpenTask={openTask}
+          onOpenDay={openDay} onOpenTask={openTask} isDragging={dragActive}
           isAnnotating={isAnnotating}
           canStep={isFree}
           onShiftMonth={shift}

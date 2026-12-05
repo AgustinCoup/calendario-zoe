@@ -107,6 +107,25 @@ describe('DndShell in the weeks', () => {
     expect(screen.getByTestId('target')).toHaveTextContent('none')
   })
 
+  it('measures the dragged block when the drag begins, so a range that widens under it (Fit) does not move the drop', () => {
+    const { dispatch } = setup()
+    const block = document.createElement('div')
+    block.className = 'task'
+    block.dataset.itemId = 'a'
+    document.querySelector('.day-timeline')!.append(block)
+    let blockTop = 250
+    const measure = vi.mocked(Element.prototype.getBoundingClientRect)
+    const base = measure.getMockImplementation()!
+    measure.mockImplementation(function (this: Element) {
+      return this === block ? (rectOf(blockTop, 28) as DOMRect) : base.call(this)
+    })
+    act(() => captured.onDragStart?.(eventOf(null, { activatorEvent: pointerAt(320) })))
+    blockTop = 700
+    // 250 + 130 = 380 -> minute 360 + 280 = 10:45; the block's new place (700) must not count.
+    act(() => captured.onDragEnd?.(eventOf(weekOver('2026-12-04'), { activatorEvent: pointerAt(320), delta: { x: 0, y: 130 } })))
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: 'scheduleItem', id: 'a', date: '2026-12-04', start: '10:45' })
+  })
+
   it('the resize callback saves the new duration', () => {
     const { dispatch } = setup()
     act(() => screen.getByText('resize').click())

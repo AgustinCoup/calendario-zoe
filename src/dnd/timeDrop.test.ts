@@ -2,33 +2,43 @@ import { clampDuration, formatMinutes, resolveTimeDrop, stepCursor } from './tim
 
 const DAY = { startMin: 360, endMin: 1440 }
 const FULL = { startMin: 0, endMin: 1440 }
+const STEP = { one: 5, two: 15, three: 60 }
 // 1080 px for 18 h: exactly one pixel per minute.
 const cell = { top: 100, height: 1080 }
 
 describe('resolveTimeDrop', () => {
-  it('maps the top edge to the range start and snaps to 15 minutes', () => {
-    expect(resolveTimeDrop(100, cell, DAY)).toEqual({ start: '06:00' })
-    expect(resolveTimeDrop(100 + 60, cell, DAY)).toEqual({ start: '07:00' })
+  it('maps the top edge to the range start', () => {
+    expect(resolveTimeDrop(100, cell, DAY, STEP.two)).toEqual({ start: '06:00' })
+    expect(resolveTimeDrop(100 + 60, cell, DAY, STEP.two)).toEqual({ start: '07:00' })
   })
 
-  it('rounds to the nearest step (7 min down, 8 min up)', () => {
-    expect(resolveTimeDrop(100 + 60 + 7, cell, DAY)).toEqual({ start: '07:00' })
-    expect(resolveTimeDrop(100 + 60 + 8, cell, DAY)).toEqual({ start: '07:15' })
+  it('rounds to the nearest step of the view on the clock grid (1/2/3 weeks: 5/15/60 minutes)', () => {
+    // 07:07 and 07:08 (one pixel per minute from 06:00).
+    expect(resolveTimeDrop(100 + 67, cell, DAY, STEP.one)).toEqual({ start: '07:05' })
+    expect(resolveTimeDrop(100 + 68, cell, DAY, STEP.one)).toEqual({ start: '07:10' })
+    expect(resolveTimeDrop(100 + 67, cell, DAY, STEP.two)).toEqual({ start: '07:00' })
+    expect(resolveTimeDrop(100 + 68, cell, DAY, STEP.two)).toEqual({ start: '07:15' })
+    expect(resolveTimeDrop(100 + 68, cell, DAY, STEP.three)).toEqual({ start: '07:00' })
+    expect(resolveTimeDrop(100 + 97, cell, DAY, STEP.three)).toEqual({ start: '08:00' })
   })
 
-  it('clamps above the top and below the bottom so the task stays inside the day', () => {
-    expect(resolveTimeDrop(-500, cell, DAY)).toEqual({ start: '06:00' })
-    expect(resolveTimeDrop(100 + 1080, cell, DAY)).toEqual({ start: '23:45' })
-    expect(resolveTimeDrop(9999, cell, DAY)).toEqual({ start: '23:45' })
+  it('clamps above the top and below the bottom so the task starts at least one step before 24:00', () => {
+    expect(resolveTimeDrop(-500, cell, DAY, STEP.two)).toEqual({ start: '06:00' })
+    expect(resolveTimeDrop(100 + 1080, cell, DAY, STEP.two)).toEqual({ start: '23:45' })
+    expect(resolveTimeDrop(9999, cell, DAY, STEP.one)).toEqual({ start: '23:55' })
+    expect(resolveTimeDrop(9999, cell, DAY, STEP.three)).toEqual({ start: '23:00' })
   })
 
-  it('works on the full 00:00-24:00 range', () => {
-    expect(resolveTimeDrop(50, { top: 0, height: 1440 }, FULL)).toEqual({ start: '00:45' })
-    expect(resolveTimeDrop(0, { top: 0, height: 1440 }, FULL)).toEqual({ start: '00:00' })
+  it('works on the full 00:00-24:00 range and on a fitted one', () => {
+    expect(resolveTimeDrop(50, { top: 0, height: 1440 }, FULL, STEP.two)).toEqual({ start: '00:45' })
+    expect(resolveTimeDrop(0, { top: 0, height: 1440 }, FULL, STEP.two)).toEqual({ start: '00:00' })
+    // 07:00-13:00 over 360 px: pixel 187 is 10:07.
+    expect(resolveTimeDrop(187, { top: 0, height: 360 }, { startMin: 420, endMin: 780 }, STEP.one)).toEqual({ start: '10:05' })
+    expect(resolveTimeDrop(9999, { top: 0, height: 360 }, { startMin: 420, endMin: 780 }, STEP.three)).toEqual({ start: '12:00' })
   })
 
   it('falls back to the range start for a collapsed cell', () => {
-    expect(resolveTimeDrop(10, { top: 0, height: 0 }, DAY)).toEqual({ start: '06:00' })
+    expect(resolveTimeDrop(10, { top: 0, height: 0 }, DAY, STEP.two)).toEqual({ start: '06:00' })
   })
 })
 
@@ -39,7 +49,7 @@ describe('formatMinutes and clampDuration', () => {
     expect(formatMinutes(23 * 60 + 45)).toBe('23:45')
   })
 
-  it('keeps the end at or before 24:00 and the duration at least one step', () => {
+  it('keeps the end at or before 24:00 and the duration at least 5 minutes', () => {
     expect(clampDuration(23 * 60, 120)).toBe(60)
     expect(clampDuration(10 * 60, 90)).toBe(90)
     expect(clampDuration(10 * 60, 2)).toBe(5)
@@ -47,59 +57,86 @@ describe('formatMinutes and clampDuration', () => {
   })
 })
 
+const at = (date: string, minutes: number | null) => ({ date, minutes })
+
 describe('stepCursor (keyboard drag in weeks)', () => {
-  const at = (date: string, minutes: number | null) => ({ date, minutes })
-
-  it('moves 15 minutes with the arrows and 60 with Shift', () => {
-    expect(stepCursor(at('2026-12-03', 600), 'ArrowDown', false, DAY)).toEqual(at('2026-12-03', 615))
-    expect(stepCursor(at('2026-12-03', 600), 'ArrowUp', false, DAY)).toEqual(at('2026-12-03', 585))
-    expect(stepCursor(at('2026-12-03', 600), 'ArrowDown', true, DAY)).toEqual(at('2026-12-03', 660))
-    expect(stepCursor(at('2026-12-03', 600), 'ArrowUp', true, DAY)).toEqual(at('2026-12-03', 540))
+  it('moves one step of the view with the arrows and an hour with Shift', () => {
+    expect(stepCursor(at('2026-12-03', 600), 'ArrowDown', false, DAY, STEP.two)).toEqual(at('2026-12-03', 615))
+    expect(stepCursor(at('2026-12-03', 600), 'ArrowUp', false, DAY, STEP.two)).toEqual(at('2026-12-03', 585))
+    expect(stepCursor(at('2026-12-03', 600), 'ArrowDown', false, DAY, STEP.one)).toEqual(at('2026-12-03', 605))
+    expect(stepCursor(at('2026-12-03', 600), 'ArrowDown', false, DAY, STEP.three)).toEqual(at('2026-12-03', 660))
+    expect(stepCursor(at('2026-12-03', 600), 'ArrowDown', true, DAY, STEP.one)).toEqual(at('2026-12-03', 660))
+    expect(stepCursor(at('2026-12-03', 600), 'ArrowUp', true, DAY, STEP.two)).toEqual(at('2026-12-03', 540))
   })
 
-  it('goes past 24:00 to the next day at the range start (06:00 on "day", 00:00 on "full")', () => {
-    expect(stepCursor(at('2026-12-03', 1425), 'ArrowDown', false, DAY)).toEqual(at('2026-12-04', 360))
-    expect(stepCursor(at('2026-12-03', 1425), 'ArrowDown', false, FULL)).toEqual(at('2026-12-04', 0))
-    expect(stepCursor(at('2026-12-03', 1400), 'ArrowDown', true, DAY)).toEqual(at('2026-12-04', 360))
+  it('from an off-grid 10:07 in one week: up 10:05, down 10:10; Shift goes to the whole hour on that side', () => {
+    expect(stepCursor(at('2026-12-03', 607), 'ArrowUp', false, DAY, STEP.one)).toEqual(at('2026-12-03', 605))
+    expect(stepCursor(at('2026-12-03', 607), 'ArrowDown', false, DAY, STEP.one)).toEqual(at('2026-12-03', 610))
+    expect(stepCursor(at('2026-12-03', 607), 'ArrowDown', true, DAY, STEP.one)).toEqual(at('2026-12-03', 660))
+    expect(stepCursor(at('2026-12-03', 607), 'ArrowUp', true, DAY, STEP.one)).toEqual(at('2026-12-03', 600))
   })
 
-  it('goes before the range start to the previous day at 23:45', () => {
-    expect(stepCursor(at('2026-12-03', 360), 'ArrowUp', false, DAY)).toEqual(at('2026-12-02', 1425))
-    expect(stepCursor(at('2026-12-03', 0), 'ArrowUp', false, FULL)).toEqual(at('2026-12-02', 1425))
-    expect(stepCursor(at('2026-12-03', 390), 'ArrowUp', true, DAY)).toEqual(at('2026-12-02', 1425))
+  it('goes past the range end to the next day at the range start (06:00 on "day", 00:00 on "full")', () => {
+    expect(stepCursor(at('2026-12-03', 1425), 'ArrowDown', false, DAY, STEP.two)).toEqual(at('2026-12-04', 360))
+    expect(stepCursor(at('2026-12-03', 1425), 'ArrowDown', false, FULL, STEP.two)).toEqual(at('2026-12-04', 0))
+    expect(stepCursor(at('2026-12-03', 1400), 'ArrowDown', true, DAY, STEP.two)).toEqual(at('2026-12-04', 360))
+    expect(stepCursor(at('2026-12-03', 1380), 'ArrowDown', false, DAY, STEP.three)).toEqual(at('2026-12-04', 360))
+    expect(stepCursor(at('2026-12-03', 1435), 'ArrowDown', false, DAY, STEP.one)).toEqual(at('2026-12-04', 360))
+  })
+
+  it('goes before the range start to the previous day at the range end minus one step', () => {
+    expect(stepCursor(at('2026-12-03', 360), 'ArrowUp', false, DAY, STEP.two)).toEqual(at('2026-12-02', 1425))
+    expect(stepCursor(at('2026-12-03', 0), 'ArrowUp', false, FULL, STEP.two)).toEqual(at('2026-12-02', 1425))
+    expect(stepCursor(at('2026-12-03', 420), 'ArrowUp', true, DAY, STEP.two)).toEqual(at('2026-12-03', 360))
+    expect(stepCursor(at('2026-12-03', 360), 'ArrowUp', true, DAY, STEP.two)).toEqual(at('2026-12-02', 1425))
+    // Shift walks the hour grid: 06:30 first aligns to 06:00, still inside the day.
+    expect(stepCursor(at('2026-12-03', 390), 'ArrowUp', true, DAY, STEP.two)).toEqual(at('2026-12-03', 360))
+    expect(stepCursor(at('2026-12-03', 360), 'ArrowUp', false, DAY, STEP.three)).toEqual(at('2026-12-02', 1380))
+    expect(stepCursor(at('2026-12-03', 360), 'ArrowUp', false, DAY, STEP.one)).toEqual(at('2026-12-02', 1435))
+  })
+
+  it('wraps at both ends of a narrower range (08-20) with an hour step', () => {
+    const work = { startMin: 480, endMin: 1200 }
+    expect(stepCursor(at('2026-12-03', 1140), 'ArrowDown', false, work, STEP.three)).toEqual(at('2026-12-04', 480))
+    expect(stepCursor(at('2026-12-03', 480), 'ArrowUp', false, work, STEP.three)).toEqual(at('2026-12-02', 1140))
   })
 
   it('crosses month and year ends without skipping a day', () => {
-    expect(stepCursor(at('2026-12-31', 1425), 'ArrowDown', false, FULL)).toEqual(at('2027-01-01', 0))
-    expect(stepCursor(at('2026-03-01', 0), 'ArrowUp', false, FULL)).toEqual(at('2026-02-28', 1425))
+    expect(stepCursor(at('2026-12-31', 1425), 'ArrowDown', false, FULL, STEP.two)).toEqual(at('2027-01-01', 0))
+    expect(stepCursor(at('2026-03-01', 0), 'ArrowUp', false, FULL, STEP.two)).toEqual(at('2026-02-28', 1425))
   })
 
-  it('changes day with left and right keeping the hour', () => {
-    expect(stepCursor(at('2026-12-03', 615), 'ArrowRight', false, DAY)).toEqual(at('2026-12-04', 615))
-    expect(stepCursor(at('2026-12-03', 615), 'ArrowLeft', false, DAY)).toEqual(at('2026-12-02', 615))
-    expect(stepCursor(at('2026-12-03', null), 'ArrowRight', false, DAY)).toEqual(at('2026-12-04', null))
+  it('changes day with left and right keeping the hour, even off the grid', () => {
+    expect(stepCursor(at('2026-12-03', 615), 'ArrowRight', false, DAY, STEP.two)).toEqual(at('2026-12-04', 615))
+    expect(stepCursor(at('2026-12-03', 615), 'ArrowLeft', false, DAY, STEP.two)).toEqual(at('2026-12-02', 615))
+    expect(stepCursor(at('2026-12-03', 607), 'ArrowRight', false, DAY, STEP.three)).toEqual(at('2026-12-04', 607))
+    expect(stepCursor(at('2026-12-03', null), 'ArrowRight', false, DAY, STEP.two)).toEqual(at('2026-12-04', null))
   })
 
   it('leaves the all-day row for the range start on the first up or down', () => {
-    expect(stepCursor(at('2026-12-03', null), 'ArrowDown', false, DAY)).toEqual(at('2026-12-03', 360))
-    expect(stepCursor(at('2026-12-03', null), 'ArrowUp', false, FULL)).toEqual(at('2026-12-03', 0))
+    expect(stepCursor(at('2026-12-03', null), 'ArrowDown', false, DAY, STEP.two)).toEqual(at('2026-12-03', 360))
+    expect(stepCursor(at('2026-12-03', null), 'ArrowUp', false, FULL, STEP.two)).toEqual(at('2026-12-03', 0))
   })
 })
 
-describe('stepCursor with a task before the range start', () => {
-  const at = (date: string, minutes: number | null) => ({ date, minutes })
-
+describe('stepCursor with a task outside the range', () => {
   it('down moves later (never back a day) from 00:00 and 03:00', () => {
-    expect(stepCursor(at('2026-12-03', 0), 'ArrowDown', false, DAY)).toEqual(at('2026-12-03', 375))
-    expect(stepCursor(at('2026-12-03', 180), 'ArrowDown', false, DAY)).toEqual(at('2026-12-03', 375))
+    expect(stepCursor(at('2026-12-03', 0), 'ArrowDown', false, DAY, STEP.two)).toEqual(at('2026-12-03', 375))
+    expect(stepCursor(at('2026-12-03', 180), 'ArrowDown', false, DAY, STEP.two)).toEqual(at('2026-12-03', 375))
   })
 
-  it('up goes to the previous day at 23:45', () => {
-    expect(stepCursor(at('2026-12-03', 180), 'ArrowUp', false, DAY)).toEqual(at('2026-12-02', 1425))
+  it('up goes to the previous day at the range end minus one step', () => {
+    expect(stepCursor(at('2026-12-03', 180), 'ArrowUp', false, DAY, STEP.two)).toEqual(at('2026-12-02', 1425))
   })
 
   it('left and right bring the hour into the visible range', () => {
-    expect(stepCursor(at('2026-12-03', 180), 'ArrowRight', false, DAY)).toEqual(at('2026-12-04', 360))
-    expect(stepCursor(at('2026-12-03', 0), 'ArrowLeft', false, DAY)).toEqual(at('2026-12-02', 360))
+    expect(stepCursor(at('2026-12-03', 180), 'ArrowRight', false, DAY, STEP.two)).toEqual(at('2026-12-04', 360))
+    expect(stepCursor(at('2026-12-03', 0), 'ArrowLeft', false, DAY, STEP.two)).toEqual(at('2026-12-02', 360))
+    expect(stepCursor(at('2026-12-03', 1290), 'ArrowLeft', false, { startMin: 480, endMin: 1200 }, STEP.two)).toEqual(at('2026-12-02', 1185))
+  })
+
+  it('a 23:57 task (no room for 5 minutes) steps up from inside the day', () => {
+    expect(stepCursor(at('2026-12-03', 1437), 'ArrowUp', false, DAY, STEP.one)).toEqual(at('2026-12-03', 1430))
+    expect(stepCursor(at('2026-12-03', 1437), 'ArrowDown', false, DAY, STEP.one)).toEqual(at('2026-12-04', 360))
   })
 })

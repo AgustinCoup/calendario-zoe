@@ -1,8 +1,6 @@
 /** Spec tanda 3 §3: a task lasts any whole number of minutes, from 5 up to a full day. */
 export const DURATION_MIN_MIN = 5
 export const DURATION_MAX_MIN = 24 * 60
-/** TEMPORARY drag/resize step of the week views; Task 37 replaces it with per-view steps. Not a data rule. */
-export const DURATION_STEP_MIN = 15
 
 const MINUTES_PER_HOUR = 60
 

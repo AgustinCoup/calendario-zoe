@@ -68,14 +68,18 @@ test('the all-day strip holds the untimed task and the cell scrolls inside inste
   await expect(page.locator('body')).not.toContainText('más')
 })
 
-test('the full-day toggle reaches 00:00 and is remembered', async ({ page }) => {
+test('the 00–24 preset reaches 00:00, 08–20 shortens the day, and the choice is remembered', async ({ page }) => {
   await page.keyboard.press('2')
-  const before = (await cell(page, '2026-11-24').locator('.day-timeline').boundingBox())?.height ?? 0
-  await page.getByRole('button', { name: /Día completo/ }).click()
-  const after = (await cell(page, '2026-11-24').locator('.day-timeline').boundingBox())?.height ?? 0
-  expect(after).toBeGreaterThan(before)
+  const height = async () => (await cell(page, '2026-11-24').locator('.day-timeline').boundingBox())?.height ?? 0
+  const before = await height()
+  await page.getByRole('button', { name: '00–24' }).click()
+  expect(await height()).toBeGreaterThan(before)
+  await page.getByRole('button', { name: '08–20' }).click()
+  expect(await height()).toBeLessThan(before)
+  await page.getByRole('button', { name: '00–24' }).click()
   await page.reload()
-  await expect(page.getByRole('button', { name: /Día completo/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: '00–24' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Ajustar a tareas' })).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('a block opens the popover, Enter on the cell opens the day, and deleting removes the block', async ({ page }) => {

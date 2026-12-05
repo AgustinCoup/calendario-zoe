@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { CSSProperties } from 'react'
-import { DURATION_STEP_MIN, toMinutes } from '../../domain/duration'
+import { toMinutes } from '../../domain/duration'
 import type { Item } from '../../domain/types'
 import { prefersReducedMotion } from '../../prefs/motion'
 import { TaskBlock } from '../TaskBlock'
-import { layoutTimeline } from './timelineLayout'
+import { clipToRange, layoutTimeline } from './timelineLayout'
 import type { TimelineRange } from './timelineLayout'
 
 /** Where a drag would land on this day (a start and how long the dragged task lasts). */
@@ -44,9 +44,8 @@ export function DayTimeline({ items, range, onOpenTask, isTabStop, ghost = null,
     if (revealGhost) ghostRef.current?.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
   }, [ghost?.start, revealGhost])
   const ghostStyle = (spec: GhostSpec): CSSProperties => {
-    const from = Math.max(range.startMin, toMinutes(spec.start))
-    // Before the range start the ghost is pinned at the top, one step tall (as the blocks are).
-    const to = Math.max(from + DURATION_STEP_MIN, Math.min(range.endMin, toMinutes(spec.start) + spec.durationMin))
+    // Cut at the range ends; wholly outside, pinned to the nearest edge (as the blocks are).
+    const { start: from, end: to } = clipToRange(toMinutes(spec.start), toMinutes(spec.start) + spec.durationMin, range)
     return { top: toPercent((from - range.startMin) / total), height: toPercent((to - from) / total) }
   }
   return (

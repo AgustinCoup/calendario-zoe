@@ -6,7 +6,7 @@ import { jumpToNeighbourTarget } from './keyboardCoordinates'
 import { dayDropId, isPanelDropId } from './resolveDrop'
 import { stepCursor } from './timeDrop'
 import type { TimeCursor } from './timeDrop'
-import { cursorOf, weekRangeOf } from './weekDrag'
+import { cursorOf, weekRangeOf, weekStepOf } from './weekDrag'
 
 const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
 const DAY_MINUTES = 24 * 60
@@ -31,10 +31,12 @@ export function createWeekKeyboardGetter(cursor: MutableRefObject<TimeCursor | n
     if (!isGridDrag || containers.getEnabled().some((c) => isPanelDropId(String(c.id)))) return jumpToNeighbourTarget(event, args)
     const origin = cursor.current ?? cursorOf(context.active?.data.current as DragData | undefined)
     const originContainer = origin && containers.get(dayDropId(origin.date))
-    const range = originContainer ? weekRangeOf({ id: originContainer.id, data: originContainer.data }) : null
+    // Read live: in Fit the cells carry the widened range as soon as the drag starts, and the view's step.
+    const over = originContainer ? { id: originContainer.id, data: originContainer.data } : null
+    const range = weekRangeOf(over)
     if (!origin || !range || !context.collisionRect) return jumpToNeighbourTarget(event, args)
     event.preventDefault()
-    const next = stepCursor(origin, event.code, event.shiftKey, range)
+    const next = stepCursor(origin, event.code, event.shiftKey, range, weekStepOf(over))
     const rect = context.droppableRects.get(dayDropId(next.date))
     // Past the last visible day (or before the first) there is no cell: stay where we are.
     if (!rect) return undefined

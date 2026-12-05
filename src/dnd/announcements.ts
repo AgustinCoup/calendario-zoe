@@ -13,8 +13,9 @@ export const SCREEN_READER_INSTRUCTIONS = {
     'Para mover esta tarea pulsa M, muévete con las flechas entre días, «sin fecha» y carpetas ' +
     '(en el panel de un día, entre sus tareas sin hora), ' +
     'suelta con Espacio o Intro y cancela con Escape. ' +
-    'En las vistas de semanas, izquierda y derecha cambian de día y arriba y abajo mueven la hora de 15 en 15 minutos ' +
-    '(con Mayús, de hora en hora); R cambia la duración. También puedes cambiar la fecha al editarla.',
+    'En las vistas de semanas, izquierda y derecha cambian de día y arriba y abajo mueven la hora un paso: ' +
+    '5 minutos en una semana, 15 en dos y una hora en tres (con Mayús, de hora en hora); R cambia la duración. ' +
+    'También puedes cambiar la fecha al editarla.',
 }
 
 /** What the announcements need to name a target; both are optional (the id alone still gives a sentence). */

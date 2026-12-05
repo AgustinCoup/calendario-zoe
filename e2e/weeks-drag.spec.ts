@@ -1,44 +1,6 @@
 import { expect, test } from '@playwright/test'
-import type { Locator, Page } from '@playwright/test'
-import { STORAGE_KEY, cell, open, settled, tabTo } from './helpers'
-
-const DRAG_STEPS = 12
-const MAX_ARROW_PRESSES = 12
-/** helpers.NOW is Tuesday 2026-11-24: the 1-week view shows Mon 23 - Sun 29, 06:00-24:00 over 18 hours. */
-const RANGE_START_MIN = 360
-const RANGE_MINUTES = 1080
-const HOUR_PX = 28
-
-const storedItem = (page: Page, id: string) =>
-  page.evaluate(
-    ([key, itemId]) => JSON.parse(localStorage.getItem(key) ?? '{}').items.find((i: { id: string }) => i.id === itemId),
-    [STORAGE_KEY, id],
-  )
-
-const block = (page: Page, date: string, id: string) => cell(page, date).locator(`[data-item-id="${id}"]`)
-
-async function openWeek(page: Page, seeds: Parameters<typeof open>[1]) {
-  await open(page, seeds)
-  await page.keyboard.press('2')
-  await expect(page.locator('[role="gridcell"]')).toHaveCount(7)
-  await settled(page)
-}
-
-/** Client y of `minutes` since midnight on a day's timeline (the day must be scrolled so it is visible). */
-async function yAt(page: Page, date: string, minutes: number) {
-  const box = (await cell(page, date).locator('.day-timeline').boundingBox())!
-  return box.y + ((minutes - RANGE_START_MIN) / RANGE_MINUTES) * box.height
-}
-
-/** A real pointer drag that grabs the block at its centre and releases with the BLOCK's top at `topY`. */
-async function dragBlockTo(page: Page, source: Locator, target: Locator, topY: number) {
-  await source.hover()
-  const box = (await source.boundingBox())!
-  const to = (await target.boundingBox())!
-  await page.mouse.down()
-  await page.mouse.move(to.x + to.width / 2, topY + box.height / 2, { steps: DRAG_STEPS })
-  await page.mouse.up()
-}
+import { cell, tabTo } from './helpers'
+import { DRAG_STEPS, HOUR_PX, announcement, arrowUntil, block, dragBlockTo, openWeek, storedItem, yAt } from './weekDrag'
 
 test('dragging a block to another day and hour saves both and survives a reload', async ({ page }) => {
   await openWeek(page, [{ id: 't1', title: 'Mover', date: '2026-11-24', start: '10:00', durationMin: 60 }])
@@ -52,9 +14,9 @@ test('dragging a block to another day and hour saves both and survives a reload'
   await expect(block(page, '2026-11-24', 't1')).toHaveCount(0)
 })
 
-test('the hour snaps to 15 minutes while the same day keeps its date', async ({ page }) => {
-  await openWeek(page, [{ id: 't1', title: 'Mover', date: '2026-11-24', start: '10:00' }])
-  // 11:07 is nearer to 11:00 than to 11:15; 10 minutes later it snaps up.
+test('in two weeks the hour snaps to 15 minutes while the same day keeps its date', async ({ page }) => {
+  await openWeek(page, [{ id: 't1', title: 'Mover', date: '2026-11-24', start: '10:00' }], '3')
+  // 11:08 is nearer to 11:15 than to 11:00.
   await dragBlockTo(page, block(page, '2026-11-24', 't1'), cell(page, '2026-11-24'), await yAt(page, '2026-11-24', 11 * 60 + 8))
   await expect.poll(async () => (await storedItem(page, 't1')).start).toBe('11:15')
   expect((await storedItem(page, 't1')).date).toBe('2026-11-24')
@@ -105,7 +67,7 @@ test('the preview names the day and hour the block would land on', async ({ page
   await expect.poll(async () => (await storedItem(page, 't1')).start).toBe('15:30')
 })
 
-test('dragging the bottom edge of a block changes its duration in 15-minute steps', async ({ page }) => {
+test('dragging the bottom edge of a block changes its duration, the end on the view grid', async ({ page }) => {
   await openWeek(page, [{ id: 't1', title: 'Estirar', date: '2026-11-24', start: '10:00', durationMin: 60 }])
   const handle = block(page, '2026-11-24', 't1').locator('.resize-handle')
   await handle.hover()
@@ -131,21 +93,7 @@ test('a click on the handle without moving changes nothing, even on a 15-minute 
   expect((await storedItem(page, 't1')).durationMin).toBe(15)
 })
 
-test('resizing an off-grid task keeps a valid document (it reloads)', async ({ page }) => {
-  await openWeek(page, [{ id: 't1', title: 'Rara', date: '2026-11-24', start: '10:07', durationMin: 60 }])
-  const handle = block(page, '2026-11-24', 't1').locator('.resize-handle')
-  await handle.hover()
-  const box = (await handle.boundingBox())!
-  await page.mouse.down()
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + HOUR_PX, { steps: DRAG_STEPS })
-  await page.mouse.up()
-  await expect.poll(async () => (await storedItem(page, 't1')).durationMin).toBe(120)
-  await page.reload()
-  await expect(block(page, '2026-11-24', 't1')).toBeVisible()
-  await expect(page.locator('.storage-banner')).toHaveCount(0)
-})
-
-test('a block cannot be stretched past midnight nor below 15 minutes', async ({ page }) => {
+test('a block cannot be stretched past midnight nor below 5 minutes', async ({ page }) => {
   await openWeek(page, [{ id: 'late', title: 'Tarde', date: '2026-11-24', start: '22:00', durationMin: 60 }])
   const handle = block(page, '2026-11-24', 'late').locator('.resize-handle')
   await handle.hover()
@@ -160,42 +108,20 @@ test('a block cannot be stretched past midnight nor below 15 minutes', async ({ 
   await page.mouse.down()
   await page.mouse.move(small.x + small.width / 2, small.y - 400, { steps: DRAG_STEPS })
   await page.mouse.up()
-  await expect.poll(async () => (await storedItem(page, 'late')).durationMin).toBe(15)
+  await expect.poll(async () => (await storedItem(page, 'late')).durationMin).toBe(5)
 })
 
-const announcement = (page: Page) => page.locator('[role="status"]').last()
-
-/** Same as drag.spec's helper: waits for each announcement so no key is lost before dnd-kit listens. */
-async function arrowUntil(page: Page, key: string, text: RegExp) {
-  await expect(announcement(page)).toContainText('sobre')
-  await page.evaluate(() => new Promise<void>((done) => setTimeout(done, 0)))
-  for (let i = 0; i < MAX_ARROW_PRESSES; i++) {
-    const before = (await announcement(page).textContent()) ?? ''
-    const boxBefore = JSON.stringify(await page.getByTestId('drag-preview').boundingBox())
-    await page.keyboard.press(key)
-    // A press always moves the preview; the announcement changes only when the target does. A lifted chip that
-    // overlaps its own folder tab is "over" that tab already, and its first jump lands on the tab's centre.
-    await expect
-      .poll(async () => ((await announcement(page).textContent()) ?? '') !== before || JSON.stringify(await page.getByTestId('drag-preview').boundingBox()) !== boxBefore)
-      .toBe(true)
-    // The live region may trail the move by a frame: give it a moment before judging, or the next press would overshoot.
-    await expect(announcement(page)).not.toHaveText(before, { timeout: 500 }).catch(() => undefined)
-    if (text.test((await announcement(page).textContent()) ?? '')) return
-  }
-  throw new Error(`never announced ${text} after ${MAX_ARROW_PRESSES} presses of ${key}`)
-}
-
-test('keyboard: M, arrows and Enter move the block by 15 minutes and by day', async ({ page }) => {
+test('keyboard: M, arrows and Enter move the block by 5 minutes in one week and by day', async ({ page }) => {
   await openWeek(page, [{ id: 't1', title: 'Mover', date: '2026-11-24', start: '10:00', durationMin: 45 }])
   await tabTo(page, block(page, '2026-11-24', 't1'))
   await page.keyboard.press('m')
-  await arrowUntil(page, 'ArrowDown', /martes 24 de noviembre, 10:15/)
-  await arrowUntil(page, 'ArrowDown', /martes 24 de noviembre, 10:30/)
-  await arrowUntil(page, 'ArrowRight', /miércoles 25 de noviembre, 10:30/)
-  await expect(page.getByTestId('drag-preview')).toContainText('miércoles 25 de noviembre, 10:30')
+  await arrowUntil(page, 'ArrowDown', /martes 24 de noviembre, 10:05/)
+  await arrowUntil(page, 'ArrowDown', /martes 24 de noviembre, 10:10/)
+  await arrowUntil(page, 'ArrowRight', /miércoles 25 de noviembre, 10:10/)
+  await expect(page.getByTestId('drag-preview')).toContainText('miércoles 25 de noviembre, 10:10')
   await page.keyboard.press('Enter')
   await expect.poll(async () => (await storedItem(page, 't1')).date).toBe('2026-11-25')
-  expect(await storedItem(page, 't1')).toMatchObject({ start: '10:30', durationMin: 45 })
+  expect(await storedItem(page, 't1')).toMatchObject({ start: '10:10', durationMin: 45 })
   await expect(block(page, '2026-11-25', 't1')).toBeFocused()
 })
 
@@ -208,12 +134,12 @@ test('keyboard: Shift moves an hour at a time', async ({ page }) => {
   await expect.poll(async () => (await storedItem(page, 't1')).start).toBe('11:00')
 })
 
-test('keyboard: going past 24:00 enters the next day at 06:00, and back up returns to 23:45', async ({ page }) => {
+test('keyboard: going past 24:00 enters the next day at 06:00, and back up returns to 23:55 in one week', async ({ page }) => {
   await openWeek(page, [{ id: 't1', title: 'Noche', date: '2026-11-24', start: '23:45', durationMin: 15 }])
   await tabTo(page, block(page, '2026-11-24', 't1'))
   await page.keyboard.press('m')
   await arrowUntil(page, 'ArrowDown', /miércoles 25 de noviembre, 06:00/)
-  await arrowUntil(page, 'ArrowUp', /martes 24 de noviembre, 23:45/)
+  await arrowUntil(page, 'ArrowUp', /martes 24 de noviembre, 23:55/)
   await arrowUntil(page, 'ArrowDown', /miércoles 25 de noviembre, 06:00/)
   await page.keyboard.press('Enter')
   await expect.poll(async () => (await storedItem(page, 't1')).date).toBe('2026-11-25')
@@ -238,15 +164,15 @@ test('keyboard: R resizes with the arrows, Enter accepts and Escape cancels', as
   await expect(page.getByRole('status').filter({ hasText: 'Duración 1 h' })).toBeVisible()
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
-  await expect(page.getByRole('status').filter({ hasText: 'Duración 1 h 30 min, termina a las 11:30' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Duración 1 h 10 min, termina a las 11:10' })).toBeVisible()
   await page.keyboard.press('Enter')
-  await expect.poll(async () => (await storedItem(page, 't1')).durationMin).toBe(90)
+  await expect.poll(async () => (await storedItem(page, 't1')).durationMin).toBe(70)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await target.focus()
   await page.keyboard.press('r')
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('Escape')
-  expect((await storedItem(page, 't1')).durationMin).toBe(90)
+  expect((await storedItem(page, 't1')).durationMin).toBe(70)
   await expect(page.getByRole('status').filter({ hasText: 'Duración' })).toHaveCount(0)
 })
 

@@ -14,10 +14,12 @@ interface ProbeProps {
   onParentDown?: () => void
   onParentClick?: () => void
   isDragging?: boolean
+  /** The view's drag step: 5 (one week), 15 (two weeks) or 60 (three weeks). */
+  stepMin?: number
 }
 
-function Probe({ item, onResize, onParentDown, onParentClick, isDragging = false }: ProbeProps) {
-  const resize = useResizeBlock(item, DAY, onResize)
+function Probe({ item, onResize, onParentDown, onParentClick, isDragging = false, stepMin = 15 }: ProbeProps) {
+  const resize = useResizeBlock(item, DAY, onResize, stepMin)
   return (
     <div className="day-timeline" data-testid="timeline">
       <button data-testid="block" onKeyDown={(e) => resize.handleKey(e, isDragging)} onBlur={resize.cancel} onPointerDown={onParentDown} onClick={onParentClick}>
@@ -46,7 +48,7 @@ const press = (el: HTMLElement, key: string) => fireEvent.keyDown(el, { key })
 afterEach(() => vi.restoreAllMocks())
 
 describe('keyboard resize (R)', () => {
-  it('R starts, arrows change by 15 minutes, Enter accepts', () => {
+  it('R starts, arrows change by one step of the view (15 minutes in two weeks), Enter accepts', () => {
     const { onResize, block } = setup()
     press(block, 'r')
     expect(block).toHaveTextContent('60')
@@ -69,13 +71,34 @@ describe('keyboard resize (R)', () => {
     expect(block).toHaveTextContent('idle')
   })
 
-  it('never goes below 15 minutes', () => {
+  it('never ends before the first grid point 5 minutes after the start (15 min in two weeks, 5 in one)', () => {
     const { onResize, block } = setup(mk({ durationMin: 15 }))
     press(block, 'r')
     press(block, 'ArrowUp')
     expect(block).toHaveTextContent('15')
     press(block, 'Enter')
     expect(onResize).not.toHaveBeenCalled()
+  })
+
+  it('never yields less than 5 minutes in one week', () => {
+    const { onResize, block } = setup(mk({ durationMin: 10 }), { stepMin: 5 })
+    press(block, 'r')
+    press(block, 'ArrowUp')
+    press(block, 'ArrowUp')
+    expect(block).toHaveTextContent('5')
+    press(block, 'Enter')
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 5)
+  })
+
+  it.each([
+    [5, '65', '5 min'],
+    [60, '120', '1 h'],
+  ])('with a %i-minute view step the arrows move the end that much', (stepMin, after, phrase) => {
+    const { block } = setup(mk(), { stepMin })
+    press(block, 'r')
+    press(block, 'ArrowDown')
+    expect(block).toHaveTextContent(after)
+    expect(screen.getByTestId('status')).toHaveTextContent(`Flechas arriba y abajo cambian ${phrase}`)
   })
 
   it('never ends after 24:00', () => {
@@ -164,7 +187,7 @@ describe('pointer resize (bottom handle)', () => {
     return handle
   }
 
-  it('changes the duration by how far the pointer moved, snapped to 15 minutes', () => {
+  it('changes the duration by how far the pointer moved, the end snapped to the 15-minute grid in two weeks', () => {
     mockTimeline()
     const { onResize, block } = setup()
     const handle = dragTo(PRESS + 35)
@@ -173,7 +196,7 @@ describe('pointer resize (bottom handle)', () => {
     expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 90)
   })
 
-  it('clamps to 15 minutes and to the end of the day', () => {
+  it('clamps to the first grid point 5 minutes after the start and to the end of the day', () => {
     mockTimeline()
     const { onResize, block } = setup()
     const handle = dragTo(0)
@@ -195,6 +218,17 @@ describe('pointer resize (bottom handle)', () => {
     fireEvent.pointerUp(handle, { clientY: PRESS - 3, pointerId: 1 })
     expect(onResize).not.toHaveBeenCalled()
     expect(block).toHaveTextContent('idle')
+  })
+
+  it.each([
+    [5, 95],
+    [60, 120],
+  ])('with a %i-minute step the end lands on that grid (%i min)', (stepMin, expected) => {
+    mockTimeline()
+    const { onResize } = setup(mk(), { stepMin })
+    const handle = dragTo(PRESS + 36)
+    fireEvent.pointerUp(handle, { clientY: PRESS + 36, pointerId: 1 })
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', expected)
   })
 
   it('a click without movement does not touch an off-grid stored duration', () => {
@@ -237,42 +271,111 @@ describe('pointer resize (bottom handle)', () => {
   })
 })
 
-describe('off-grid starts', () => {
-  it('pointer resize of a 10:07 task saves a whole number of steps', () => {
+describe('off-grid starts and durations (Review Focus 1)', () => {
+  it.each([5, 15, 60])('R then Enter on a stored 10:07 / 37 min task changes nothing (step %i)', (stepMin) => {
+    const { onResize, block } = setup(mk({ start: '10:07', durationMin: 37 }), { stepMin })
+    press(block, 'r')
+    expect(block).toHaveTextContent('37')
+    press(block, 'Enter')
+    expect(onResize).not.toHaveBeenCalled()
+  })
+
+  it('the first arrow aligns the end (10:44) to the grid in that direction, then moves a whole step', () => {
+    const down = setup(mk({ start: '10:07', durationMin: 37 }), { stepMin: 5 })
+    press(down.block, 'r')
+    press(down.block, 'ArrowDown')
+    expect(down.block).toHaveTextContent('38')
+    press(down.block, 'ArrowDown')
+    expect(down.block).toHaveTextContent('43')
+    press(down.block, 'Enter')
+    expect(down.onResize).toHaveBeenCalledExactlyOnceWith('a', 43)
+  })
+
+  it('up from 10:44 in one week ends at 10:40 (33 min)', () => {
+    const { block } = setup(mk({ start: '10:07', durationMin: 37 }), { stepMin: 5 })
+    press(block, 'r')
+    press(block, 'ArrowUp')
+    expect(block).toHaveTextContent('33')
+  })
+
+  it('pointer resize of a 10:07 task ends on the clock grid (11:30 in two weeks: 83 min)', () => {
     mockTimeline()
     const { onResize } = setup(mk({ start: '10:07', durationMin: 60 }))
     const handle = screen.getByTestId('handle')
     fireEvent.pointerDown(handle, { clientY: 400, pointerId: 1 })
     fireEvent.pointerMove(handle, { clientY: 430, pointerId: 1 })
     fireEvent.pointerUp(handle, { clientY: 430, pointerId: 1 })
-    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 90)
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 83)
   })
 
-  it('a 22:07 task cannot be stretched past 24:00 (105 min, not 113)', () => {
+  it('in three weeks a 10:37 task stretched ends at 11:00, never 11:37', () => {
+    mockTimeline()
+    const { onResize } = setup(mk({ start: '10:37', durationMin: 30 }), { stepMin: 60 })
+    const handle = screen.getByTestId('handle')
+    fireEvent.pointerDown(handle, { clientY: 400, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: 405, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: 405, pointerId: 1 })
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 23)
+  })
+
+  it('a 22:07 task stretched past 24:00 ends at 24:00 (113 min)', () => {
     mockTimeline()
     const { onResize } = setup(mk({ start: '22:07', durationMin: 60 }))
     const handle = screen.getByTestId('handle')
     fireEvent.pointerDown(handle, { clientY: 400, pointerId: 1 })
     fireEvent.pointerMove(handle, { clientY: 9999, pointerId: 1 })
     fireEvent.pointerUp(handle, { clientY: 9999, pointerId: 1 })
-    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 105)
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 113)
   })
 
-  it('R on a 22:07 task of 120 min starts from 105 and never goes above it', () => {
-    const { block } = setup(mk({ start: '22:07', durationMin: 120 }))
-    press2(block, 'r')
-    expect(block).toHaveTextContent('105')
-    press2(block, 'ArrowDown')
-    expect(block).toHaveTextContent('105')
+  it('R on a 22:07 task in three weeks goes to 24:00 and no further', () => {
+    const { block } = setup(mk({ start: '22:07', durationMin: 60 }), { stepMin: 60 })
+    press(block, 'r')
+    press(block, 'ArrowDown')
+    expect(block).toHaveTextContent('113')
+    press(block, 'ArrowDown')
+    expect(block).toHaveTextContent('113')
   })
 
   it('R on a 23:50 task gives the 10 minutes left', () => {
-    const { block } = setup(mk({ start: '23:50', durationMin: 15 }))
-    press2(block, 'r')
-    press2(block, 'ArrowDown')
+    const { block } = setup(mk({ start: '23:50', durationMin: 10 }))
+    press(block, 'r')
+    press(block, 'ArrowDown')
     expect(block).toHaveTextContent('10')
   })
+
+  it('a start without an end after 23:00 (23:30, assumed 60) shows the 30 minutes left; Enter alone changes nothing', () => {
+    const { onResize, block } = setup(mk({ start: '23:30', durationMin: undefined }), { stepMin: 5 })
+    press(block, 'r')
+    expect(block).toHaveTextContent('30')
+    press(block, 'Enter')
+    expect(onResize).not.toHaveBeenCalled()
+    press(block, 'r')
+    press(block, 'ArrowUp')
+    press(block, 'Enter')
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 25)
+  })
+
+  it('a start in 23:56-23:59 has no room for 5 minutes: neither R nor the handle resizes it', () => {
+    mockTimeline()
+    const { onResize, block } = setup(mk({ start: '23:57', durationMin: undefined }), { stepMin: 5 })
+    press(block, 'r')
+    expect(block).toHaveTextContent('idle')
+    const handle = screen.getByTestId('handle')
+    fireEvent.pointerDown(handle, { clientY: 400, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: 300, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: 300, pointerId: 1 })
+    expect(block).toHaveTextContent('idle')
+    expect(onResize).not.toHaveBeenCalled()
+  })
+
+  it('a pointer press with a tiny wobble on a 10:07 / 37 task saves nothing', () => {
+    mockTimeline()
+    const { onResize } = setup(mk({ start: '10:07', durationMin: 37 }), { stepMin: 60 })
+    const handle = screen.getByTestId('handle')
+    fireEvent.pointerDown(handle, { clientY: 400, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: 402, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: 402, pointerId: 1 })
+    expect(onResize).not.toHaveBeenCalled()
+  })
 })
-function press2(el: HTMLElement, key: string) {
-  fireEvent.keyDown(el, { key })
-}

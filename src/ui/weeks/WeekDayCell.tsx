@@ -1,6 +1,7 @@
 import { useContext, useLayoutEffect, useMemo, useRef } from 'react'
 import { dayDropId } from '../../dnd/resolveDrop'
 import { useDropTarget } from '../../dnd/useDropTarget'
+import type { WeekDropData } from '../../dnd/weekDrag'
 import { WeekDragContext } from '../../dnd/WeekDragContext'
 import { clampDuration, toMinutes } from '../../domain/duration'
 import { blendTone } from '../../domain/colorMix'
@@ -42,9 +43,10 @@ const dayText = (key: DateKey) => {
  * target; the strip and the timeline are separate elements so each can take its own drop target later.
  */
 export function WeekDayCell({ dateKey, isToday, items, today, range, tabIndex, onOpenDay, onOpenTask }: Props) {
-  // The range rides on the drop target: it tells the drag shell this cell has hours to aim at.
-  const drop = useDropTarget(dayDropId(dateKey), false, useMemo(() => ({ week: range }), [range]))
-  const { target, isKeyboard, durationMin } = useContext(WeekDragContext)
+  const { target, isKeyboard, durationMin, stepMin } = useContext(WeekDragContext)
+  // The range and the view's step ride on the drop target: this cell has hours to aim at, at that precision.
+  const dropData = useMemo(() => ({ week: range, stepMin }) satisfies WeekDropData, [range, stepMin])
+  const drop = useDropTarget(dayDropId(dateKey), false, dropData)
   const aimed = target?.date === dateKey ? target : null
   const ghost = aimed?.start ? { start: aimed.start, durationMin: clampDuration(toMinutes(aimed.start), durationMin) } : null
   const { allDay, timed } = useMemo(

@@ -1,20 +1,22 @@
-import { DURATION_MAX_MIN, DURATION_STEP_MIN, toMinutes } from '../../domain/duration'
+import { DURATION_MAX_MIN, toMinutes } from '../../domain/duration'
 import type { Item } from '../../domain/types'
 import type { TimelineRangeName } from '../../prefs/viewPref'
 
 /** Spec §5: a task with a start and no duration lasts an hour. */
 export const DEFAULT_DURATION_MIN = 60
+/** A task (or a drop ghost) wholly outside a Fixed range is pinned to the nearest edge, this many minutes tall. */
+export const PINNED_SPAN_MIN = 15
 
 export interface TimelineRange {
   startMin: number
   endMin: number
 }
 
-
-/** `day` is the default 06:00-24:00; `full` is the whole 00:00-24:00 (spec §6). */
-export const TIMELINE_RANGES: Record<TimelineRangeName, TimelineRange> = {
+/** The Fixed presets (spec tanda 3 §6.5): `day` 06:00-24:00 (default), `full` 00:00-24:00, `work` 08:00-20:00. */
+export const TIMELINE_RANGES: Readonly<Record<TimelineRangeName, TimelineRange>> = {
   day: { startMin: 6 * 60, endMin: DURATION_MAX_MIN },
   full: { startMin: 0, endMin: DURATION_MAX_MIN },
+  work: { startMin: 8 * 60, endMin: 20 * 60 },
 }
 
 export interface TimelineBlock {
@@ -32,13 +34,22 @@ interface Span {
   end: number
 }
 
-/** The part of a task that falls inside the range; one that ends before it is pinned at the top, one step tall. */
+/**
+ * The part of `start`-`end` (minutes) that falls inside the range. One wholly before it is pinned at the top and
+ * one wholly after it (only a range that ends before 24:00, 08-20) at the bottom, PINNED_SPAN_MIN tall: the
+ * nearest edge keeps "earlier" and "later" readable. A Fit range always holds every task, so this never happens
+ * there. Blocks and the drop ghost share it.
+ */
+export function clipToRange(start: number, end: number, range: TimelineRange): { start: number; end: number } {
+  if (start >= range.endMin) return { start: range.endMin - PINNED_SPAN_MIN, end: range.endMin }
+  if (end <= range.startMin) return { start: range.startMin, end: range.startMin + PINNED_SPAN_MIN }
+  return { start: Math.max(start, range.startMin), end: Math.min(end, range.endMin) }
+}
+
 function visibleSpan(item: Item, range: TimelineRange): Span | null {
   if (!item.start) return null
   const start = toMinutes(item.start)
-  const end = Math.min(start + (item.durationMin ?? DEFAULT_DURATION_MIN), range.endMin)
-  if (end <= range.startMin) return { id: item.id, start: range.startMin, end: range.startMin + DURATION_STEP_MIN }
-  return { id: item.id, start: Math.max(start, range.startMin), end }
+  return { id: item.id, ...clipToRange(start, start + (item.durationMin ?? DEFAULT_DURATION_MIN), range) }
 }
 
 /**

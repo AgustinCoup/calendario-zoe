@@ -89,6 +89,8 @@
 
 /* View switcher in the top bar: pressed buttons read as selected; every target is at least 24px. */
 .view-switcher { display: flex; gap: 3px; min-width: 0; }
+/* The hour controls (Fixed presets and "Ajustar") sit apart from the view buttons, in the same row. */
+.view-switcher .hour-controls { display: flex; gap: 3px; margin-left: 6px; min-width: 0; }
 .topbar .view-switcher button {
   width: auto;
   min-width: 24px;
@@ -103,7 +105,8 @@
 @media (max-width: 560px) {
   .topbar h1 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .topbar { gap: 4px; }
-  .topbar .view-switcher { gap: 2px; }
+  .topbar .view-switcher, .topbar .view-switcher .hour-controls { gap: 2px; }
+  .topbar .view-switcher .hour-controls { margin-left: 2px; }
   .topbar .view-switcher button { padding: 0 3px; font-size: 12px; }
 }
 .weeks-wrap { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }

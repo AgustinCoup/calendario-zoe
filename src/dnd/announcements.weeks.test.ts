@@ -1,4 +1,4 @@
-import { createAnnouncements, describeWeekTarget } from './announcements'
+import { SCREEN_READER_INSTRUCTIONS, createAnnouncements, describeWeekTarget } from './announcements'
 
 const active = { id: 'a', data: { current: { title: 'Pintar' } }, rect: { current: { initial: null, translated: null } } }
 const weekCell = (date: string) => ({ id: `day:${date}`, rect: {} as never, disabled: false, data: { current: { week: { startMin: 360, endMin: 1440 } } } })
@@ -7,6 +7,10 @@ const plainCell = { id: 'day:2026-12-03', rect: {} as never, disabled: false, da
 describe('describeWeekTarget', () => {
   it('names the day and the time in Spanish', () => {
     expect(describeWeekTarget({ date: '2026-12-03', start: '10:15' })).toBe('jueves 3 de diciembre, 10:15')
+  })
+
+  it('says the minutes of a 5-minute step (10:05)', () => {
+    expect(describeWeekTarget({ date: '2026-12-03', start: '10:05' })).toBe('jueves 3 de diciembre, 10:05')
   })
 
   it('says "todo el día" for the all-day strip', () => {
@@ -43,5 +47,14 @@ describe('announcements over a week cell', () => {
 
   it('a move outside any cell says nothing', () => {
     expect(announcements.onDragMove!({ active: active as never, over: null } as never)).toBeUndefined()
+  })
+})
+
+describe('screen reader instructions', () => {
+  it('give the step of each week view instead of a fixed 15 minutes', () => {
+    const text = SCREEN_READER_INSTRUCTIONS.draggable
+    expect(text).not.toMatch(/15 en 15/)
+    expect(text).toMatch(/5 minutos en una semana, 15 en dos y una hora en tres/)
+    expect(text).toMatch(/con Mayús, de hora en hora/)
   })
 })

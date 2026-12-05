@@ -7,7 +7,8 @@ const cellRect = (col: number) => ({ left: col * SIZE, top: 0, width: SIZE, heig
 
 // Three consecutive days, 2026-12-02 .. 2026-12-04, in columns 0..2.
 const DAYS = ['2026-12-02', '2026-12-03', '2026-12-04']
-const containers = new Map(DAYS.map((d) => [`day:${d}`, { id: `day:${d}`, data: { current: { week: RANGE } } }]))
+const dropData = { current: { week: RANGE, stepMin: 15 } as { week: { startMin: number; endMin: number }; stepMin: number } }
+const containers = new Map(DAYS.map((d) => [`day:${d}`, { id: `day:${d}`, data: dropData }]))
 const key = (code: string, shiftKey = false) => ({ code, shiftKey, preventDefault: vi.fn() }) as unknown as KeyboardEvent
 
 const argsFor = (data: object | undefined, at = { x: 150, y: 400 }) =>
@@ -89,6 +90,43 @@ describe('createWeekKeyboardGetter', () => {
     expect(ref.current).toBeNull()
     // The neighbour jump goes to the next cell centre to the right of the item (150 -> 250).
     expect(next.x).toBeGreaterThan(150)
+  })
+})
+
+describe('createWeekKeyboardGetter uses the step and the range the week cell carries', () => {
+  afterEach(() => {
+    dropData.current = { week: RANGE, stepMin: 15 }
+  })
+
+  it('one week: 5 minutes, and an off-grid 10:07 first aligns (up 10:05, down 10:10)', () => {
+    dropData.current = { week: RANGE, stepMin: 5 }
+    const offGrid = { ...lifted, start: '10:07' }
+    const up = setup()
+    up.getter(key('ArrowUp'), argsFor(offGrid))
+    expect(up.ref.current).toEqual({ date: '2026-12-03', minutes: 605 })
+    const down = setup()
+    down.getter(key('ArrowDown'), argsFor(offGrid))
+    expect(down.ref.current).toEqual({ date: '2026-12-03', minutes: 610 })
+    down.getter(key('ArrowDown'), argsFor(offGrid))
+    expect(down.ref.current).toEqual({ date: '2026-12-03', minutes: 615 })
+  })
+
+  it('three weeks: an hour per arrow', () => {
+    dropData.current = { week: RANGE, stepMin: 60 }
+    const { ref, getter } = setup()
+    getter(key('ArrowDown'), argsFor(lifted))
+    expect(ref.current).toEqual({ date: '2026-12-03', minutes: 660 })
+  })
+
+  it('reads the range live: a range widened during the drag (Fit) lets the cursor reach the new hours', () => {
+    dropData.current = { week: { startMin: 540, endMin: 900 }, stepMin: 60 }
+    const { ref, getter } = setup({ date: '2026-12-03', minutes: 540 })
+    getter(key('ArrowUp'), argsFor(lifted))
+    expect(ref.current).toEqual({ date: '2026-12-02', minutes: 840 })
+    dropData.current = { week: { startMin: 360, endMin: 1440 }, stepMin: 60 }
+    ref.current = { date: '2026-12-03', minutes: 540 }
+    getter(key('ArrowUp'), argsFor(lifted))
+    expect(ref.current).toEqual({ date: '2026-12-03', minutes: 480 })
   })
 })
 

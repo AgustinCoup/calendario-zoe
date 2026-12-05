@@ -42,15 +42,17 @@ describe('view switching', () => {
     expect(screen.queryByRole('status', { name: 'Mes mostrado' })).not.toBeInTheDocument()
   })
 
-  it('remembers the view and the timeline range', async () => {
+  it('remembers the view, the hour preset and Fit', async () => {
     const { unmount } = render(<App />)
     await userEvent.click(view('2 sem'))
-    await userEvent.click(screen.getByRole('button', { name: /Día completo/ }))
-    expect(savedPrefs()).toMatchObject({ view: 'weeks2', timelineRange: 'full' })
+    await userEvent.click(screen.getByRole('button', { name: '08–20' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ajustar a tareas' }))
+    expect(savedPrefs()).toMatchObject({ view: 'weeks2', timelineRange: 'work', timelineFit: 'fit' })
     unmount()
     render(<App />)
     expect(gridCells()).toHaveLength(14)
-    expect(screen.getByRole('button', { name: /Día completo/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: '08–20' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Ajustar a tareas' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('opens a saved week view on the week of today', () => {
@@ -159,5 +161,58 @@ describe('tasks in the week views', () => {
     cell.focus()
     await userEvent.keyboard('{Enter}')
     expect(document.querySelector('.day-panel')).not.toBeNull()
+  })
+})
+
+describe('hour range of the week views (Fixed / Fit)', () => {
+  const hoursShown = () => (document.querySelector('.day-timeline') as HTMLElement).style.getPropertyValue('--hours')
+
+  it('Fixed shows the preset: 18 hours on 06–24, 12 on 08–20', async () => {
+    seed([item('a', { start: '09:00' })], { view: 'weeks1' })
+    render(<App />)
+    expect(hoursShown()).toBe('18')
+    await userEvent.click(screen.getByRole('button', { name: '08–20' }))
+    expect(hoursShown()).toBe('12')
+  })
+
+  it('Fit narrows to the visible tasks (09:00 -> 06:00-12:00), and without timed tasks falls back to the preset', async () => {
+    seed([item('a', { start: '09:00' })], { view: 'weeks1', timelineFit: 'fit' })
+    const { unmount } = render(<App />)
+    expect(hoursShown()).toBe('6')
+    unmount()
+    seed([item('b')], { view: 'weeks1', timelineFit: 'fit', timelineRange: 'work' })
+    render(<App />)
+    expect(hoursShown()).toBe('12')
+  })
+
+  it('in Fit a keyboard drag opens the range to the union with the preset, and cancelling restores the fit', async () => {
+    seed([item('a', { start: '09:00' })], { view: 'weeks1', timelineFit: 'fit' })
+    render(<App />)
+    screen.getByTestId('task-block').focus()
+    await userEvent.keyboard('m')
+    await screen.findByText(/recogida/)
+    expect(hoursShown()).toBe('18')
+    await userEvent.keyboard('{Escape}')
+    await screen.findByText(/cancelado/)
+    expect(hoursShown()).toBe('6')
+  })
+
+  it('a stored 10:07 / 37 min task is untouched by opening the view, clicking it, and lifting and cancelling a drag', async () => {
+    seed([item('a', { start: '10:07', durationMin: 37 })], { view: 'weeks1' })
+    render(<App />)
+    const stored = () => JSON.parse(localStorage.getItem(DEFAULT_STORAGE_KEY) ?? '{}').items[0]
+    await userEvent.click(screen.getByTestId('task-block'))
+    await userEvent.keyboard('{Escape}')
+    screen.getByTestId('task-block').focus()
+    await userEvent.keyboard('m')
+    await screen.findByText(/recogida/)
+    await userEvent.keyboard('{Escape}')
+    await screen.findByText(/cancelado/)
+    await userEvent.keyboard('m')
+    await screen.findByText(/recogida/)
+    await userEvent.keyboard('{Enter}')
+    await userEvent.keyboard('r')
+    await userEvent.keyboard('{Enter}')
+    expect(stored()).toMatchObject({ start: '10:07', durationMin: 37 })
   })
 })

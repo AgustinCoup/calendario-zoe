@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Item } from '../../domain/types'
-import { TIMELINE_RANGES, layoutTimeline } from './timelineLayout'
+import { PINNED_SPAN_MIN, TIMELINE_RANGES, layoutTimeline } from './timelineLayout'
 
 const DAY = TIMELINE_RANGES.day
 const FULL = TIMELINE_RANGES.full
@@ -71,6 +71,21 @@ describe('layoutTimeline', () => {
     expect(l.a.height).toBeCloseTo(60 / SPAN)
     expect(l.b.top).toBe(0)
     expect(l.b.height).toBeGreaterThan(0)
+  })
+
+  it('offers the 08:00-20:00 preset', () => {
+    expect(TIMELINE_RANGES.work).toEqual({ startMin: 480, endMin: 1200 })
+  })
+
+  it('on 08-20 a task after the range end is pinned at the bottom edge, one pinned span tall, and one across it is cut', () => {
+    const WORK = TIMELINE_RANGES.work
+    const l = byId([task('a', '21:00', 60), task('b', '19:30', 60), task('c', '20:00', 30)], WORK)
+    expect(l.a.top + l.a.height).toBeCloseTo(1)
+    expect(l.a.height).toBeCloseTo(PINNED_SPAN_MIN / 720)
+    expect(l.c.top + l.c.height).toBeCloseTo(1)
+    expect(l.c.height).toBeGreaterThan(0)
+    expect(l.b.top).toBeCloseTo(690 / 720)
+    expect(l.b.height).toBeCloseTo(30 / 720)
   })
 
   it.each(['2026-03-29', '2026-10-25'])('is not changed by the clock change of %s', (date) => {

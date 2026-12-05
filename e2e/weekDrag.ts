@@ -1,0 +1,69 @@
+import { expect } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { STORAGE_KEY, cell, open, settled } from './helpers'
+
+/** Shared by the week drag specs (weeks-drag, weeks-precision). */
+export const DRAG_STEPS = 12
+export const MAX_ARROW_PRESSES = 12
+/** helpers.NOW is Tuesday 2026-11-24: the 1-week view shows Mon 23 - Sun 29, 06:00-24:00 over 18 hours (28 px each). */
+export const RANGE_START_MIN = 360
+export const RANGE_MINUTES = 1080
+export const HOUR_PX = 28
+
+export const storedItem = (page: Page, id: string) =>
+  page.evaluate(
+    ([key, itemId]) => JSON.parse(localStorage.getItem(key) ?? '{}').items.find((i: { id: string }) => i.id === itemId),
+    [STORAGE_KEY, id],
+  )
+
+export const block = (page: Page, date: string, id: string) => cell(page, date).locator(`[data-item-id="${id}"]`)
+
+/** View keys: '2' one week (5-minute step), '3' two weeks (15), '4' three weeks (an hour). */
+export async function openWeek(page: Page, seeds: Parameters<typeof open>[1], viewKey: '2' | '3' | '4' = '2') {
+  await open(page, seeds)
+  await page.keyboard.press(viewKey)
+  await expect(page.locator('[role="gridcell"]')).toHaveCount(7 * (Number(viewKey) - 1))
+  await settled(page)
+}
+
+/** How many hours a day's timeline shows (its `--hours`). */
+export const hoursShown = (page: Page, date: string) =>
+  cell(page, date).locator('.day-timeline').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--hours'))
+
+/** Client y of `minutes` since midnight on a day's timeline (the day must be scrolled so it is visible). */
+export async function yAt(page: Page, date: string, minutes: number) {
+  const box = (await cell(page, date).locator('.day-timeline').boundingBox())!
+  return box.y + ((minutes - RANGE_START_MIN) / RANGE_MINUTES) * box.height
+}
+
+/** A real pointer drag that grabs the block at its centre and releases with the BLOCK's top at `topY`. */
+export async function dragBlockTo(page: Page, source: Locator, target: Locator, topY: number) {
+  await source.hover()
+  const box = (await source.boundingBox())!
+  const to = (await target.boundingBox())!
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, topY + box.height / 2, { steps: DRAG_STEPS })
+  await page.mouse.up()
+}
+
+export const announcement = (page: Page) => page.locator('[role="status"]').last()
+
+/** Same as drag.spec's helper: waits for each announcement so no key is lost before dnd-kit listens. */
+export async function arrowUntil(page: Page, key: string, text: RegExp) {
+  await expect(announcement(page)).toContainText('sobre')
+  await page.evaluate(() => new Promise<void>((done) => setTimeout(done, 0)))
+  for (let i = 0; i < MAX_ARROW_PRESSES; i++) {
+    const before = (await announcement(page).textContent()) ?? ''
+    const boxBefore = JSON.stringify(await page.getByTestId('drag-preview').boundingBox())
+    await page.keyboard.press(key)
+    // A press always moves the preview; the announcement changes only when the target does. A lifted chip that
+    // overlaps its own folder tab is "over" that tab already, and its first jump lands on the tab's centre.
+    await expect
+      .poll(async () => ((await announcement(page).textContent()) ?? '') !== before || JSON.stringify(await page.getByTestId('drag-preview').boundingBox()) !== boxBefore)
+      .toBe(true)
+    // The live region may trail the move by a frame: give it a moment before judging, or the next press would overshoot.
+    await expect(announcement(page)).not.toHaveText(before, { timeout: 500 }).catch(() => undefined)
+    if (text.test((await announcement(page).textContent()) ?? '')) return
+  }
+  throw new Error(`never announced ${text} after ${MAX_ARROW_PRESSES} presses of ${key}`)
+}

@@ -1,5 +1,6 @@
 import { createContext } from 'react'
 import { DEFAULT_DURATION_MIN } from '../ui/weeks/timelineLayout'
+import { DEFAULT_DRAG_STEP_MIN } from './dragStep'
 import type { WeekTarget } from './timeDrop'
 
 export interface WeekDragValue {
@@ -11,6 +12,8 @@ export interface WeekDragValue {
   durationMin: number
   /** Saves a new duration for a timed task (the resize handle and the R key). */
   onResize: (id: string, durationMin: number) => void
+  /** The drag and resize precision of the week view on screen (spec §6.6); CalendarViews sets it from the view. */
+  stepMin: number
 }
 
 export const WeekDragContext = createContext<WeekDragValue>({
@@ -18,4 +21,5 @@ export const WeekDragContext = createContext<WeekDragValue>({
   isKeyboard: false,
   durationMin: DEFAULT_DURATION_MIN,
   onResize: () => undefined,
+  stepMin: DEFAULT_DRAG_STEP_MIN,
 })

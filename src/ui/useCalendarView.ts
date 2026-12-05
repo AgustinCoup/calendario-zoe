@@ -1,8 +1,8 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { shiftDays, weeksFrom } from '../domain/dates'
 import type { DateKey } from '../domain/types'
-import { loadTimelineRange, loadViewPref, saveTimelineRange, saveViewPref } from '../prefs/viewPref'
-import type { TimelineRangeName, ViewMode } from '../prefs/viewPref'
+import { loadTimelineFit, loadTimelineRange, loadViewPref, saveTimelineFit, saveTimelineRange, saveViewPref } from '../prefs/viewPref'
+import type { TimelineFit, TimelineRangeName, ViewMode } from '../prefs/viewPref'
 import { useViewHotkeys } from './useViewHotkeys'
 
 type Month = { year: number; monthIndex: number }
@@ -25,13 +25,14 @@ const focusIsInGrid = () => document.activeElement?.closest('[role="grid"]') != 
 
 /**
  * Which calendar view is showing (month, or 1/2/3 week rows) and what it needs: the weeks on screen, the timeline
- * range, the month the top bar names. Month -> weeks starts from the week of today; weeks -> month goes to the
- * month of the first visible row; stepping moves the anchor one week. Both view choices
+ * range (a Fixed preset, or Fit to the tasks), the month the top bar names. Month -> weeks starts from the week of today; weeks -> month goes to the
+ * month of the first visible row; stepping moves the anchor one week. The view, the preset and Fit
  * are remembered in the prefs. A view change from a focused cell leaves focus on the new grid's tab stop.
  */
 export function useCalendarView({ today, month, setMonth, hotkeysEnabled, onBeforeChange }: Options) {
   const [view, setView] = useState<ViewMode>(loadViewPref)
   const [range, setRange] = useState<TimelineRangeName>(loadTimelineRange)
+  const [fit, setFit] = useState<TimelineFit>(loadTimelineFit)
   const [anchor, setAnchor] = useState<DateKey>(today)
   const keepGridFocus = useRef(false)
   const count = WEEK_COUNT[view]
@@ -66,6 +67,10 @@ export function useCalendarView({ today, month, setMonth, hotkeysEnabled, onBefo
     setRange(next)
     saveTimelineRange(next)
   }, [])
+  const changeFit = useCallback((next: TimelineFit) => {
+    setFit(next)
+    saveTimelineFit(next)
+  }, [])
   useViewHotkeys(changeView, hotkeysEnabled)
 
   return {
@@ -73,6 +78,8 @@ export function useCalendarView({ today, month, setMonth, hotkeysEnabled, onBefo
     changeView,
     range,
     changeRange,
+    fit,
+    changeFit,
     weeks,
     shiftWeeks,
     isWeeks: count > 0,
