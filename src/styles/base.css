@@ -208,7 +208,7 @@ button { font: inherit; color: inherit; }
 /* The ink edge comes from --done-edge (folderColors.ts); focus.css composes it with the focus band. */
 .task.done { box-shadow: var(--done-edge); }
 .task.done .task-title { text-decoration: line-through; }
-.task-title { display: block; font-size: 15px; font-weight: 700; line-height: 1.1; }
+.task-title { display: block; font-size: 15px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
 .task-title em { font-style: normal; font-weight: 600; opacity: 0.8; font-size: 13px; margin-right: 5px; }
 .task-note {
   display: -webkit-box;
@@ -359,9 +359,9 @@ button { font: inherit; color: inherit; }
 .task-form input, .task-form textarea { min-width: 0; max-width: 100%; }
 .task-form .form-row > div { min-width: 0; max-width: 100%; }
 .task-form textarea { flex: 1 1 auto; flex-shrink: 1; min-height: calc(2lh + 8px); }
-/* Short viewports (e.g. 320x480) cannot fit every error plus the hint at the normal sizes, so
-   only here the form gets tighter spacing. Text stays at 12px or more (MIN_TEXT_PX). */
-@media (max-height: 560px) {
+/* Short viewports (320x480, 1024x600) cannot fit every error plus the hint at the normal sizes (Literata, the tallest
+   face, needs about 620px), so only here the form gets tighter spacing. Text stays at 12px or more (MIN_TEXT_PX). */
+@media (max-height: 640px) {
   .task-form { gap: 2px; padding: 10px 16px 10px; }
   .task-form label { margin-top: 2px; }
   .task-form input, .task-form textarea { font-size: 16px; line-height: 1.2; padding: 3px 8px; }

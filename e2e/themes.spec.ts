@@ -68,3 +68,53 @@ test('the arrows change the theme and Esc closes the panel, returning the focus 
   await page.keyboard.press('Escape')
   await expect(button).toBeFocused()
 })
+
+const FONT_CHOICES = [
+  { name: 'lora', radio: 'Lora', family: 'Lora' },
+  { name: 'literata', radio: 'Literata', family: 'Literata' },
+  { name: 'atkinson', radio: 'Atkinson Hyperlegible', family: 'Atkinson Hyperlegible' },
+] as const
+const LONG_TITLE = 'Preparar la presentación de resultados trimestrales con todos los anexos'
+const FONT_SEEDS: Seed[] = [
+  { id: 'l1', title: LONG_TITLE, date: '2026-11-24' },
+  { id: 'l2', title: 'Supercalifragilisticoespialidosoextraordinariamente', date: '2026-11-24' },
+  { id: 'l3', title: LONG_TITLE, date: '2026-11-24', start: '10:00', durationMin: 60 },
+]
+
+/** Titles that do not fit their element: a task wider than its box, or poking out of the cell that holds it. */
+const overflowingTasks = (page: Page, containerSelector: string) =>
+  page.evaluate((selector) => {
+    const problems: string[] = []
+    for (const container of Array.from(document.querySelectorAll<HTMLElement>(selector))) {
+      const box = container.getBoundingClientRect()
+      for (const task of Array.from(container.querySelectorAll<HTMLElement>('.task'))) {
+        const t = task.getBoundingClientRect()
+        if (task.scrollWidth > task.clientWidth) problems.push(`${task.textContent} scrollWidth ${task.scrollWidth} > ${task.clientWidth}`)
+        if (t.right > box.right + 0.5) problems.push(`${task.textContent} pokes out ${t.right - box.right}px`)
+      }
+    }
+    return problems
+  }, containerSelector)
+
+for (const font of FONT_CHOICES) {
+  test(`${font.name}: picked in the panel it applies at once, is saved, and long titles stay inside their month cell and week block`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await open(page, FONT_SEEDS)
+    await page.getByRole('button', { name: 'Apariencia' }).click()
+    await page.getByRole('radio', { name: font.radio }).check()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('html')).toHaveAttribute('data-font', font.name)
+    await page.evaluate(() => document.fonts.ready)
+    expect(await page.evaluate((family) => document.fonts.check(`16px "${family}"`, 'aáñ'), font.family)).toBe(true)
+    expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain(font.family)
+    // The theme is independent: it stays forest.
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'forest')
+    expect(await overflowingTasks(page, '[role="gridcell"][data-date="2026-11-24"]')).toEqual([])
+    await page.getByRole('button', { name: '1 sem', exact: true }).click()
+    await expect(page.locator('.day-timeline .task.timed').first()).toBeVisible()
+    expect(await overflowingTasks(page, '.week-cell')).toEqual([])
+    await testInfo.attach(`font-${font.name}`, { body: await page.screenshot(), contentType: 'image/png' })
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('data-font', font.name)
+  })
+}

@@ -73,11 +73,19 @@
   --focus-band: #ecd391;
   --font-display: 'IM Fell English', Georgia, serif;
   --font-body: 'Lora', Georgia, serif;
+  /* The three body faces side by side, for the font picker's previews (data-font swaps --font-body above). */
+  --font-lora: 'Lora', Georgia, serif;
+  --font-literata: 'Literata', Georgia, serif;
+  --font-atkinson: 'Atkinson Hyperlegible', Verdana, sans-serif;
   --bar-h: 28px;
   --dow-h: 14px;
   --tray-h: 26px;
   --margin: 5px;
 }
+
+/* The body font is its own choice, independent of the theme (Lora, the default, is the plain :root). */
+:root[data-font="literata"] { --font-body: 'Literata', Georgia, serif; }
+:root[data-font="atkinson"] { --font-body: 'Atkinson Hyperlegible', Verdana, sans-serif; }
 
 /*
  * "Oscuro": warm charcoal cells and panels, near-black green backdrop, cream text (--ink is the text on paper,

@@ -90,3 +90,51 @@ describe('AppearancePanel', () => {
     expect(onClose).toHaveBeenCalled()
   })
 })
+
+function FontHarness() {
+  const [theme, setTheme] = useState<ThemeName>('forest')
+  const [font, setFont] = useState<FontName>('lora')
+  return (
+    <>
+      <AppearancePanel theme={theme} font={font} onTheme={setTheme} onFont={setFont} onClose={() => {}} />
+      <output data-testid="state">{`${theme}/${font}`}</output>
+    </>
+  )
+}
+
+describe('AppearancePanel font group', () => {
+  it('has a Fuente radio group with Lora, Literata and Atkinson Hyperlegible, Lora checked', () => {
+    render(<FontHarness />)
+    const group = screen.getByRole('radiogroup', { name: 'Fuente' })
+    expect(group.querySelectorAll('input[type="radio"]')).toHaveLength(3)
+    expect(radio('Lora')).toBeChecked()
+    expect(radio('Literata')).not.toBeChecked()
+    expect(radio('Atkinson Hyperlegible')).not.toBeChecked()
+  })
+
+  it('shows each option in its own face as a preview', () => {
+    render(<FontHarness />)
+    expect(radio('Literata').closest('label')).toHaveAttribute('data-font-preview', 'literata')
+    expect(radio('Atkinson Hyperlegible').closest('label')).toHaveAttribute('data-font-preview', 'atkinson')
+  })
+
+  it('changes the font without changing the theme, and the theme without changing the font', async () => {
+    render(<FontHarness />)
+    await userEvent.click(radio('Atkinson Hyperlegible'))
+    expect(screen.getByTestId('state')).toHaveTextContent('forest/atkinson')
+    await userEvent.click(radio('Oscuro'))
+    expect(screen.getByTestId('state')).toHaveTextContent('dark/atkinson')
+    await userEvent.click(radio('Literata'))
+    expect(screen.getByTestId('state')).toHaveTextContent('dark/literata')
+  })
+
+  it('arrows move within one group only: Tab reaches the font group next', async () => {
+    render(<FontHarness />)
+    expect(radio('Bosque')).toHaveFocus()
+    await userEvent.tab()
+    expect(radio('Lora')).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(radio('Literata')).toHaveFocus()
+    expect(screen.getByTestId('state')).toHaveTextContent('forest/literata')
+  })
+})

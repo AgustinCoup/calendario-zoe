@@ -5,8 +5,16 @@ import { open } from './helpers'
 const NOTE_LIMIT = 1000
 const SIZES = [
   { name: '1280x720', width: 1280, height: 720 },
+  { name: '1024x600 (an intermediate viewport)', width: 1024, height: 600 },
   { name: '320x480 (the small viewport)', width: 320, height: 480 },
 ]
+/** Atkinson Hyperlegible is the widest of the three: the tightest form is small viewport + every error + this font. */
+const FONTS = [
+  { name: 'lora', family: 'Lora' },
+  { name: 'literata', family: 'Literata' },
+  { name: 'atkinson', family: 'Atkinson Hyperlegible' },
+] as const
+const PREFS_KEY = 'calendario-zoe:prefs:v1'
 
 /** What overflows: the form and every row of controls must fit their own box, and sit inside the viewport. */
 async function overflows(page: Page) {
@@ -29,11 +37,16 @@ async function overflows(page: Page) {
   })
 }
 
-for (const size of SIZES) {
-  test.describe(size.name, () => {
+for (const font of FONTS) for (const size of SIZES) {
+  test.describe(`${font.name} at ${size.name}`, () => {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height })
+      await page.addInitScript(([key, name]) => localStorage.setItem(key, JSON.stringify({ version: 1, font: name })), [PREFS_KEY, font.name])
       await open(page, [])
+      // The face must really be loaded and in use, or the check below would measure the fallback font.
+      await page.evaluate(() => document.fonts.ready)
+      expect(await page.evaluate((family) => document.fonts.check(`16px "${family}"`, 'aáñ'), font.family)).toBe(true)
+      expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain(font.family)
       await page.keyboard.press('n')
       await expect(page.getByRole('dialog')).toBeVisible()
       await page.getByRole('textbox', { name: 'Nota' }).fill('x'.repeat(NOTE_LIMIT))

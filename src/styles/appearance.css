@@ -66,3 +66,8 @@
 /* `.app > *` stacks every child at 1 and the calendar comes later; the bar rises above it so its panel is not covered,
    yet stays under the day panel (10), the popover (20) and the form (40). */
 .app > .topbar { z-index: 8; }
+
+/* Each font option is drawn in its own face. */
+.appearance-choice[data-font-preview="lora"] span { font-family: var(--font-lora); }
+.appearance-choice[data-font-preview="literata"] span { font-family: var(--font-literata); }
+.appearance-choice[data-font-preview="atkinson"] span { font-family: var(--font-atkinson); }
