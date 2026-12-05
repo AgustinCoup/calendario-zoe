@@ -1,4 +1,4 @@
-import { clampDuration, formatMinutes } from '../domain/duration'
+import { clampDuration, DURATION_MIN_MIN, formatMinutes, latestStartMin } from '../domain/duration'
 import { shiftDays } from '../domain/dates'
 import type { DateKey } from '../domain/types'
 import { SHIFT_STEP_MIN, snapToStep, stepFrom } from './dragStep'
@@ -23,9 +23,19 @@ export interface TimeCursor {
   minutes: number | null
 }
 
-/** Keeps a start inside the range, at least one step before its end. */
+/** Keeps a start inside the range, at least one step before its end (a pointer drop: always on the grid). */
 const intoRange = (minutes: number, range: TimeRange, step: number): number =>
   Math.min(range.endMin - step, Math.max(range.startMin, minutes))
+
+/**
+ * The hour a day change (left/right) keeps: the same one when it is inside the range (up to the latest start that
+ * leaves 5 minutes, 23:55), else the range edge the task is pinned to (start, or end minus one step).
+ */
+function dayChangeMinutes(minutes: number, range: TimeRange, step: number): number {
+  if (minutes < range.startMin) return range.startMin
+  if (minutes >= range.endMin) return range.endMin - step
+  return Math.min(minutes, range.endMin - DURATION_MIN_MIN, latestStartMin)
+}
 
 /**
  * The start a pointer released at `pointerY` stands for, on a timeline whose full-height element is `cellRect`
@@ -53,11 +63,12 @@ export function resolveTimeDrop(
 export function stepCursor(cursor: TimeCursor, code: string, isShift: boolean, range: TimeRange, step: number): TimeCursor {
   if (code === 'ArrowLeft' || code === 'ArrowRight') {
     const date = shiftDays(cursor.date, code === 'ArrowRight' ? 1 : -1)
-    return { date, minutes: cursor.minutes === null ? null : intoRange(cursor.minutes, range, step) }
+    return { date, minutes: cursor.minutes === null ? null : dayChangeMinutes(cursor.minutes, range, step) }
   }
   if (cursor.minutes === null) return { date: cursor.date, minutes: range.startMin }
-  // A task outside the visible hours (00:00-05:45 on the "day" range) first comes into range: down must go later.
-  const here = intoRange(cursor.minutes, range, step)
+  // A task outside the visible hours (00:00-05:45 on the "day" range) steps from the nearest range edge: down from
+  // before the start goes later. Inside, nothing is clamped first, so the grid point it aligns to is never skipped.
+  const here = Math.max(range.startMin, Math.min(range.endMin, cursor.minutes))
   const next = stepFrom(here, isShift ? SHIFT_STEP_MIN : step, code === 'ArrowDown' ? 1 : -1)
   if (next >= range.endMin) return { date: shiftDays(cursor.date, 1), minutes: range.startMin }
   if (next < range.startMin) return { date: shiftDays(cursor.date, -1), minutes: range.endMin - step }

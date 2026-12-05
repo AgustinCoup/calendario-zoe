@@ -197,6 +197,25 @@ describe('hour range of the week views (Fixed / Fit)', () => {
     expect(hoursShown()).toBe('6')
   })
 
+  it('in Fit stretching a block (R) opens the range to the union, and accepting or cancelling fits again', async () => {
+    seed([item('a', { start: '09:00', durationMin: 60 })], { view: 'weeks1', timelineFit: 'fit' })
+    render(<App />)
+    const block = screen.getByTestId('task-block')
+    block.focus()
+    await userEvent.keyboard('r')
+    expect(hoursShown()).toBe('18')
+    await userEvent.keyboard('{Escape}')
+    expect(hoursShown()).toBe('6')
+    block.focus()
+    await userEvent.keyboard('r')
+    for (let i = 0; i < 12; i++) await userEvent.keyboard('{ArrowDown}')
+    expect(hoursShown()).toBe('18')
+    await userEvent.keyboard('{Enter}')
+    // 09:00-11:00 now: fitted to 07:00-13:00 again (six hours).
+    expect(JSON.parse(localStorage.getItem(DEFAULT_STORAGE_KEY) ?? '{}').items[0].durationMin).toBe(120)
+    expect(hoursShown()).toBe('6')
+  })
+
   it('a stored 10:07 / 37 min task is untouched by opening the view, clicking it, and lifting and cancelling a drag', async () => {
     seed([item('a', { start: '10:07', durationMin: 37 })], { view: 'weeks1' })
     render(<App />)

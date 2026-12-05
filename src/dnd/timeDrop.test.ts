@@ -106,6 +106,28 @@ describe('stepCursor (keyboard drag in weeks)', () => {
     expect(stepCursor(at('2026-03-01', 0), 'ArrowUp', false, FULL, STEP.two)).toEqual(at('2026-02-28', 1425))
   })
 
+  it('a start in the last step of the range first aligns to the grid, never skipping that point (review fix 1)', () => {
+    const work = { startMin: 480, endMin: 1200 }
+    expect(stepCursor(at('2026-12-03', 1410), 'ArrowUp', false, DAY, STEP.three)).toEqual(at('2026-12-03', 1380))
+    expect(stepCursor(at('2026-12-03', 1410), 'ArrowDown', false, DAY, STEP.three)).toEqual(at('2026-12-04', 360))
+    expect(stepCursor(at('2026-12-03', 1170), 'ArrowUp', false, work, STEP.three)).toEqual(at('2026-12-03', 1140))
+    expect(stepCursor(at('2026-12-03', 1437), 'ArrowUp', true, DAY, STEP.one)).toEqual(at('2026-12-03', 1380))
+  })
+
+  it('a start after the range end steps from the range end (08-20, 21:00)', () => {
+    const work = { startMin: 480, endMin: 1200 }
+    expect(stepCursor(at('2026-12-03', 1260), 'ArrowUp', false, work, STEP.three)).toEqual(at('2026-12-03', 1140))
+    expect(stepCursor(at('2026-12-03', 1260), 'ArrowDown', false, work, STEP.three)).toEqual(at('2026-12-04', 480))
+  })
+
+  it('left and right keep any hour inside the range, also in its last step (review fix 2)', () => {
+    expect(stepCursor(at('2026-12-03', 1410), 'ArrowRight', false, DAY, STEP.three)).toEqual(at('2026-12-04', 1410))
+    expect(stepCursor(at('2026-12-03', 1170), 'ArrowRight', false, { startMin: 480, endMin: 1200 }, STEP.three)).toEqual(at('2026-12-04', 1170))
+    expect(stepCursor(at('2026-12-03', 1435), 'ArrowLeft', false, DAY, STEP.three)).toEqual(at('2026-12-02', 1435))
+    // Only a start with no room for 5 minutes (23:57) comes back to the latest valid one, 23:55.
+    expect(stepCursor(at('2026-12-03', 1437), 'ArrowRight', false, DAY, STEP.one)).toEqual(at('2026-12-04', 1435))
+  })
+
   it('changes day with left and right keeping the hour, even off the grid', () => {
     expect(stepCursor(at('2026-12-03', 615), 'ArrowRight', false, DAY, STEP.two)).toEqual(at('2026-12-04', 615))
     expect(stepCursor(at('2026-12-03', 615), 'ArrowLeft', false, DAY, STEP.two)).toEqual(at('2026-12-02', 615))
@@ -136,7 +158,7 @@ describe('stepCursor with a task outside the range', () => {
   })
 
   it('a 23:57 task (no room for 5 minutes) steps up from inside the day', () => {
-    expect(stepCursor(at('2026-12-03', 1437), 'ArrowUp', false, DAY, STEP.one)).toEqual(at('2026-12-03', 1430))
+    expect(stepCursor(at('2026-12-03', 1437), 'ArrowUp', false, DAY, STEP.one)).toEqual(at('2026-12-03', 1435))
     expect(stepCursor(at('2026-12-03', 1437), 'ArrowDown', false, DAY, STEP.one)).toEqual(at('2026-12-04', 360))
   })
 })

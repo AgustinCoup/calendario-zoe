@@ -14,6 +14,8 @@ export interface WeekDragValue {
   onResize: (id: string, durationMin: number) => void
   /** The drag and resize precision of the week view on screen (spec §6.6); CalendarViews sets it from the view. */
   stepMin: number
+  /** A block's resize gesture starts (true) or ends (false): in Fit the week views open the hours meanwhile. */
+  onResizeActive: (isActive: boolean) => void
 }
 
 export const WeekDragContext = createContext<WeekDragValue>({
@@ -22,4 +24,5 @@ export const WeekDragContext = createContext<WeekDragValue>({
   durationMin: DEFAULT_DURATION_MIN,
   onResize: () => undefined,
   stepMin: DEFAULT_DRAG_STEP_MIN,
+  onResizeActive: () => undefined,
 })

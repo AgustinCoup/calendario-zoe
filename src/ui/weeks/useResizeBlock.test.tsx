@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { mk, mockTimeline, pressKey as press, setupResize as setup } from '../../test-utils/resizeProbe'
 
 afterEach(() => vi.restoreAllMocks())
@@ -224,5 +224,47 @@ describe('pointer resize (bottom handle)', () => {
     fireEvent.click(handle)
     expect(onParentDown).not.toHaveBeenCalled()
     expect(onParentClick).not.toHaveBeenCalled()
+  })
+})
+
+describe('the gesture reports itself (Fit opens the hours while a block is stretched)', () => {
+  it('R starts it; Enter, Escape and blur end it, each once', () => {
+    const onActiveChange = vi.fn()
+    const { block } = setup(mk(), { onActiveChange })
+    press(block, 'r')
+    expect(onActiveChange.mock.calls).toEqual([[true]])
+    press(block, 'ArrowDown')
+    press(block, 'Enter')
+    expect(onActiveChange.mock.calls).toEqual([[true], [false]])
+    press(block, 'r')
+    press(block, 'Escape')
+    press(block, 'r')
+    fireEvent.blur(block)
+    fireEvent.blur(block)
+    expect(onActiveChange.mock.calls).toEqual([[true], [false], [true], [false], [true], [false]])
+  })
+
+  it('a pointer press starts it only once it moves past the click threshold, and the release ends it', () => {
+    mockTimeline()
+    const onActiveChange = vi.fn()
+    setup(mk(), { onActiveChange })
+    const handle = screen.getByTestId('handle')
+    fireEvent.pointerDown(handle, { clientY: 400, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: 400, pointerId: 1 })
+    expect(onActiveChange).not.toHaveBeenCalled()
+    fireEvent.pointerDown(handle, { clientY: 400, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: 440, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: 460, pointerId: 1 })
+    expect(onActiveChange.mock.calls).toEqual([[true]])
+    fireEvent.pointerUp(handle, { clientY: 460, pointerId: 1 })
+    expect(onActiveChange.mock.calls).toEqual([[true], [false]])
+  })
+
+  it('a block unmounted mid-gesture ends it', () => {
+    const onActiveChange = vi.fn()
+    const { block } = setup(mk(), { onActiveChange })
+    press(block, 'r')
+    cleanup()
+    expect(onActiveChange.mock.calls).toEqual([[true], [false]])
   })
 })

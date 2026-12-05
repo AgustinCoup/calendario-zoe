@@ -118,6 +118,16 @@ describe('createWeekKeyboardGetter uses the step and the range the week cell car
     expect(ref.current).toEqual({ date: '2026-12-03', minutes: 660 })
   })
 
+  it('three weeks: 23:30 up aligns to 23:00 and right keeps 23:30 (the last step of the range is not skipped)', () => {
+    dropData.current = { week: RANGE, stepMin: 60 }
+    const up = setup({ date: '2026-12-03', minutes: 1410 })
+    up.getter(key('ArrowUp'), argsFor(lifted))
+    expect(up.ref.current).toEqual({ date: '2026-12-03', minutes: 1380 })
+    const right = setup({ date: '2026-12-03', minutes: 1410 })
+    right.getter(key('ArrowRight'), argsFor(lifted))
+    expect(right.ref.current).toEqual({ date: '2026-12-04', minutes: 1410 })
+  })
+
   it('reads the range live: a range widened during the drag (Fit) lets the cursor reach the new hours', () => {
     dropData.current = { week: { startMin: 540, endMin: 900 }, stepMin: 60 }
     const { ref, getter } = setup({ date: '2026-12-03', minutes: 540 })

@@ -24,8 +24,8 @@ export function TaskBlock({ item, onOpen, isTabStop = false, timeline, timelineR
   const drag = useItemDraggable(item, 'grid')
   const folders = useFolders()
   const theme = useThemeColors()
-  const { onResize, stepMin } = useContext(WeekDragContext)
-  const resize = useResizeBlock(item, timelineRange, onResize, stepMin)
+  const { onResize, stepMin, onResizeActive } = useContext(WeekDragContext)
+  const resize = useResizeBlock(item, timelineRange, { onResize, stepMin, onActiveChange: onResizeActive })
   const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()
     onOpen(item.id, e.currentTarget)

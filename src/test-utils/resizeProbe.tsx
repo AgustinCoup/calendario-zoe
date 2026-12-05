@@ -17,10 +17,11 @@ export interface ProbeProps {
   isDragging?: boolean
   /** The view's drag step: 5 (one week), 15 (two weeks) or 60 (three weeks). */
   stepMin?: number
+  onActiveChange?: (isActive: boolean) => void
 }
 
-function Probe({ item, onResize, onParentDown, onParentClick, isDragging = false, stepMin = 15 }: ProbeProps) {
-  const resize = useResizeBlock(item, DAY, onResize, stepMin)
+function Probe({ item, onResize, onParentDown, onParentClick, isDragging = false, stepMin = 15, onActiveChange }: ProbeProps) {
+  const resize = useResizeBlock(item, DAY, { onResize, stepMin, onActiveChange })
   return (
     <div className="day-timeline" data-testid="timeline">
       <button data-testid="block" onKeyDown={(e) => resize.handleKey(e, isDragging)} onBlur={resize.cancel} onPointerDown={onParentDown} onClick={onParentClick}>

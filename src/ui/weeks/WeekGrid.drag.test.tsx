@@ -17,7 +17,7 @@ const TIMED = item('t', { start: '09:00', durationMin: 60 })
 const ALLDAY = item('d', { order: 0 })
 
 const renderWeeks = (items: Item[], value: Partial<WeekDragValue> = {}, range = TIMELINE_RANGES.day) => {
-  const context: WeekDragValue = { target: null, isKeyboard: false, durationMin: 60, onResize: vi.fn(), stepMin: 15, ...value }
+  const context: WeekDragValue = { target: null, isKeyboard: false, durationMin: 60, onResize: vi.fn(), stepMin: 15, onResizeActive: vi.fn(), ...value }
   render(
     <FoldersContext.Provider value={[GENERAL_FOLDER]}>
       <WeekDragContext.Provider value={context}>

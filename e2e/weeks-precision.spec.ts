@@ -121,3 +121,25 @@ test('in Fit a keyboard lift opens the hours and Escape restores them', async ({
   await expect(announcement(page)).toContainText('cancelado')
   await expect.poll(() => hoursShown(page, '2026-11-24')).toBe('6')
 })
+
+test('in Fit stretching a block past the fitted end opens the hours, saves the full length, then fits again', async ({ page }) => {
+  await openWeek(page, [{ id: 't1', title: 'Estirar', date: '2026-11-24', start: '10:00', durationMin: 60 }])
+  await page.getByRole('button', { name: 'Ajustar a tareas' }).click()
+  // 10:00-11:00 fits 07:00-13:00: the end of a 15:00 stretch would be cut without the union.
+  await expect.poll(() => hoursShown(page, '2026-11-24')).toBe('6')
+  const handle = block(page, '2026-11-24', 't1').locator('.resize-handle')
+  await handle.hover()
+  const box = (await handle.boundingBox())!
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 2 * HOUR_PX, { steps: DRAG_STEPS })
+  await expect.poll(() => hoursShown(page, '2026-11-24')).toBe('18')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 4 * HOUR_PX, { steps: DRAG_STEPS })
+  // The live block reaches 15:00 inside the opened hours (5 h of 18): not cut at the fitted 13:00.
+  const timeline = (await cell(page, '2026-11-24').locator('.day-timeline').boundingBox())!
+  const live = (await block(page, '2026-11-24', 't1').boundingBox())!
+  expect(live.height / timeline.height).toBeCloseTo(5 / 18, 1)
+  await page.mouse.up()
+  await expect.poll(async () => (await storedItem(page, 't1')).durationMin).toBe(300)
+  // 10:00-15:00 fits 09:00-16:00.
+  await expect.poll(() => hoursShown(page, '2026-11-24')).toBe('7')
+})

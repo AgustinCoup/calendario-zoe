@@ -48,6 +48,7 @@ export const collisionDetection: CollisionDetection = (args) => {
 }
 
 const NO_SENSORS: ReturnType<typeof useSensors> = []
+const ignoreResizeActive = () => undefined
 
 const itemIdOf = (event: Pick<DragEndEvent, 'active'>): string | undefined =>
   (event.active.data.current as DragData | undefined)?.itemId
@@ -127,8 +128,11 @@ export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = fal
     [items, dispatch],
   )
   const weekDrag = useMemo(
-    // The week views override stepMin with their own (CalendarViews).
-    () => ({ target, isKeyboard, durationMin: activeItem?.durationMin ?? DEFAULT_DURATION_MIN, onResize: resize, stepMin: DEFAULT_DRAG_STEP_MIN }),
+    // The week views override stepMin and onResizeActive with their own (CalendarViews).
+    () => ({
+      target, isKeyboard, durationMin: activeItem?.durationMin ?? DEFAULT_DURATION_MIN, onResize: resize,
+      stepMin: DEFAULT_DRAG_STEP_MIN, onResizeActive: ignoreResizeActive,
+    }),
     [target, isKeyboard, activeItem?.durationMin, resize],
   )
 

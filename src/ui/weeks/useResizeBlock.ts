@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { snapEnd, stepFrom } from '../../dnd/dragStep'
 import { DURATION_MAX_MIN, endTimeOf, formatDuration, latestStartMin, toMinutes } from '../../domain/duration'
@@ -7,8 +7,17 @@ import { DEFAULT_DURATION_MIN } from './timelineLayout'
 import type { TimelineRange } from './timelineLayout'
 
 const TIMELINE_SELECTOR = '.day-timeline'
+
 /** A press that moves less than this is a click, not a resize. */
 const MOVE_THRESHOLD_PX = 3
+
+export interface ResizeOptions {
+  /** Saves the accepted duration. */
+  onResize: (id: string, durationMin: number) => void
+  /** The view's drag step (spec §6.6). */
+  stepMin: number
+  onActiveChange?: (isActive: boolean) => void
+}
 
 /**
  * Changing the duration of a timed block, by pointer (the bottom-edge handle) or by keyboard (`R`, then up and
@@ -18,13 +27,10 @@ const MOVE_THRESHOLD_PX = 3
  * after 23:00 shows what is left before 24:00) and saves only when it ends somewhere else: an accept with no move
  * changes nothing, so an off-grid 37 stays 37. A start after 23:55 has no room for 5 minutes and is not resized.
  * While it lasts, `durationMin` is the live value the block draws itself with; nothing is saved until accepted.
+ * `onActiveChange` hears when a gesture starts (R, or a press that moved) and ends (accept, cancel, blur, unmount):
+ * in Fit the hours open to the Fixed preset meanwhile, as for a drag (spec §6.5-6.6), so the block is never cut.
  */
-export function useResizeBlock(
-  item: Item,
-  range: TimelineRange | undefined,
-  onResize: (id: string, durationMin: number) => void,
-  stepMin: number,
-) {
+export function useResizeBlock(item: Item, range: TimelineRange | undefined, { onResize, stepMin, onActiveChange }: ResizeOptions) {
   const [durationMin, setDurationMin] = useState<number | null>(null)
   const live = useRef<number | null>(null)
   const isPointer = useRef(false)
@@ -32,6 +38,18 @@ export function useResizeBlock(
   const press = useRef({ y: 0, durationMin: 0, isMoved: false })
   // The duration the gesture started from: accepting it unchanged saves nothing.
   const base = useRef(0)
+  // Whether the owner was told a gesture is on (so it hears exactly one end for each start).
+  const isActive = useRef(false)
+  const activeChange = useRef(onActiveChange)
+  useEffect(() => {
+    activeChange.current = onActiveChange
+  }, [onActiveChange])
+  const announce = useCallback((next: boolean) => {
+    if (isActive.current === next) return
+    isActive.current = next
+    activeChange.current?.(next)
+  }, [])
+  useEffect(() => () => announce(false), [announce])
   const start = item.start ? toMinutes(item.start) : null
   const canResize = start !== null && start <= latestStartMin && range !== undefined
   // Only read once `canResize` holds, i.e. with a start.
@@ -47,7 +65,8 @@ export function useResizeBlock(
   const cancel = useCallback(() => {
     isPointer.current = false
     set(null)
-  }, [set])
+    announce(false)
+  }, [set, announce])
   const commit = useCallback(() => {
     const value = live.current
     cancel()
@@ -56,6 +75,7 @@ export function useResizeBlock(
   const begin = () => {
     base.current = shown
     set(shown)
+    announce(true)
   }
 
   /** `isDragging`: a keyboard drag of this block is active; R then belongs to nobody (the drag keeps its arrows). */
@@ -87,6 +107,7 @@ export function useResizeBlock(
     const dy = e.clientY - press.current.y
     if (!press.current.isMoved && Math.abs(dy) <= MOVE_THRESHOLD_PX) return
     press.current.isMoved = true
+    announce(true)
     const { height } = timeline.getBoundingClientRect()
     const minutes = height > 0 ? (dy / height) * (range.endMin - range.startMin) : 0
     set(toEnd(startMin + press.current.durationMin + minutes))

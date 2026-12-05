@@ -1,4 +1,4 @@
-import { useContext, useMemo } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AnnotationStorage } from '../annotations/annotationStorage'
 import { DRAG_STEP_MIN } from '../dnd/dragStep'
@@ -31,7 +31,7 @@ interface Props {
   /** The editable annotation layer of the displayed month (month view only). */
   monthOverlay: ReactNode
   annotationStorage: AnnotationStorage
-  /** A drag (pointer or keyboard) is active: in Fit the hours open to the union with the Fixed preset. */
+  /** A drag (pointer or keyboard) is active: in Fit the hours open to the union with the Fixed preset (a resize too). */
   isDragging: boolean
 }
 
@@ -49,10 +49,19 @@ function useWeekRange(calendarView: CalendarView, items: readonly Item[], isDrag
   return useMemo(() => ({ startMin, endMin }), [startMin, endMin])
 }
 
-/** The week views' own drag precision (spec §6.6) on top of the shell's drag state; children are left as they are. */
-function WeekStep({ stepMin, children }: { stepMin: number; children: ReactNode }) {
+interface WeekStepProps {
+  stepMin: number
+  onResizeActive: (isActive: boolean) => void
+  children: ReactNode
+}
+
+/**
+ * The week views' own drag precision (spec §6.6) and resize listener on top of the shell's drag state; children
+ * are left as they are.
+ */
+function WeekStep({ stepMin, onResizeActive, children }: WeekStepProps) {
   const shell = useContext(WeekDragContext)
-  const value = useMemo(() => ({ ...shell, stepMin }), [shell, stepMin])
+  const value = useMemo(() => ({ ...shell, stepMin, onResizeActive }), [shell, stepMin, onResizeActive])
   return <WeekDragContext.Provider value={value}>{children}</WeekDragContext.Provider>
 }
 
@@ -61,10 +70,12 @@ export function CalendarViews({
   calendarView, month, items, today, onOpenDay, onOpenTask, isAnnotating, canStep, onShiftMonth, monthOverlay, annotationStorage,
   isDragging,
 }: Props) {
-  const range = useWeekRange(calendarView, items, isDragging)
+  // A block being stretched opens the Fit hours like a drag does ("soltar y estirar", spec §6.5-6.6).
+  const [isResizing, setIsResizing] = useState(false)
+  const range = useWeekRange(calendarView, items, isDragging || isResizing)
   if (calendarView.isWeeks) {
     return (
-      <WeekStep stepMin={DRAG_STEP_MIN[calendarView.weeks.length as 1 | 2 | 3]}>
+      <WeekStep stepMin={DRAG_STEP_MIN[calendarView.weeks.length as 1 | 2 | 3]} onResizeActive={setIsResizing}>
         <WeekStepper firstWeek={calendarView.weeks[0][0]} enabled={canStep} onShift={calendarView.shiftWeeks}>
           <WeekGrid
             weeks={calendarView.weeks}
