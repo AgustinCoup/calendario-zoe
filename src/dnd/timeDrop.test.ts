@@ -58,6 +58,15 @@ describe('resolveTimeDrop', () => {
       expect(resolveTimeDrop(yOf(840), row, DAY, STEP.two)).not.toEqual({ start: '14:00' })
     })
 
+    it('in an over-demanded row free hours stay reachable: the bottom is 23:xx and a free hour line lands on its hour', () => {
+      const packed = Array.from({ length: 30 }, (_, i) => task(`p${i}`, formatMinutes(540 + ((i * 2) % 56)), 5))
+      const tight = buildElasticScale(packed, DAY, 180)
+      const box = { top: 0, height: 180 }
+      expect(resolveTimeDrop(179.9, box, DAY, STEP.two, tight)).toEqual({ start: '23:45' })
+      expect(resolveTimeDrop(scaleAt(tight, 18 * 60) * 180, box, DAY, STEP.two, tight)).toEqual({ start: '18:00' })
+      expect(resolveTimeDrop(scaleAt(tight, 7 * 60) * 180, box, DAY, STEP.three, tight)).toEqual({ start: '07:00' })
+    })
+
     it('rounds on the clock grid after unscaling, and keeps the range ends', () => {
       expect(resolveTimeDrop(yOf(487), row, DAY, STEP.one, scale)).toEqual({ start: '08:05' })
       expect(resolveTimeDrop(yOf(488), row, DAY, STEP.one, scale)).toEqual({ start: '08:10' })

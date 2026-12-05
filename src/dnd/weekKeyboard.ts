@@ -10,19 +10,16 @@ import type { TimeCursor } from './timeDrop'
 import { cursorOf, weekScaleOf, weekStepOf } from './weekDrag'
 
 const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
-const VERTICAL = { ArrowDown: 1, ArrowUp: -1 } as Record<string, 1 | -1 | undefined>
 /** The all-day row sits near the top of a cell; hours spread over the rest, so each step moves the preview a little. */
 const ALL_DAY_FRACTION = 0.08
 const TIMELINE_TOP_FRACTION = 0.15
 const TIMELINE_SPAN_FRACTION = 0.7
-/** The least an up/down step moves the preview, where the row's scale squeezed the hours to nothing (over-demand). */
-const MIN_PREVIEW_STEP_PX = 1
 
 /**
  * Arrow keys for a drag that started on a week cell: up and down walk the day's hours, left and right the days
  * (spec 11.8). The time lives in `cursor`; the returned coordinates only park the preview on the target day, as
- * low as the row's scale draws the hour, and always a little away from where it was (every step moves it, so
- * dnd-kit reports and announces it, even over hours squeezed to nothing). A drag that did not start on a visible
+ * low as the row's scale draws the hour. The scale is strictly increasing (free time keeps a floor), so every step
+ * moves the preview and dnd-kit reports and announces it. A drag that did not start on a visible
  * week cell (tray chip, day panel) keeps the neighbour jumps.
  */
 export function createWeekKeyboardGetter(cursor: MutableRefObject<TimeCursor | null>): KeyboardCoordinateGetter {
@@ -46,11 +43,8 @@ export function createWeekKeyboardGetter(cursor: MutableRefObject<TimeCursor | n
     if (!rect) return undefined
     cursor.current = next
     const fraction = next.minutes === null ? ALL_DAY_FRACTION : TIMELINE_TOP_FRACTION + TIMELINE_SPAN_FRACTION * scaleAt(scale, next.minutes)
+    const centre = { x: rect.left + rect.width / 2, y: rect.top + rect.height * fraction }
     const from = { x: context.collisionRect.left + context.collisionRect.width / 2, y: context.collisionRect.top + context.collisionRect.height / 2 }
-    const parked = rect.top + rect.height * fraction
-    const direction = VERTICAL[event.code]
-    const isStill = direction !== undefined && next.date === origin.date && Math.abs(parked - from.y) < MIN_PREVIEW_STEP_PX
-    const centre = { x: rect.left + rect.width / 2, y: isStill ? from.y + direction * MIN_PREVIEW_STEP_PX : parked }
     return { x: currentCoordinates.x + centre.x - from.x, y: currentCoordinates.y + centre.y - from.y }
   }
 }

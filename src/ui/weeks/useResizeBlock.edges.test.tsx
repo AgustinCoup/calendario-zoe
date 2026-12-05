@@ -164,3 +164,66 @@ describe('the pointer goes through the row scale (spec §6.4)', () => {
     expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 180)
   })
 })
+
+describe('blocks drawn cut or pinned by a Fixed range keep their real length (relative gesture)', () => {
+  // mockTimeline: 1080 px from y 100. On 08-20 that is 1.5 px a minute; on 06-24, one.
+  const WORK = linearScale(TIMELINE_RANGES.work)
+  const DAY = linearScale(TIMELINE_RANGES.day)
+  const stretch = (from: number, to: number) => {
+    const handle = screen.getByTestId('handle')
+    fireEvent.pointerDown(handle, { clientY: from, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientY: to, pointerId: 1 })
+    return handle
+  }
+
+  it('on 08-20 a 19:00-21:00 task (drawn cut at 20:00) moved down does not shorten', () => {
+    mockTimeline()
+    const { onResize, block } = setup(mk({ start: '19:00', durationMin: 120 }), { scale: WORK, stepMin: 60 })
+    const handle = stretch(1177, 1181)
+    expect(block).toHaveTextContent('120')
+    fireEvent.pointerUp(handle, { clientY: 1181, pointerId: 1 })
+    expect(onResize).not.toHaveBeenCalled()
+  })
+
+  it('on 08-20 the same task moved up shortens by what the pointer travelled', () => {
+    mockTimeline()
+    const { onResize } = setup(mk({ start: '19:00', durationMin: 120 }), { scale: WORK, stepMin: 5 })
+    const handle = stretch(1177, 1147)
+    fireEvent.pointerUp(handle, { clientY: 1147, pointerId: 1 })
+    // 30 px up on 08-20 is 20 minutes: 21:00 -> 20:40.
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 100)
+  })
+
+  it('on 08-20 a task pinned after the range (21:00, 60 min) does not collapse to 5 minutes', () => {
+    mockTimeline()
+    const { onResize, block } = setup(mk({ start: '21:00', durationMin: 60 }), { scale: WORK, stepMin: 5 })
+    const handle = stretch(1177, 1181)
+    expect(block).toHaveTextContent('60')
+    fireEvent.pointerMove(handle, { clientY: 1162, pointerId: 1 })
+    fireEvent.pointerUp(handle, { clientY: 1162, pointerId: 1 })
+    // 15 px up is 10 minutes: ends at 21:50.
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 50)
+  })
+
+  it('on 06-24 a task pinned before the range (03:00-04:00, drawn 06:00-06:15) does not jump to 06:20', () => {
+    mockTimeline()
+    const { onResize } = setup(mk({ start: '03:00', durationMin: 60 }), { scale: DAY, stepMin: 5 })
+    const handle = stretch(112, 116)
+    fireEvent.pointerUp(handle, { clientY: 116, pointerId: 1 })
+    // 4 px is 4 minutes: 04:04, on the 5-minute grid 04:05.
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', 65)
+  })
+
+  it.each([
+    ['19:00', 120, 'work', 60, 180],
+    ['21:00', 60, 'work', 5, 65],
+    ['03:00', 60, 'day', 5, 65],
+  ] as const)('R and down on %s (%i min, %s range, step %i) gives %i', (start, durationMin, range, stepMin, expected) => {
+    const { onResize, block } = setup(mk({ start, durationMin }), { scale: linearScale(TIMELINE_RANGES[range]), stepMin })
+    press(block, 'r')
+    expect(block).toHaveTextContent(String(durationMin))
+    press(block, 'ArrowDown')
+    press(block, 'Enter')
+    expect(onResize).toHaveBeenCalledExactlyOnceWith('a', expected)
+  })
+})

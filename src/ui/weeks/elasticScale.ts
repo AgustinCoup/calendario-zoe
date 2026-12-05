@@ -6,6 +6,11 @@ import type { TimelineRange } from './timelineLayout'
 export const SEGMENT_MIN = 5
 /** One line of a block's title: what every timed block asks for, whatever its duration. */
 export const MIN_BLOCK_PX = 16
+/**
+ * The share of a row's height that always goes to time itself, evenly per minute: however crowded, free time
+ * shrinks but never vanishes (spec §6.4), so the scale stays strictly increasing and every hour can be aimed at.
+ */
+export const FREE_FLOOR_SHARE = 0.2
 
 /**
  * Spec tanda 3 §6.4: the vertical position of a minute on a week row's timelines. Not linear: stretches with
@@ -41,9 +46,10 @@ export const linearScale = (range: TimelineRange): ElasticScale => ({
 /**
  * The scale of one week row, from the timed tasks of its seven days and the height (px) its timelines have.
  * Each drawn block (`timedSpans`: cut at the range, or pinned to its edge) asks MIN_BLOCK_PX over its span, i.e.
- * MIN_BLOCK_PX / minutes px per minute; a segment needs the largest ask covering it times its minutes. Needs that do
- * not fit all shrink by one factor (never a scroll); otherwise what is left is spread evenly per minute over the
- * whole range, so free time still reads proportional. No height (unmeasured, jsdom) or no task: linear.
+ * MIN_BLOCK_PX / minutes px per minute; a segment needs the largest ask covering it times its minutes. The needs
+ * get the height less FREE_FLOOR_SHARE of it: when they need more (over-demand) they all shrink by one factor
+ * (never a scroll). What is left, at least that floor, is spread evenly per minute over the whole range, so free
+ * time still reads proportional and every segment keeps some height. No height (unmeasured, jsdom) or no task: linear.
  */
 export function buildElasticScale(timed: readonly Item[], range: TimelineRange, heightPx: number): ElasticScale {
   const spans = timedSpans(timed, range)
@@ -58,10 +64,10 @@ export function buildElasticScale(timed: readonly Item[], range: TimelineRange, 
   }
   const needs = minutes.map((m, i) => rates[i] * m)
   const demand = needs.reduce((sum, need) => sum + need, 0)
-  const total = range.endMin - range.startMin
-  const spare = (heightPx - demand) / total
-  const sizes = demand > heightPx ? needs.map((need) => need * (heightPx / demand)) : needs.map((need, i) => need + spare * minutes[i])
-  return { range, stops: stopsOf(sizes), segmentMin: SEGMENT_MIN }
+  const room = heightPx * (1 - FREE_FLOOR_SHARE)
+  const fitted = demand > room ? needs.map((need) => need * (room / demand)) : needs
+  const spare = (heightPx - Math.min(demand, room)) / (range.endMin - range.startMin)
+  return { range, stops: stopsOf(fitted.map((need, i) => need + spare * minutes[i])), segmentMin: SEGMENT_MIN }
 }
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
@@ -76,10 +82,7 @@ export function scaleAt(scale: ElasticScale, minute: number): number {
   return stops[i] + (stops[i + 1] - stops[i]) * within
 }
 
-/**
- * The minute (unrounded) drawn at `fraction` of the timeline's height. A stretch squeezed to nothing (an
- * over-demand) answers its first minute, so the inverse stays monotone.
- */
+/** The minute (unrounded) drawn at `fraction` of the timeline's height (a zero-width segment answers its start). */
 export function unscaleAt(scale: ElasticScale, fraction: number): number {
   const { range, stops, segmentMin } = scale
   const f = clamp(fraction, 0, 1)

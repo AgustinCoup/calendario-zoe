@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { cell, open, settled, tabTo, weeksSettled } from './helpers'
 import type { Seed } from './helpers'
-import { announcement, block, dragBlockTo, openWeek, storedItem, yAt } from './weekDrag'
+import { DRAG_STEPS, announcement, block, dragBlockTo, openWeek, storedItem, yAt } from './weekDrag'
 
 // Spec tanda 3 §6.1, §6.4, §6.7: week cells never scroll, hours are elastic per row, the all-day strip has a "+N más".
 // helpers.NOW is Tuesday 2026-11-24: the first row is Mon 23 Nov.
@@ -157,4 +157,39 @@ test('"+N más" in an all-day strip opens the day panel, as in the month', async
   await page.keyboard.press('Escape')
   await expect(page.locator('.day-panel')).toHaveCount(0)
   await expect(strip.getByRole('button', { name: '+2 más' })).toBeFocused()
+})
+
+test('an over-demanded row keeps every hour: lines strictly in order, a drop at the bottom is 23:00, one on a free line lands there', async ({ page }) => {
+  // Tall rows (3 weeks at 1400 px) so a free hour is a few px; two crowded hours in the first row still over-demand it.
+  await page.setViewportSize({ width: 1280, height: 1400 })
+  const second: Seed[] = CROWD.slice(0, 30).map((s, i) => ({ ...s, id: `e${i}`, date: '2026-11-27', start: `15:${s.start!.slice(3)}` }))
+  const movers: Seed[] = ['t1', 't2'].map((id, i) => ({ id, title: 'Mover', date: '2026-11-24', start: `${10 + 2 * i}:00`, durationMin: 60 }))
+  await open(page, [...CROWD, ...second, ...movers])
+  await page.keyboard.press('4')
+  await expect(page.locator('[role="gridcell"]')).toHaveCount(21)
+  await settled(page)
+  const timeline = (await cell(page, '2026-11-26').locator('.day-timeline').boundingBox())!
+  const tops = await cell(page, '2026-11-26').locator('.hour-line').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))
+  for (let i = 1; i < tops.length; i++) expect(tops[i]).toBeGreaterThan(tops[i - 1])
+  // Over-demanded: a free hour is shorter than a linear one, yet not gone.
+  const freeHour = (await yAt(page, '2026-11-26', 19 * 60)) - (await yAt(page, '2026-11-26', 18 * 60))
+  expect(freeHour).toBeLessThan(timeline.height / 18)
+  expect(freeHour).toBeGreaterThan(1)
+  // Blocks are thin in this row (their bottom 6 px is the resize handle): grab them by their top edge.
+  const dragByTop = async (id: string, date: string, topY: number) => {
+    const source = block(page, '2026-11-24', id)
+    const box = (await source.boundingBox())!
+    const to = (await cell(page, date).locator('.day-timeline').boundingBox())!
+    await source.hover({ position: { x: box.width / 2, y: 1 } })
+    await page.mouse.down()
+    await page.mouse.move(to.x + to.width / 2, topY + 1, { steps: DRAG_STEPS })
+    await page.mouse.up()
+  }
+  // Released with its top just above the timeline's bottom: the last hour.
+  await dragByTop('t1', '2026-11-26', timeline.y + timeline.height - 2)
+  await expect.poll(async () => (await storedItem(page, 't1')).date).toBe('2026-11-26')
+  expect((await storedItem(page, 't1')).start).toBe('23:00')
+  await dragByTop('t2', '2026-11-28', await yAt(page, '2026-11-28', 18 * 60))
+  await expect.poll(async () => (await storedItem(page, 't2')).date).toBe('2026-11-28')
+  expect((await storedItem(page, 't2')).start).toBe('18:00')
 })

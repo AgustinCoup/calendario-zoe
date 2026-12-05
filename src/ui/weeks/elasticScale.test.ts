@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Item } from '../../domain/types'
-import { MIN_BLOCK_PX, SEGMENT_MIN, buildElasticScale, linearScale, scaleAt, unscaleAt } from './elasticScale'
+import { FREE_FLOOR_SHARE, MIN_BLOCK_PX, SEGMENT_MIN, buildElasticScale, linearScale, scaleAt, unscaleAt } from './elasticScale'
 import { TIMELINE_RANGES } from './timelineLayout'
 
 const DAY = TIMELINE_RANGES.day
@@ -81,10 +81,31 @@ describe('buildElasticScale', () => {
     expect(scale.stops.every((s) => Number.isFinite(s))).toBe(true)
     expect(scale.stops[0]).toBe(0)
     expect(scale.stops.at(-1)).toBeCloseTo(1, 12)
-    for (let i = 1; i < scale.stops.length; i++) expect(scale.stops[i]).toBeGreaterThanOrEqual(scale.stops[i - 1])
-    // Every block shrank by the same factor: the hour holds the whole height.
-    expect(px(scale, minutesOf(9), minutesOf(10), 180)).toBeCloseTo(180)
+    // The blocks shrank by one factor into what the free-time floor leaves: the hour holds that and its own floor share.
+    const floorPerMin = (FREE_FLOOR_SHARE * 180) / SPAN
+    expect(px(scale, minutesOf(9), minutesOf(10), 180)).toBeCloseTo((1 - FREE_FLOOR_SHARE) * 180 + 60 * floorPerMin)
     expect(Number.isFinite(unscaleAt(scale, 0.5))).toBe(true)
+  })
+
+  it('never squeezes free time to nothing (spec §6.4: "todo se reduce de forma pareja"): strictly increasing and continuous', () => {
+    const crowd = Array.from({ length: 30 }, (_, i) => task(`t${i}`, clock(minutesOf(9) + (i * 2) % 56), 5))
+    const scale = buildElasticScale(crowd, DAY, 180)
+    for (let i = 1; i < scale.stops.length; i++) expect(scale.stops[i]).toBeGreaterThan(scale.stops[i - 1])
+    // Free time keeps its floor share of the height, spread evenly: 18:00-21:00 is 3/18 of that share.
+    expect(px(scale, minutesOf(18), minutesOf(21), 180)).toBeCloseTo((FREE_FLOOR_SHARE * 180 * 180) / SPAN)
+    for (let m = DAY.startMin; m <= DAY.endMin; m += 1) expect(unscaleAt(scale, scaleAt(scale, m))).toBeCloseTo(m, 6)
+    // The bottom of the timeline is 24:00, not the start of the last free stretch.
+    expect(unscaleAt(scale, 0.999)).toBeGreaterThan(minutesOf(23))
+  })
+
+  it('a row that needs more than its height less the floor shrinks its blocks; one that fits keeps them at 16 px', () => {
+    // Four distinct 15-minute slots ask 64 px: 80 px rows fit them next to a 16 px floor, 70 px rows do not.
+    const slots = ['08:00', '11:00', '14:00', '17:00'].map((start, i) => task(`s${i}`, start, 15))
+    const fits = buildElasticScale(slots, DAY, 80)
+    expect(px(fits, minutesOf(11), minutesOf(11, 15), 80)).toBeGreaterThanOrEqual(MIN_BLOCK_PX - 1e-9)
+    const tight = buildElasticScale(slots, DAY, 70)
+    expect(px(tight, minutesOf(11), minutesOf(11, 15), 70)).toBeLessThan(MIN_BLOCK_PX)
+    expect(px(tight, minutesOf(6), minutesOf(24), 70)).toBeCloseTo(70)
   })
 
   it('is monotone and invertible', () => {

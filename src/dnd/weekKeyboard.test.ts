@@ -160,11 +160,11 @@ describe('createWeekKeyboardGetter parks the preview through the row scale', () 
     expect(scaleAt(scale, 615)).not.toBeCloseTo(scaleAt(linearScale(RANGE), 615), 3)
   })
 
-  it('moves the preview on every step, even across a stretch an over-demand squeezed to nothing', () => {
-    // 30 overlapping 5-minute tasks fill 09:00-10:00 on a 180 px row: the rest of the day has no height.
+  it('moves the preview on every step, in its direction, even over the free time of an over-demanded row', () => {
+    // 30 overlapping 5-minute tasks crowd 09:00-10:00 on a 180 px row: the rest of the day keeps only its floor.
     const crowd = Array.from({ length: 30 }, (_, i) => task(`t${i}`, `09:${String((i * 2) % 56).padStart(2, '0')}`, 5))
     const scale = buildElasticScale(crowd, RANGE, 180)
-    expect(scaleAt(scale, 1200)).toBe(scaleAt(scale, 1205))
+    expect(scaleAt(scale, 1205)).toBeGreaterThan(scaleAt(scale, 1200))
     dropData.current = { week: RANGE, stepMin: 5, scale }
     const { getter } = setup({ date: '2026-12-03', minutes: 1200 })
     // The preview's centre and the sensor's coordinates move together, as in a real drag (both start at y 400).

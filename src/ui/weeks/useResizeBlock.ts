@@ -32,15 +32,21 @@ export interface ResizeOptions {
  * in Fit the hours open to the Fixed preset meanwhile, as for a drag (spec §6.5-6.6), so the block is never cut.
  * The pointer is read through the row's CURRENT `scale` (spec §6.4): the end goes to the minute drawn under it (less
  * the few px between the press and the block's drawn end), so the scale changing mid-gesture (the hours opening at
- * the threshold) never makes the end jump away from the pointer.
+ * the threshold) never makes the end jump away from the pointer. A block a Fixed range draws cut or pinned (its
+ * drawn end is not its end) moves relatively instead: its real end plus the minutes the pointer travelled on the
+ * scale, so stretching never shortens it nor snaps it to the range edge. Only Fixed ranges cut, and they do not
+ * change during a gesture, so that scale holds still.
  */
 export function useResizeBlock(item: Item, scale: ElasticScale | undefined, { onResize, stepMin, onActiveChange }: ResizeOptions) {
   const [durationMin, setDurationMin] = useState<number | null>(null)
   const live = useRef<number | null>(null)
   const isPointer = useRef(false)
   // The press: where it was (a move within the threshold is a click and changes nothing), how far below the block's
-  // drawn end it landed (`grab`, kept through the gesture) and how long the block lasted.
-  const press = useRef({ y: 0, grab: 0, durationMin: 0, isMoved: false })
+  // drawn end it landed (`grab`, kept through the gesture), how long the block lasted, and for a block drawn cut or
+  // pinned the minute under the press (`fromMinute`, the origin of the relative gesture; null otherwise).
+  const press = useRef<{ y: number; grab: number; durationMin: number; isMoved: boolean; fromMinute: number | null }>({
+    y: 0, grab: 0, durationMin: 0, isMoved: false, fromMinute: null,
+  })
   // The duration the gesture started from: accepting it unchanged saves nothing.
   const base = useRef(0)
   // Whether the owner was told a gesture is on (so it hears exactly one end for each start).
@@ -107,20 +113,29 @@ export function useResizeBlock(item: Item, scale: ElasticScale | undefined, { on
   }
 
   const timelineRect = (el: HTMLElement) => el.closest(TIMELINE_SELECTOR)?.getBoundingClientRect() ?? null
-  /** Where (client y) the block's end is drawn now, or null when the timeline cannot be measured. */
-  const drawnEndY = (el: HTMLElement, current: ElasticScale): number | null => {
+  /** The minute `clientY` points at on the timeline as `current` draws it. */
+  const minuteAt = (rect: DOMRect, clientY: number, current: ElasticScale) => unscaleAt(current, (clientY - rect.top) / rect.height)
+
+  /** The press, measured on the timeline as drawn now; a timeline that cannot be measured gives no offset. */
+  function pressAt(el: HTMLElement, clientY: number) {
     const rect = timelineRect(el)
-    if (!rect || rect.height <= 0) return null
-    return rect.top + scaleAt(current, clipToRange(startMin, startMin + shown, current.range).end) * rect.height
+    const pressed = { y: clientY, grab: 0, durationMin: shown, isMoved: false, fromMinute: null }
+    if (!rect || rect.height <= 0 || !scale) return pressed
+    const drawn = clipToRange(startMin, startMin + shown, scale.range)
+    const isCut = drawn.start !== startMin || drawn.end !== startMin + shown
+    const grab = clientY - (rect.top + scaleAt(scale, drawn.end) * rect.height)
+    return { ...pressed, grab, fromMinute: isCut ? minuteAt(rect, clientY, scale) : null }
   }
 
   const follow = (e: PointerEvent<HTMLElement>) => {
     const rect = timelineRect(e.currentTarget)
     if (!rect || !scale || !canResize) return
-    if (!press.current.isMoved && Math.abs(e.clientY - press.current.y) <= MOVE_THRESHOLD_PX) return
+    const { y, grab, durationMin: from, fromMinute } = press.current
+    if (!press.current.isMoved && Math.abs(e.clientY - y) <= MOVE_THRESHOLD_PX) return
     press.current.isMoved = true
     announce(true)
-    const rawEnd = rect.height > 0 ? unscaleAt(scale, (e.clientY - press.current.grab - rect.top) / rect.height) : startMin + press.current.durationMin
+    if (rect.height <= 0) return set(toEnd(startMin + from))
+    const rawEnd = fromMinute === null ? minuteAt(rect, e.clientY - grab, scale) : startMin + from + minuteAt(rect, e.clientY, scale) - fromMinute
     set(toEnd(rawEnd))
   }
 
@@ -132,8 +147,7 @@ export function useResizeBlock(item: Item, scale: ElasticScale | undefined, { on
       e.preventDefault()
       isPointer.current = true
       base.current = shown
-      const end = scale ? drawnEndY(e.currentTarget, scale) : null
-      press.current = { y: e.clientY, grab: end === null ? 0 : e.clientY - end, durationMin: shown, isMoved: false }
+      press.current = pressAt(e.currentTarget, e.clientY)
       e.currentTarget.setPointerCapture?.(e.pointerId)
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
