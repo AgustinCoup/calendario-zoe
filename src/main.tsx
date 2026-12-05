@@ -20,10 +20,14 @@ import './styles/postits.css'
 import './styles/burn.css'
 import './styles/focus.css'
 import './styles/motion.css'
+import './styles/appearance.css'
+import { applyAppearance, loadFont, loadTheme } from './prefs/appearancePref'
 import { initMotionPref } from './prefs/motion'
 import { App } from './ui/App'
 
 initMotionPref()
+// Before the first render: the saved theme and font are on <html> from the first paint (no forest flash).
+applyAppearance(loadTheme(), loadFont())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

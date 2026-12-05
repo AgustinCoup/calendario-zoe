@@ -1,0 +1,68 @@
+/* The appearance button sits last in the top bar; its panel hangs from it, under the bar, above the calendar. */
+.topbar .appearance { position: relative; flex-shrink: 0; }
+.topbar .appearance-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+
+.appearance-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 180px;
+  max-width: calc(100vw - 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: linear-gradient(var(--parch-hi), var(--parch-lo));
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  box-shadow: var(--panel-shadow);
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+.appearance-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 17px;
+  color: var(--ink);
+}
+.appearance-group { display: flex; flex-direction: column; gap: 4px; }
+.appearance-group-label { font-size: 12px; color: var(--ink-soft); letter-spacing: 0.04em; text-transform: uppercase; }
+.appearance-choice { display: flex; align-items: center; gap: 8px; min-height: 24px; cursor: pointer; }
+.appearance-choice input { margin: 0; accent-color: var(--ink); }
+.appearance-choice input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.appearance-panel .appearance-close {
+  align-self: flex-end;
+  width: auto;
+  height: 24px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 13px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  cursor: pointer;
+}
+.appearance-panel .appearance-close:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* `.app > *` stacks every child at 1 and the calendar comes later; the bar rises above it so its panel is not covered,
+   yet stays under the day panel (10), the popover (20) and the form (40). */
+.app > .topbar { z-index: 8; }

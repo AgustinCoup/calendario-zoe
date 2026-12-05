@@ -22,7 +22,9 @@ import { DayExpanded } from './DayExpanded'
 import { fallbackFocusTarget } from './focusFallback'
 import { FoldersContext } from './FoldersContext'
 import { ThemeContext } from '../theme/ThemeContext'
-import { DEFAULT_THEME, THEMES } from '../theme/themes'
+import { THEMES } from '../theme/themes'
+import { AppearancePanel } from './AppearancePanel'
+import { useAppearance } from './useAppearance'
 import { ItemForm } from './ItemForm'
 import { CalendarViews } from './CalendarViews'
 import { StorageBanner } from './StorageBanner'
@@ -132,9 +134,10 @@ export function App() {
   )
   const closeForm = useCallback(() => setForm(null), [])
   const createToday = useCallback(() => openCreate(today), [openCreate, today])
+  const appearance = useAppearance({ isBusy: !!day || !!open || !!form || dragActive || isFolderDialogOpen, isAnnotating })
   // N: the expanded day if there is one, else today.
   const createForDay = useCallback(() => openCreate(day?.key ?? today), [openCreate, day, today])
-  useCreateHotkey(createForDay, !form && !dragActive && !isAnnotating && !isFolderDialogOpen)
+  useCreateHotkey(createForDay, !form && !dragActive && !isAnnotating && !isFolderDialogOpen && !appearance.isOpen)
 
   const { announcement, rememberFocus } = useAnnotateFocus(isAnnotating)
   const enterAnnotate = useCallback(() => {
@@ -149,7 +152,7 @@ export function App() {
     clearPostItSelection()
   }, [clearPostItSelection])
   const toggleAnnotate = isAnnotating ? exitAnnotate : enterAnnotate
-  const isFree = !day && !open && !form && !isAnnotating && !dragActive && !isFolderDialogOpen
+  const isFree = !day && !open && !form && !isAnnotating && !dragActive && !isFolderDialogOpen && !appearance.isOpen
   const calendarView = useCalendarView({ today, month, setMonth, hotkeysEnabled: isFree, onBeforeChange: closeDay })
   useAnnotateHotkeys({
     isAnnotating,
@@ -221,7 +224,7 @@ export function App() {
 
   return (
     <FoldersContext.Provider value={folders}>
-    <ThemeContext.Provider value={THEMES[DEFAULT_THEME]}>
+    <ThemeContext.Provider value={THEMES[appearance.theme]}>
     <DndShell items={items} dispatch={dispatch} onDragActiveChange={changeDragActive} isDisabled={isAnnotating}>
       <div className="app">
         <div className="sr-only" role="status" aria-live="polite" aria-label="Estado del modo anotar">{announcement}</div>
@@ -247,6 +250,13 @@ export function App() {
           onCreate={createToday}
           isAnnotating={isAnnotating}
           onToggleAnnotate={toggleAnnotate}
+          appearance={{
+            isOpen: appearance.isOpen,
+            onToggle: appearance.toggle,
+            panel: (
+              <AppearancePanel theme={appearance.theme} font={appearance.font} onTheme={appearance.setTheme} onFont={appearance.setFont} onClose={appearance.close} />
+            ),
+          }}
           toolbar={
             <BrushToolbar
               tool={tool}

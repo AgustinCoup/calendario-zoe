@@ -209,6 +209,15 @@ El texto de lectura usa **Lora** (servida desde el propio paquete, sin CDN); *IM
 queda para el mes, los títulos grandes y los números de los días. Las fuentes se cambian en
 `src/styles/theme.css` (`--font-body`, `--font-display`).
 
+## Apariencia (tema)
+El botón **Aa**, a la derecha de la barra (no aparece en el modo anotar), abre el panel
+**Apariencia**: un cuadro no modal, sin tapar el calendario, para que veas el cambio al instante.
+En **Tema** eliges **Bosque** (el de siempre), **Oscuro** o **Azulado claro**; con las flechas te mueves
+dentro del grupo y cada elección se aplica y se guarda al momento. `Esc` o **Cerrar** lo cierran y el
+foco vuelve al botón; mientras está abierto no se pasa de mes con la rueda ni con `Re Pág` / `Av Pág`.
+Los tres temas cumplen el contraste AA. El tema se guarda en este navegador (`prefs`) y se aplica antes
+de pintar, sin parpadeo; cambiarlo nunca toca tus tareas, carpetas ni anotaciones.
+
 ## Animaciones y reducir movimiento
 Arriba a la derecha de la barra hay un botón pequeño (**◐ / ▶ / ■**) que decide si hay
 animaciones. Cada clic pasa al siguiente estado y el lector de pantalla lo anuncia:

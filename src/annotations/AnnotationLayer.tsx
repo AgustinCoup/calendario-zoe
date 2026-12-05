@@ -1,5 +1,7 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { COLOR_VARS, ERASER_CURSOR, strokeWidthPx, type Tool } from './brush'
+import { useThemeColors } from '../theme/ThemeContext'
+import { COLOR_VARS, strokeWidthPx, type Tool } from './brush'
+import { eraserCursor } from './eraserCursor'
 import { strokeToPath, type Size } from './strokePath'
 import type { AnnotationAction, BrushColor, BrushWidth, MonthAnnotations, Point, Stroke } from './types'
 import { POSTIT_HINT, POSTIT_HINT_ID, PostItNote } from './PostItNote'
@@ -74,6 +76,7 @@ export function AnnotationLayer({
   annotations, mode, movable = false, tool, monthKey, dispatch, selectedPostIt = null, onSelectPostIt, focusPostIt = null, onPostItFocused,
 }: Props) {
   const ref = useRef<SVGSVGElement>(null)
+  const theme = useThemeColors()
   const size = useLayerSize(ref)
   const { draft, hidden, handlers } = useDrawing({
     mode, tool, strokes: annotations.strokes, size, dispatch, resetKey: monthKey,
@@ -93,7 +96,7 @@ export function AnnotationLayer({
       data-testid="annotation-layer"
       data-active={mode}
       data-tool={tool.kind}
-      style={mode && tool.kind === 'eraser' ? { cursor: ERASER_CURSOR } : undefined}
+      style={mode && tool.kind === 'eraser' ? { cursor: eraserCursor(theme.name) } : undefined}
       viewBox={`0 0 ${size.w} ${size.h}`}
       aria-hidden="true"
       {...handlers}

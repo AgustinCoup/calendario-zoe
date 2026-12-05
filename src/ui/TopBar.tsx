@@ -20,9 +20,11 @@ interface Props {
   views?: ReactNode
   /** A week view shows: the arrows step weeks (the caller's onShift) and annotating is unavailable. */
   isWeekView?: boolean
+  /** The appearance button (and, while open, its panel); it gives way to the brush strip while annotating. */
+  appearance?: { isOpen: boolean; onToggle: () => void; panel: ReactNode }
 }
 
-export function TopBar({ month, onShift, onCreate, isAnnotating, onToggleAnnotate, toolbar, views, isWeekView = false }: Props) {
+export function TopBar({ month, onShift, onCreate, isAnnotating, onToggleAnnotate, toolbar, views, isWeekView = false, appearance }: Props) {
   return (
     <header className="topbar" data-annotating={isAnnotating}>
       <div className="nav">
@@ -49,6 +51,22 @@ export function TopBar({ month, onShift, onCreate, isAnnotating, onToggleAnnotat
       </button>
       {isAnnotating && toolbar}
       <MotionToggle />
+      {!isAnnotating && appearance && (
+        <div className="appearance">
+          <button
+            type="button"
+            className="appearance-toggle"
+            aria-label="Apariencia"
+            aria-haspopup="dialog"
+            aria-expanded={appearance.isOpen}
+            title="Apariencia: tema y fuente"
+            onClick={appearance.onToggle}
+          >
+            <span aria-hidden="true">Aa</span>
+          </button>
+          {appearance.isOpen && appearance.panel}
+        </div>
+      )}
     </header>
   )
 }

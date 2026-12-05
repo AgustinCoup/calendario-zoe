@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { readStyle } from '../test-utils/cssSource'
+import { ThemeContext } from '../theme/ThemeContext'
+import { THEMES } from '../theme/themes'
 import { AnnotationLayer } from './AnnotationLayer'
+import { eraserCursor } from './eraserCursor'
 import { DEFAULT_TOOL, type Tool } from './brush'
 import { makeStroke } from './fixtures'
 import type { AnnotationAction, MonthAnnotations, Stroke } from './types'
@@ -185,6 +188,17 @@ describe('eraser', () => {
     fireEvent.pointerDown(layer, at(300, 100))
     fireEvent.pointerUp(layer, at(300, 100))
     expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('draws the eraser cursor in the colours of the active theme', () => {
+    const view = render(
+      <ThemeContext.Provider value={THEMES.dark}>
+        <AnnotationLayer annotations={EMPTY} mode tool={eraser} dispatch={vi.fn()} />
+      </ThemeContext.Provider>,
+    )
+    const layer = view.getAllByTestId('annotation-layer')[0] as HTMLElement
+    expect(layer.getAttribute('style')).toContain('%23efe4cb')
+    expect(eraserCursor('dark')).toContain('%23efe4cb')
   })
 
   it('marks the layer with the eraser tool for its cursor', () => {

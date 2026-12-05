@@ -60,3 +60,40 @@ describe('TopBar animation switch', () => {
     expect(strip.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
+
+describe('TopBar appearance button', () => {
+  const bar = (props: { isAnnotating?: boolean; onToggle?: () => void; isOpen?: boolean }) => (
+    <TopBar
+      month={{ year: 2026, monthIndex: 10 }}
+      onShift={() => {}}
+      onCreate={() => {}}
+      isAnnotating={props.isAnnotating ?? false}
+      onToggleAnnotate={() => {}}
+      appearance={{ isOpen: props.isOpen ?? false, onToggle: props.onToggle ?? (() => {}), panel: <div data-testid="panel" /> }}
+    />
+  )
+
+  it('is a button named Apariencia that toggles the panel', async () => {
+    const onToggle = vi.fn()
+    render(bar({ onToggle }))
+    const button = screen.getByRole('button', { name: 'Apariencia' })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog')
+    await userEvent.click(button)
+    expect(onToggle).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the panel only when open', () => {
+    const { rerender } = render(bar({}))
+    expect(screen.queryByTestId('panel')).not.toBeInTheDocument()
+    rerender(bar({ isOpen: true }))
+    expect(screen.getByTestId('panel')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Apariencia' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('is hidden in annotate mode, where the brush strip owns the bar', () => {
+    render(bar({ isAnnotating: true, isOpen: true }))
+    expect(screen.queryByRole('button', { name: 'Apariencia' })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('panel')).not.toBeInTheDocument()
+  })
+})

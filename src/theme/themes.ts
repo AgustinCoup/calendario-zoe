@@ -5,6 +5,8 @@ export type ThemeName = 'forest' | 'dark' | 'blue'
 
 /** The colours the TypeScript colour maths needs; everything else is a CSS token in theme.css (a test keeps both equal). */
 export interface ThemeColors {
+  /** Which theme this is (a component that cannot read CSS variables, such as a data-URI cursor, picks its colours by it). */
+  name: ThemeName
   /** Plain parchment: a day with no pending tasks (`--parch`). */
   parch: string
   /** A day with no tasks at all (`--empty`). */
@@ -27,6 +29,7 @@ const freeze = (theme: ThemeColors): ThemeColors => Object.freeze({ ...theme, pa
 
 /** `PARCHMENT` stays in the domain module (domain must not depend on the UI); a test keeps it equal to `--parch`. */
 const FOREST = freeze({
+  name: 'forest',
   parch: PARCHMENT,
   empty: '#d3c59f',
   dimTarget: '#4a6a40',
@@ -43,6 +46,7 @@ const FOREST = freeze({
  * x0.95) so the cream text keeps AA on them.
  */
 const DARK = freeze({
+  name: 'dark',
   parch: '#2e2a24',
   empty: '#25221d',
   dimTarget: '#1d281b',
@@ -62,6 +66,7 @@ const DARK = freeze({
  * (chroma x0.92 dark, x0.9 light), the dark colours slightly deeper (L 0.47), the light ones slightly lighter (L 0.775).
  */
 const BLUE = freeze({
+  name: 'blue',
   parch: '#dbe3ea',
   empty: '#cdd7e0',
   dimTarget: '#3a4f66',
