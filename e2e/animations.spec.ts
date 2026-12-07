@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { cell, open } from './helpers'
+import { cell, open, settled } from './helpers'
 
 const TODAY = '2026-11-24'
 const EMBER_COUNT = 14
@@ -145,5 +145,116 @@ test.describe('the animation switch in the top bar', () => {
     expect(bar!.height).toBe(28)
     await switchButton(page).click()
     await expect(switchButton(page)).toHaveAccessibleName('Animaciones: activadas')
+  })
+})
+
+/*
+ * Spec tanda 3 §9.4-9.6: the view switch and the theme change run as View Transitions (their pseudo-element
+ * animations show up in document.getAnimations()); the layers leave with an exit. A recorder samples every frame, so
+ * a 200 ms animation is never missed; the end state is read once everything is still.
+ */
+const watchViewTransitions = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __vt: string[] }
+    w.__vt = []
+    const tick = () => {
+      for (const a of document.getAnimations()) {
+        const pseudo = (a.effect as KeyframeEffect | null)?.pseudoElement
+        if (pseudo?.startsWith('::view-transition') && !w.__vt.includes(pseudo)) w.__vt.push(pseudo)
+      }
+      requestAnimationFrame(tick)
+    }
+    tick()
+  })
+const viewTransitions = (page: Page) => page.evaluate(() => (window as unknown as { __vt: string[] }).__vt)
+const gridCells = (page: Page) => page.locator('[role="gridcell"]')
+
+async function chooseDark(page: Page) {
+  await page.getByRole('button', { name: 'Apariencia' }).click()
+  await page.getByRole('radio', { name: 'Oscuro' }).check()
+}
+
+test.describe('view, theme and closing animations, motion allowed', () => {
+  test.beforeEach(({ page }) => start(page, 'no-preference'))
+
+  test('a view switch cross-fades the calendar area and ends in the new view', async ({ page }) => {
+    await watchViewTransitions(page)
+    await page.keyboard.press('3')
+    await expect.poll(() => viewTransitions(page)).toContain('::view-transition-new(calendar)')
+    expect(await viewTransitions(page)).toContain('::view-transition-old(calendar)')
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-vt'))
+    await settled(page)
+    await expect(gridCells(page)).toHaveCount(14)
+    await expect(page.getByRole('button', { name: '2 sem' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('a theme change cross-fades the whole page and ends in the new theme', async ({ page }) => {
+    await watchViewTransitions(page)
+    await chooseDark(page)
+    await expect.poll(() => viewTransitions(page)).toContain('::view-transition-new(root)')
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-vt'))
+    await settled(page)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  })
+
+  test('two quick view switches end in the last one', async ({ page }) => {
+    await page.keyboard.press('3')
+    await page.keyboard.press('4')
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-vt'))
+    await settled(page)
+    await expect(gridCells(page)).toHaveCount(21)
+  })
+
+  test('the popover leaves with pop-out, inert, with focus already back on its task', async ({ page }) => {
+    const task = cell(page, TODAY).locator('[data-item-id="t1"]')
+    await task.click()
+    await expect(page.locator('.popover')).toBeVisible()
+    await page.keyboard.press('Escape')
+    const leaving = page.locator('.popover[data-closing="true"]')
+    await expect(leaving).toHaveAttribute('inert', '')
+    await expect(leaving).toHaveAttribute('aria-hidden', 'true')
+    expect(await running(page)).toContain('pop-out')
+    await expect(task).toBeFocused()
+    await expect(page.locator('.popover')).toHaveCount(0)
+  })
+
+  test('the day panel shrinks back with a clip-path, focus already on its cell', async ({ page }) => {
+    await cell(page, TODAY).click({ position: { x: 5, y: 5 } })
+    await expect(page.locator('.day-panel')).toBeVisible()
+    await settled(page)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.day-backdrop[data-closing="true"]')).toHaveAttribute('inert', '')
+    await expect(cell(page, TODAY)).toBeFocused()
+    await expect.poll(() => page.locator('.day-panel').evaluate((el) => getComputedStyle(el).clipPath)).toMatch(/^inset\(/)
+    await expect(page.locator('.day-panel')).toHaveCount(0)
+  })
+
+  test('the form leaves with an animation and the task list is right afterwards', async ({ page }) => {
+    await page.keyboard.press('n')
+    await page.getByRole('dialog').getByLabel('Título').fill('Nueva')
+    await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()
+    const leaving = page.locator('.form-backdrop[data-closing="true"]')
+    await expect(leaving).toHaveAttribute('inert', '')
+    expect(await running(page)).toContain('pop-out')
+    await expect(page.locator('.form-backdrop')).toHaveCount(0)
+    await expect(page.getByText('Nueva').first()).toBeVisible()
+  })
+})
+
+test.describe('view, theme and closing animations, motion off', () => {
+  test.beforeEach(({ page }) => start(page, 'reduce'))
+
+  test('a view switch and a theme change are instant: no view transition, no exit', async ({ page }) => {
+    await watchViewTransitions(page)
+    await page.keyboard.press('3')
+    await expect(gridCells(page)).toHaveCount(14)
+    await chooseDark(page)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await page.keyboard.press('Escape')
+    await cell(page, TODAY).locator('[data-item-id="t1"]').click()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.popover')).toHaveCount(0)
+    expect(await viewTransitions(page)).toEqual([])
+    await expect(page.locator('html')).not.toHaveAttribute('data-vt', /.*/)
   })
 })

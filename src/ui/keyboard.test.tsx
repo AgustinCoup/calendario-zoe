@@ -7,6 +7,11 @@ import type { Item } from '../domain/types'
 import { DEFAULT_STORAGE_KEY } from '../storage/itemStorage'
 import { App } from './App'
 import { MonthGrid } from './MonthGrid'
+import { applyMotionPref } from '../prefs/motion'
+
+// Layers leave at once here; their exit has its own tests (App.layers.test.tsx).
+beforeEach(() => applyMotionPref('off'))
+afterEach(() => delete document.documentElement.dataset.motion)
 
 const NOV = { year: 2026, monthIndex: 10 }
 const TODAY = '2026-11-24'

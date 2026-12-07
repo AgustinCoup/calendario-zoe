@@ -1,5 +1,5 @@
 import { useDndContext } from '@dnd-kit/core'
-import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { MouseEvent } from 'react'
 import { format } from 'date-fns'
@@ -28,6 +28,8 @@ interface Props {
   isTopLayer?: boolean
   onOpenTask: (id: string, anchor: HTMLElement) => void
   onCreate: (dateKey: DateKey) => void
+  /** The exit is playing: the panel is inert and hidden from assistive technology, focus has already left it. */
+  isClosing?: boolean
 }
 
 function DayItem({ item, onOpen }: { item: Item; onOpen: Props['onOpenTask'] }) {
@@ -95,29 +97,35 @@ function DayList({ items, onOpen }: ListProps) {
 }
 
 export function DayExpanded(props: Props) {
-  const { dateKey, items, onClose, originRect, opener, isTopLayer: isTopLayerProp = true, onOpenTask, onCreate } = props
+  const { dateKey, items, onClose, originRect, opener, isTopLayer: isTopLayerProp = true, onOpenTask, onCreate, isClosing = false } = props
   // While a drag is live Esc belongs to the drag (it cancels it), not to the panel.
-  const isTopLayer = isTopLayerProp && !useDndContext().active
+  const isTopLayer = isTopLayerProp && !isClosing && !useDndContext().active
   const headingId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const pressedOnBackdrop = useRef(false)
-  const mode = useGrowFrom(panelRef, contentRef, originRect)
+  const mode = useGrowFrom(panelRef, contentRef, originRect, isClosing)
   const sorted = useMemo(() => sortItems(items), [items])
 
-  useEffect(() => {
-    const panel = panelRef.current
-    panel?.focus()
-    return () => {
-      // Only when focus is lost: a click on another control (e.g. the month arrows) keeps it.
-      const active = document.activeElement
-      const isLost = !active || active === document.body || panel?.contains(active)
-      if (!isLost) return
-      const cell = document.querySelector<HTMLElement>(`[role="gridcell"][data-date="${dateKey}"]`)
-      const target = opener?.isConnected ? opener : (cell ?? document.querySelector<HTMLElement>('[role="grid"]'))
-      target?.focus()
-    }
+  // Focus goes back to the opener the moment the close starts (not when the exit ends), and again on unmount.
+  const returnFocus = useCallback(() => {
+    // Only when focus is lost: a click on another control (e.g. the month arrows) keeps it.
+    const active = document.activeElement
+    const isLost = !active || active === document.body || panelRef.current?.contains(active)
+    if (!isLost) return
+    const cell = document.querySelector<HTMLElement>(`[role="gridcell"][data-date="${dateKey}"]`)
+    const target = opener?.isConnected ? opener : (cell ?? document.querySelector<HTMLElement>('[role="grid"]'))
+    target?.focus()
   }, [opener, dateKey])
+
+  useEffect(() => {
+    panelRef.current?.focus()
+    return returnFocus
+  }, [returnFocus])
+
+  useLayoutEffect(() => {
+    if (isClosing) returnFocus()
+  }, [isClosing, returnFocus])
 
   useEffect(() => {
     if (!isTopLayer) return
@@ -138,7 +146,14 @@ export function DayExpanded(props: Props) {
   const title = format(parseDateKey(dateKey), "EEEE d 'de' MMMM", { locale: es })
 
   return createPortal(
-    <div className="day-backdrop" onMouseDown={onBackdropDown} onClick={onBackdropClick}>
+    <div
+      className="day-backdrop"
+      data-closing={isClosing || undefined}
+      inert={isClosing}
+      aria-hidden={isClosing || undefined}
+      onMouseDown={onBackdropDown}
+      onClick={onBackdropClick}
+    >
       <div
         ref={panelRef}
         className="day-panel"

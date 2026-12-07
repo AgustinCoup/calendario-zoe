@@ -18,17 +18,16 @@ import { useAnnotateFocus } from '../annotations/useAnnotateFocus'
 import { useAnnotateHotkeys } from '../annotations/useAnnotateHotkeys'
 import { useAnnotations } from '../annotations/useAnnotations'
 import { usePostIts } from '../annotations/usePostIts'
-import { DayExpanded } from './DayExpanded'
 import { fallbackFocusTarget } from './focusFallback'
 import { FoldersContext } from './FoldersContext'
 import { ThemeContext } from '../theme/ThemeContext'
 import { THEMES } from '../theme/themes'
 import { AppearancePanel } from './AppearancePanel'
 import { useAppearance } from './useAppearance'
-import { ItemForm } from './ItemForm'
+import { DayLayer, FormLayer, PopoverLayer } from './Layers'
+import type { FormState, OpenDay } from './Layers'
 import { CalendarViews } from './CalendarViews'
 import { StorageBanner } from './StorageBanner'
-import { TaskPopover } from './TaskPopover'
 import { FolderStrip } from './FolderStrip'
 import type { DeleteMode } from './FolderDeleteDialog'
 import { BurnLayer } from './burn/BurnLayer'
@@ -48,9 +47,6 @@ const currentMonth = () => {
   const now = new Date()
   return { year: now.getFullYear(), monthIndex: now.getMonth() }
 }
-
-type OpenDay = { key: DateKey; opener: HTMLElement; rect: DOMRect }
-type FormState = { key: string; initial?: Item; defaultDate: string | null }
 
 export function App() {
   const { items, folders, dispatch, storageIssue, startFresh, backupOk } = useItems(storage)
@@ -91,7 +87,6 @@ export function App() {
     }
   }, [])
   const [day, setDay] = useState<OpenDay | null>(null)
-  const dayItems = useMemo(() => (day ? visibleItems.filter((i) => i.date === day.key) : []), [visibleItems, day])
   const closeDay = useCallback(() => {
     setOpen(null)
     setDay(null)
@@ -116,7 +111,7 @@ export function App() {
   // A form that is already open is never replaced; each target gets its own key so state resets.
   const openForm = useCallback((next: { initial?: Item; defaultDate: string | null }) => {
     setOpen(null)
-    setForm((current) => current ?? { ...next, key: next.initial?.id ?? `new-${++formCount.current}` })
+    setForm((current) => current ?? { ...next, key: `${next.initial?.id ?? 'new'}-${++formCount.current}` })
   }, [])
   // While a drag is live the sensor listens to Space/Enter/Esc: no form may open on top of it.
   const isDragging = useRef(false)
@@ -254,7 +249,7 @@ export function App() {
             isOpen: appearance.isOpen,
             onToggle: appearance.toggle,
             panel: (
-              <AppearancePanel theme={appearance.theme} font={appearance.font} onTheme={appearance.setTheme} onFont={appearance.setFont} onClose={appearance.close} />
+              <AppearancePanel theme={appearance.chosenTheme} font={appearance.font} onTheme={appearance.setTheme} onFont={appearance.setFont} onClose={appearance.close} />
             ),
           }}
           toolbar={
@@ -296,30 +291,15 @@ export function App() {
             />
           }
         />
-        {day && (
-          <DayExpanded
-            dateKey={day.key}
-            items={dayItems}
-            originRect={day.rect}
-            opener={day.opener}
-            isTopLayer={!open && !form}
-            onClose={closeDay}
-            onOpenTask={openTask}
-            onCreate={openCreate}
-          />
-        )}
-        {open && openItem && (
-          <TaskPopover
-            item={openItem}
-            anchor={open.anchor}
-            dispatch={dispatch}
-            onRemove={removeTask}
-            onClose={closePopover}
-            onEdit={(item) => {
-              openForm({ initial: item, defaultDate: item.date })
-            }}
-          />
-        )}
+        <DayLayer day={day} items={visibleItems} isTopLayer={!open && !form} onClose={closeDay} onOpenTask={openTask} onCreate={openCreate} />
+        <PopoverLayer
+          open={open}
+          items={items}
+          dispatch={dispatch}
+          onRemove={removeTask}
+          onClose={closePopover}
+          onEdit={(item) => openForm({ initial: item, defaultDate: item.date })}
+        />
         <FolderStrip
           items={items}
           activeFolderId={activeFolderId}
@@ -333,16 +313,7 @@ export function App() {
           isLayerOpen={!!form || !!open || !!day}
           onDialogChange={setIsFolderDialogOpen}
         />
-        {form && (
-          <ItemForm
-            key={form.key}
-            initial={form.initial}
-            defaultDate={form.defaultDate}
-            defaultFolderId={activeFolderId ?? undefined}
-            onSubmit={submitForm}
-            onCancel={closeForm}
-          />
-        )}
+        <FormLayer form={form} defaultFolderId={activeFolderId ?? undefined} onSubmit={submitForm} onCancel={closeForm} />
       </div>
     </DndShell>
     </ThemeContext.Provider>

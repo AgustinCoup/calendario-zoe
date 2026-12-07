@@ -36,25 +36,29 @@ export async function open(page: Page, seeds: Seed[], extraFolders: object[] = [
 
 /**
  * Waits until nothing moves: no transition (grid weights, elastic hours, notes), no task sliding to its place, and no
- * carousel step (inside a step nothing transitions, so a step alone must be waited for), so cells are not measured or
+ * carousel step (inside a step nothing transitions, so a step alone must be waited for), and no view/theme transition, so cells are not measured or
  * hit while moving.
  */
 export const settled = (page: Page) =>
   page.waitForFunction(
     () =>
       !document.getAnimations().some((a) => a instanceof CSSTransition || a.playState === 'running') &&
-      document.querySelector('.pager-track[data-stepping="true"]') === null,
+      document.querySelector('.pager-track[data-stepping="true"]') === null &&
+      // A view or theme switch is a View Transition: the page is a picture until it ends (nothing can be hit).
+      !document.documentElement.hasAttribute('data-vt'),
   )
 
-/** Waits until a month step (the 360 ms page turn) is over: one month mounted, annotation layer back. */
+/** Waits until a month step (the 360 ms page turn) and any view switch are over: one month mounted, annotation layer back. */
 export const monthSettled = (page: Page) =>
-  page.waitForFunction(() => document.querySelector('.pager-track[data-stepping="true"]') === null)
+  page.waitForFunction(
+    () => document.querySelector('.pager-track[data-stepping="true"]') === null && !document.documentElement.hasAttribute('data-vt'),
+  )
 
 /** Waits until the week carousel is still: no gesture followed, no step sliding, one pane of rows mounted. */
 export const weeksSettled = (page: Page) =>
   page.waitForFunction(() => {
     const track = document.querySelector('.weeks-wrap .pager-track')
-    return track !== null && track.getAttribute('data-stepping') === 'false' && track.getAnimations().length === 0
+    return track !== null && track.getAttribute('data-stepping') === 'false' && track.getAnimations().length === 0 && !document.documentElement.hasAttribute('data-vt')
   })
 
 /**

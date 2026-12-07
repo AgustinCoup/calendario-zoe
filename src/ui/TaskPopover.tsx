@@ -44,9 +44,11 @@ interface Props {
   onRemove?: (item: Item, anchor: HTMLElement) => void
   onClose: () => void
   onEdit: (item: Item) => void
+  /** The exit is playing: the popover is inert and hidden from assistive technology, focus has already left it. */
+  isClosing?: boolean
 }
 
-export function TaskPopover({ item, anchor, dispatch, onRemove, onClose, onEdit }: Props) {
+export function TaskPopover({ item, anchor, dispatch, onRemove, onClose, onEdit, isClosing = false }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
   const [isConfirming, setIsConfirming] = useState(false)
@@ -57,19 +59,20 @@ export function TaskPopover({ item, anchor, dispatch, onRemove, onClose, onEdit 
 
   const place = useCallback(() => {
     const el = ref.current
-    if (!el) return
+    if (!el || isClosing) return
     if (!anchor.isConnected) return onClose()
     const { offsetWidth: w, offsetHeight: h } = el
     setPos(
       popoverPosition(anchor.getBoundingClientRect(), { w, h }, { w: window.innerWidth, h: window.innerHeight }),
     )
-  }, [anchor, onClose])
+  }, [anchor, onClose, isClosing])
 
   // Runs after every render: a popover whose anchor was unmounted closes itself.
   useLayoutEffect(() => {
+    if (isClosing) return
     if (!anchor.isConnected) return onClose()
     place()
-  }, [anchor, isConfirming, item, onClose, place])
+  }, [anchor, isConfirming, item, onClose, place, isClosing])
 
   useEffect(() => {
     window.addEventListener('resize', place)
@@ -80,20 +83,28 @@ export function TaskPopover({ item, anchor, dispatch, onRemove, onClose, onEdit 
     }
   }, [place])
 
-  useEffect(() => {
-    ref.current?.querySelector<HTMLElement>('button')?.focus()
-    return () => {
-      // Never steal focus that already sits on another control (e.g. the month arrows): act only when it is lost.
-      const active = document.activeElement
-      const isLost = !active || active === document.body || ref.current?.contains(active)
-      if (!isLost) return
-      // The anchor is gone when its item was deleted or the month changed: land on the open day panel, else the grid.
-      if (anchor.isConnected) return anchor.focus()
-      fallbackFocusTarget()?.focus()
-    }
+  // Focus goes back the moment the close starts (not when the exit ends), and again on unmount.
+  const returnFocus = useCallback(() => {
+    // Never steal focus that already sits on another control (e.g. the month arrows): act only when it is lost.
+    const active = document.activeElement
+    const isLost = !active || active === document.body || ref.current?.contains(active)
+    if (!isLost) return
+    // The anchor is gone when its item was deleted or the month changed: land on the open day panel, else the grid.
+    if (anchor.isConnected) return anchor.focus()
+    fallbackFocusTarget()?.focus()
   }, [anchor])
 
   useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('button')?.focus()
+    return returnFocus
+  }, [returnFocus])
+
+  useLayoutEffect(() => {
+    if (isClosing) returnFocus()
+  }, [isClosing, returnFocus])
+
+  useEffect(() => {
+    if (isClosing) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     const onDown = (e: MouseEvent) => {
       const target = e.target as Node
@@ -105,7 +116,7 @@ export function TaskPopover({ item, anchor, dispatch, onRemove, onClose, onEdit 
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('mousedown', onDown)
     }
-  }, [anchor, onClose])
+  }, [anchor, onClose, isClosing])
 
   const handleFinish = () => {
     if (!item.done) burstEmbers(anchor.getBoundingClientRect())
@@ -131,6 +142,9 @@ export function TaskPopover({ item, anchor, dispatch, onRemove, onClose, onEdit 
       className="popover"
       role="dialog"
       aria-label={item.title}
+      data-closing={isClosing || undefined}
+      inert={isClosing}
+      aria-hidden={isClosing || undefined}
       style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
     >
       <h2 className="pop-title">{item.title}</h2>

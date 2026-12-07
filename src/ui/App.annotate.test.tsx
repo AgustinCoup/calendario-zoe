@@ -3,6 +3,11 @@ import { GENERAL_FOLDER } from '../domain/folders'
 import userEvent from '@testing-library/user-event'
 import { DEFAULT_STORAGE_KEY } from '../storage/itemStorage'
 import { App } from './App'
+import { applyMotionPref } from '../prefs/motion'
+
+// Layers leave at once here; their exit has its own tests (App.layers.test.tsx).
+beforeEach(() => applyMotionPref('off'))
+afterEach(() => delete document.documentElement.dataset.motion)
 
 const RECT = { left: 0, top: 0, width: 1000, height: 500, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}) }
 

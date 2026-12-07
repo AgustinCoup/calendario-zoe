@@ -4,6 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { todayKey } from '../domain/dates'
 import { DEFAULT_STORAGE_KEY } from '../storage/itemStorage'
 import { App } from './App'
+import { applyMotionPref } from '../prefs/motion'
+
+// Layers leave at once here; their exit has its own tests (App.layers.test.tsx).
+beforeEach(() => applyMotionPref('off'))
+afterEach(() => delete document.documentElement.dataset.motion)
 
 const stored = () => JSON.parse(localStorage.getItem(DEFAULT_STORAGE_KEY) ?? '{"items":[]}').items
 const dialog = () => screen.getByRole('dialog')

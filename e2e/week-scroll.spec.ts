@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { cell, firstRowDate, followed, open, tabTo, watchFollow, weeksSettled } from './helpers'
+import { cell, firstRowDate, followed, open, settled, tabTo, watchFollow, weeksSettled } from './helpers'
 
 // helpers.NOW is Tuesday 2026-11-24: the first row is Mon 23 Nov. One step = 7 days.
 const SEEDS = [
@@ -32,6 +32,7 @@ test.beforeEach(async ({ page }) => {
   await open(page, SEEDS)
   await page.keyboard.press('3')
   await expect(page.locator('[role="gridcell"]')).toHaveCount(14)
+  await settled(page) // the view switch is a View Transition: the page cannot be hit until it ends
 })
 
 test('one wheel notch advances exactly one week, downward = future, and the label follows the first row', async ({ page }) => {

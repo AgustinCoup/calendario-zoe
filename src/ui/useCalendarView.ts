@@ -1,9 +1,10 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { shiftDays, weeksFrom } from '../domain/dates'
 import type { DateKey } from '../domain/types'
 import { loadTimelineFit, loadTimelineRange, loadViewPref, saveTimelineFit, saveTimelineRange, saveViewPref } from '../prefs/viewPref'
 import type { TimelineFit, TimelineRangeName, ViewMode } from '../prefs/viewPref'
 import { useViewHotkeys } from './useViewHotkeys'
+import { endViewTransition, withViewTransition } from './viewTransition'
 
 type Month = { year: number; monthIndex: number }
 
@@ -38,17 +39,26 @@ export function useCalendarView({ today, month, setMonth, hotkeysEnabled, onBefo
   const count = WEEK_COUNT[view]
   const weeks = useMemo(() => (count === 0 ? [] : weeksFrom(anchor, count)), [anchor, count])
 
+  // The state a switch starts from: current even when an earlier switch is still waiting for the browser's transition.
+  const latest = useRef({ view, weeks })
+  latest.current = { view, weeks }
+
   const changeView = useCallback(
     (next: ViewMode) => {
+      endViewTransition()
+      const { view, weeks } = latest.current
       if (next === view) return
       onBeforeChange()
-      keepGridFocus.current = focusIsInGrid()
-      if (view === 'month') setAnchor(today)
-      else if (next === 'month') setMonth(monthOf(weeks[0][0]))
-      setView(next)
-      saveViewPref(next)
+      // A short fade of the calendar area; the update itself is the same with or without it.
+      withViewTransition(() => {
+        keepGridFocus.current = focusIsInGrid()
+        if (view === 'month') setAnchor(today)
+        else if (next === 'month') setMonth(monthOf(weeks[0][0]))
+        setView(next)
+        saveViewPref(next)
+      })
     },
-    [view, today, weeks, setMonth, onBeforeChange],
+    [today, setMonth, onBeforeChange],
   )
   const shiftWeeks = useCallback(
     (delta: -1 | 1) => {
@@ -72,6 +82,7 @@ export function useCalendarView({ today, month, setMonth, hotkeysEnabled, onBefo
     saveTimelineFit(next)
   }, [])
   useViewHotkeys(changeView, hotkeysEnabled)
+  useEffect(() => endViewTransition, [])
 
   return {
     view,

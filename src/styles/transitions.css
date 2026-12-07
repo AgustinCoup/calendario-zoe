@@ -1,0 +1,40 @@
+/*
+ * Spec tanda 3 §9.4-9.6. The view switch and the theme change run as View Transitions (viewTransition.ts sets
+ * <html data-vt="view|theme"> while one runs); the exit of a layer is a plain animation on [data-closing].
+ * Animations off: viewTransition.ts never starts one and usePresence never keeps a layer, so nothing here runs.
+ */
+:root {
+  --view-switch-ms: 220ms;
+  --view-switch-ease: cubic-bezier(0.25, 0.8, 0.3, 1);
+  --theme-ms: 260ms;
+  --exit-ms: 180ms;
+}
+
+/* View switch: only the calendar area fades and scales; the top bar and the strips stay put. */
+:root[data-vt="view"] .month-pager,
+:root[data-vt="view"] .weeks-wrap { view-transition-name: calendar; }
+:root[data-vt="view"]::view-transition-old(root) { display: none; }
+:root[data-vt="view"]::view-transition-new(root) { animation: none; }
+:root[data-vt="view"]::view-transition-old(calendar),
+:root[data-vt="view"]::view-transition-new(calendar) {
+  mix-blend-mode: normal;
+  transform-origin: 50% 0;
+  animation-duration: var(--view-switch-ms);
+  animation-timing-function: var(--view-switch-ease);
+}
+:root[data-vt="view"]::view-transition-old(calendar) { animation-name: vt-calendar-out; }
+:root[data-vt="view"]::view-transition-new(calendar) { animation-name: vt-calendar-in; }
+@keyframes vt-calendar-in { from { opacity: 0; transform: scale(0.97); } }
+@keyframes vt-calendar-out { to { opacity: 0; transform: scale(1.02); } }
+
+/* Theme change: the page's colours cross-fade (the default fade of the whole snapshot, at our duration). */
+:root[data-vt="theme"]::view-transition-old(root),
+:root[data-vt="theme"]::view-transition-new(root) { animation-duration: var(--theme-ms); }
+
+/* Exits: the reverse of each opening. The closing layer is inert, so none of this takes the pointer. */
+.popover[data-closing="true"] { animation: pop-out var(--exit-ms) ease-in both; }
+@keyframes pop-out { to { opacity: 0; transform: translateY(-6px) scale(0.96); } }
+.day-backdrop[data-closing="true"] { animation: day-undim var(--exit-ms) ease-in both; }
+@keyframes day-undim { to { opacity: 0; } }
+.form-backdrop[data-closing="true"] { animation: day-undim var(--exit-ms) ease-in both; }
+.form-backdrop[data-closing="true"] .item-form { animation: pop-out var(--exit-ms) ease-in both; }

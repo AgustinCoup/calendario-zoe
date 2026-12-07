@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { isRealDateKey, MAX_DATE_KEY, MIN_DATE_KEY } from '../domain/dates'
 import { NOTE_MAX_LENGTH, clipToCodePoints, codePointCount, validateTitle } from '../domain/validateTitle'
@@ -22,13 +22,15 @@ interface Props {
   onCancel: () => void
   /** Folder preselected for a new task (the active folder filter); General when missing or unknown. */
   defaultFolderId?: string
+  /** The exit is playing: the form is inert and hidden from assistive technology, focus has already left it. */
+  isClosing?: boolean
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? <p id={id} role="alert" className="form-error">{message}</p> : null
 }
 
-export function ItemForm({ initial, defaultDate, onSubmit, onCancel, defaultFolderId }: Props) {
+export function ItemForm({ initial, defaultDate, onSubmit, onCancel, defaultFolderId, isClosing = false }: Props) {
   const folders = useFolders()
   const theme = useThemeColors()
   const uid = useId()
@@ -52,13 +54,21 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel, defaultFold
   const [errors, setErrors] = useState<Errors>({})
   const heading = initial ? 'Editar tarea' : 'Nueva tarea'
 
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null
-    titleRef.current?.focus()
-    return () => {
-      if (previous?.isConnected) previous.focus()
-    }
+  // Focus goes back to where it was the moment the close starts (not when the exit ends), and again on unmount.
+  const previousFocus = useRef<HTMLElement | null>(null)
+  const returnFocus = useCallback(() => {
+    const previous = previousFocus.current
+    previousFocus.current = null
+    if (previous?.isConnected) previous.focus()
   }, [])
+  useEffect(() => {
+    previousFocus.current = document.activeElement as HTMLElement | null
+    titleRef.current?.focus()
+    return returnFocus
+  }, [returnFocus])
+  useLayoutEffect(() => {
+    if (isClosing) returnFocus()
+  }, [isClosing, returnFocus])
 
   const clearError = (field: keyof Errors) => setErrors((prev) => ({ ...prev, [field]: undefined }))
 
@@ -126,7 +136,7 @@ export function ItemForm({ initial, defaultDate, onSubmit, onCancel, defaultFold
   })
 
   return (
-    <div className="form-backdrop">
+    <div className="form-backdrop" data-closing={isClosing || undefined} inert={isClosing} aria-hidden={isClosing || undefined}>
       <form
         className="item-form task-form"
         role="dialog"
