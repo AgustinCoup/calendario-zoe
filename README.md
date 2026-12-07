@@ -7,7 +7,8 @@ bosque y pergamino. Todo se guarda en tu navegador; no hay cuentas ni servidor.
 > **Estado:** todas las funciones descritas aquí están construidas. El diseño completo está en
 > [`docs/superpowers/specs/`](docs/superpowers/specs/2026-11-24-calendario-design.md) y el
 > plan de trabajo en [`docs/superpowers/plans/`](docs/superpowers/plans/2026-11-24-calendario-zoe.md). La segunda tanda (carpetas, horas, semanas)
-> está descrita en [`2026-11-25-tanda2-design.md`](docs/superpowers/specs/2026-11-25-tanda2-design.md).
+> está descrita en [`2026-11-25-tanda2-design.md`](docs/superpowers/specs/2026-11-25-tanda2-design.md) y la tercera (minutos, semanas
+> elásticas sin scroll, temas, fuentes y animaciones) en [`2026-11-27-tanda3-design.md`](docs/superpowers/specs/2026-11-27-tanda3-design.md).
 
 ## Ponerlo en marcha
 
@@ -37,24 +38,34 @@ npm run e2e        # pruebas de extremo a extremo (antes: npx playwright install
 
 #### Vistas: mes y semanas
 - En la barra, el selector **Mes | 1 sem | 2 sem | 3 sem** (o las teclas **`1`**–**`4`**) cambia la vista; el calendario recuerda la última.
-- En **semanas** cada fila es una semana (lunes a domingo) de altura igual; la primera es la que contiene hoy. Cada día muestra
-  arriba una franja con las tareas **de todo el día** y debajo una **línea de tiempo** de 06:00 a 24:00 con las tareas con hora
-  como bloques (alto según la duración; si se solapan, se reparten en columnas). Si no cabe, el día se desplaza por dentro:
-  nunca hay "+N más". El botón **24 h** de la barra amplía la línea de tiempo a 00:00–24:00 (y se recuerda).
+- En **semanas** cada fila es una semana (lunes a domingo); la primera es la que contiene hoy. Cada día muestra
+  arriba una franja con las tareas **de todo el día** y debajo una **línea de tiempo** con las tareas con hora como bloques
+  (si se solapan, se reparten en columnas). **Ninguna celda tiene scroll**, en 1, 2 ni 3 semanas:
+  - **Alturas por carga:** las semanas con más tareas (más solapadas, más cortas o con más tareas de todo el día) reciben más alto, y las
+    columnas de los días con más tareas o títulos largos, más ancho; los días y semanas vacíos se encogen. En pantallas chicas las
+    filas livianas conservan un mínimo en píxeles.
+  - **Horas elásticas:** el alto sigue expresando la hora (el orden se conserva), pero las franjas con tareas ganan alto y las vacías
+    se achican; los 7 días de una semana comparten la misma escala. Los títulos que no caben se cortan con "…" y se ven enteros en el globo.
+  - **Franja de todo el día:** muestra las tareas sin hora que caben y, si sobran, **"+N más"** que abre el panel del día.
+  - **Rango de horas:** en la barra, junto al selector de vista, eliges el rango **Fijo** (**06–24**, **00–24** o **08–20**) y, aparte, el
+    conmutador **Ajustar** ("Ajustar a tareas"): desde la primera hasta la última tarea con hora de todas las semanas visibles, con 1 h de
+    margen y una ventana mínima de 6 h (sin tareas con hora se usa el rango Fijo). Mientras arrastras o estiras en modo Ajustado, el rango se abre al
+    Fijo elegido para poder soltar en cualquier horario, y al terminar vuelve a ajustarse. Ambos se recuerdan.
 - El filtro por carpeta también oculta tareas en semanas. Clic en un bloque abre su globo; `Intro` sobre un día abre el día.
 - De Mes a semanas se parte de la semana de hoy; de semanas a Mes se vuelve al mes de la primera fila. El título de la barra sigue a la primera fila.
 - Las anotaciones se dibujan tenues y de solo lectura (de cada mes visible); para editarlas, vuelve a la vista Mes (el botón ✎ y `A` no funcionan en semanas).
-- **Avanzar de semana:** la rueda o el trackpad mueven las filas **una semana** por gesto (sin límite, en ambos sentidos); también `Re Pág` / `Av Pág`
+- **Avanzar de semana:** la rueda o el trackpad mueven las filas **una semana** por gesto como máximo (sin límite, en ambos sentidos); también `Re Pág` / `Av Pág`
   con el foco en un día (el foco queda en el mismo día de la semana) y las flechas ↑ ↓ de la barra (ratón o `Tab`). Las filas se deslizan
-  con una breve animación; con "reducir movimiento" o el interruptor de animaciones apagado saltan sin animar. Las mismas reglas que el mes lo desactivan:
+  como un carrusel (con el trackpad siguen al gesto); con "reducir movimiento" o el interruptor de animaciones apagado saltan sin animar. Las mismas reglas que el mes lo desactivan:
   día expandido, globo, formulario, diálogo, modo anotar, arrastre (también con teclado) y el modo `R` de duración. La rueda **siempre** cambia de semana, esté el puntero
-  donde esté de la vista; para desplazar la línea de tiempo de un día usa su barra de desplazamiento, el dedo o **`Mayús` + rueda** sobre ella (que no cambia de semana).
-  Cada día se abre ya desplazado hasta su primera tarea con hora (o al inicio del rango si no tiene), sin mover el foco ni la página.
+  donde esté de la vista (ya no hay líneas de tiempo que desplazar).
 - Las flechas del teclado se mueven entre días y **se detienen en los bordes visibles** (igual que el borde del mes): no cambian de semana; para eso están `Re Pág` / `Av Pág`.
-- **Arrastrar en semanas:** una tarea se mueve entre días **y horas** (ajuste a 15 minutos; una vista previa dice el día y la hora de destino).
+- **Arrastrar en semanas:** una tarea se mueve entre días **y horas**; una vista previa dice el día y la hora de destino. La **precisión depende de la vista**
+  y es fija: **1 semana, 5 minutos; 2 semanas, 15 minutos; 3 semanas, 1 hora** (sobre la rejilla del reloj: en 3 semanas una tarea estirada termina a las 11:00 o
+  12:00, nunca a las 11:37). Una tarea con minutos sueltos (p. ej. 10:07) no cambia por abrirla ni por un clic; solo se redondea lo que el arrastre mueve.
   Soltarla sobre la franja de arriba de un día (la de "todo el día") le quita la hora. Estira el **borde inferior** de un bloque con hora para cambiar su duración
-  (de 15 minutos hasta las 24:00). Con teclado: enfoca el bloque, **`M`** lo levanta, **← →** cambian de día, **↑ ↓** mueven 15 minutos (`Mayús`: una hora),
-  **`Intro`** suelta y **`Esc`** cancela; **`R`** cambia la duración con ↑ ↓ (`Intro` acepta, `Esc` cancela).
+  (mínimo 5 minutos, hasta las 24:00). Con teclado: enfoca el bloque, **`M`** lo levanta, **← →** cambian de día, **↑ ↓** mueven un paso de la vista (5, 15 o 60 minutos;
+  `Mayús`: una hora), **`Intro`** suelta y **`Esc`** cancela; **`R`** cambia la duración con ↑ ↓ (`Intro` acepta, `Esc` cancela).
 
 #### Colores del día
 Cada día con tareas pendientes se tiñe con tres ejes independientes:
@@ -79,14 +90,14 @@ está cerca, "vence hoy", "vence mañana", "vence en N días" o "vencida".
   contador "N/1000"; lo que se pega de más se corta. Una nota ya guardada más larga se
   conserva: al editarla no se corta nada de lo que tenía (el contador muestra su longitud, p. ej.
   "1500/1500", y un aviso dice que ya no se puede alargar más); solo una nota nueva o corta se
-  limita a 1 000), carpeta, fecha, hora de inicio y duración (opcionales). Sin fecha, la tarea
+  limita a 1 000), carpeta, fecha, hora de inicio y hora de fin (opcionales). Sin fecha, la tarea
   va a la bandeja de pendientes.
 - **Carpeta:** cada tarea pertenece a una carpeta ("General" por defecto, que no se puede eliminar) y se pinta con el
   color de su carpeta; el texto es crema o tinta según el contraste (siempre AA).
-- **Hora y duración:** la hora (`HH:MM`) y la duración (minutos, múltiplo de 15, de 15 a
-  1440) son opcionales; una duración necesita hora de inicio y la tarea no puede pasar de las
-  24:00. Si hay hora sin duración se guarda solo la hora. En la rejilla del mes, las tareas con
-  hora muestran `HH:MM` delante del título.
+- **Hora, fin y duración:** la hora de inicio (`HH:MM`, cualquier minuto) y la **hora de fin** son opcionales y están en una sola fila del formulario;
+  la duración se guarda en **minutos** (de 5 a 1440). Con inicio y sin fin la tarea dura 60 minutos; un fin necesita un inicio y debe ser posterior
+  (mínimo 5 minutos). La tarea no puede pasar de las 24:00: para terminar a medianoche escribe **00:00** en el fin. Al cambiar el inicio, el fin se corre
+  y conserva la duración. En la rejilla del mes, las tareas con hora muestran `HH:MM` delante del título. El formulario no tiene scroll, ni vertical ni horizontal.
 - **Orden dentro de un día:** primero las tareas con hora (por hora; si empatan, por orden de
   creación) y después las sin hora en orden manual; las terminadas van al final de su grupo.
   Una tarea que llega a un día (desde otro día, la bandeja o al crearla) se coloca al final.
@@ -159,11 +170,11 @@ Un modo aparte para dibujar sin molestar al resto.
   dentro del texto selecciona texto en lugar de mover el post-it. Texto de hasta **500 caracteres**
   (al llegar al límite se avisa con "500 máx."); hasta 100 por mes. Un arrastre o redimensionado
   es un solo paso de deshacer.
-- **Fuera del modo anotar los post-its son de solo lectura:** siguen visibles pero no se editan,
-  mueven, redimensionan, recolorean ni borran (sin asa, esquina ni botones; las teclas no hacen
-  nada) y un clic sobre ellos no abre el día de debajo. La rueda sobre un post-it pasa al
-  calendario. El texto que no cabe se corta con un desvanecido inferior: para leerlo entero entra
-  en modo anotar.
+- **Fuera del modo anotar los post-its solo se pueden mover** (en la vista Mes): basta presionar en cualquier punto y moverse más de 4 px, con cursor
+  de mano; el movimiento se guarda y es un paso del historial de deshacer de ese mes (se deshace entrando al modo anotar). No se editan, redimensionan,
+  recolorean ni borran (sin asa, esquina ni botones; las teclas no hacen nada) y un clic sin movimiento no hace nada ni abre el día de debajo.
+  La rueda sobre un post-it pasa al calendario. El texto que no cabe se corta con un desvanecido inferior: para leerlo entero entra
+  en modo anotar. En las vistas de semanas siguen siendo una capa tenue sin interacción.
 - **Clic afuera inofensivo:** mientras editas el texto de un post-it, el primer clic fuera de él
   solo confirma el texto y quita el foco (no dibuja, no borra, no abre nada); el clic siguiente
   funciona con normalidad. Los controles de la barra superior y de la tira de herramientas actúan
@@ -205,18 +216,21 @@ Un modo aparte para dibujar sin molestar al resto.
   guardaron."
 
 ## Tipografía
-El texto de lectura usa **Lora** (servida desde el propio paquete, sin CDN); *IM Fell English*
-queda para el mes, los títulos grandes y los números de los días. Las fuentes se cambian en
+El texto de lectura (tareas, formularios, paneles, bandeja, post-its) usa **Lora** por defecto, **Literata** o **Atkinson Hyperlegible** según elijas
+en el panel **Apariencia** (ver abajo); todas se sirven desde el propio paquete, sin CDN. *IM Fell English*
+queda para el mes, los títulos grandes y los números de los días, y no cambia con la fuente. Las fuentes se declaran en
 `src/styles/theme.css` (`--font-body`, `--font-display`).
 
-## Apariencia (tema)
+## Apariencia (tema y fuente)
 El botón **Aa**, a la derecha de la barra (no aparece en el modo anotar), abre el panel
-**Apariencia**: un cuadro no modal, sin tapar el calendario, para que veas el cambio al instante.
-En **Tema** eliges **Bosque** (el de siempre), **Oscuro** o **Azulado claro**; con las flechas te mueves
-dentro del grupo y cada elección se aplica y se guarda al momento. `Esc` o **Cerrar** lo cierran y el
+**Apariencia**: un cuadro no modal, sin tapar el calendario, para que veas el cambio al instante. Tiene dos grupos independientes:
+- **Tema:** **Bosque** (el de siempre), **Oscuro** o **Azulado claro**.
+- **Fuente:** **Lora**, **Literata** o **Atkinson Hyperlegible**, cualquiera con cualquier tema.
+
+Con las flechas te mueves dentro de cada grupo y cada elección se aplica y se guarda al momento. `Esc` o **Cerrar** lo cierran y el
 foco vuelve al botón; mientras está abierto no se pasa de mes con la rueda ni con `Re Pág` / `Av Pág`.
-Los tres temas cumplen el contraste AA. El tema se guarda en este navegador (`prefs`) y se aplica antes
-de pintar, sin parpadeo; cambiarlo nunca toca tus tareas, carpetas ni anotaciones.
+Los tres temas cumplen el contraste AA (las carpetas tienen una variante de color por tema; los datos guardan siempre el color de Bosque). El tema y la fuente se guardan en este navegador (`prefs`) y se aplican antes
+de pintar, sin parpadeo; cambiarlos nunca toca tus tareas, carpetas ni anotaciones.
 
 ## Animaciones y reducir movimiento
 Arriba a la derecha de la barra hay un botón pequeño (**◐ / ▶ / ■**) que decide si hay
@@ -226,9 +240,15 @@ animaciones. Cada clic pasa al siguiente estado y el lector de pantalla lo anunc
 - **Animaciones: activadas**: siempre hay animaciones, aunque el sistema pida reducirlas.
 - **Animaciones: desactivadas**: nunca hay animaciones, aunque el sistema las permita.
 
-Sin animaciones se apagan **todas**, a propósito: el crecimiento de los días, el globo al
-abrirse, las brasas al finalizar una tarea, el cambio de tamaño de filas y columnas y los
-efectos al pasar el ratón; el día expandido solo aparece con un fundido breve. La elección se
+Estas son las animaciones que se apagan, **todas**, a propósito:
+- el deslizamiento de semanas y meses como carrusel (con el trackpad sigue al gesto; un gesto mueve un paso como máximo);
+- el cambio de tamaño de filas, columnas y horas elásticas al crear, mover, borrar, filtrar o cambiar el rango, y el deslizamiento de una tarea soltada hasta su lugar;
+- el cambio de vista (Mes y 1/2/3 semanas), que es un fundido breve que nunca bloquea la entrada;
+- el cambio de tema, que cruza los colores de las superficies;
+- el cierre de globos, del día expandido y del formulario (el foco vuelve al empezar el cierre, sin esperar);
+- el crecimiento de los días, las brasas al finalizar una tarea y los efectos al pasar el ratón; el día expandido solo aparece con un fundido breve.
+
+ La elección se
 recuerda en este navegador (si no se puede guardar, se vuelve a "sistema" al recargar). El botón
 sigue visible en el modo anotar, fijo a la derecha de la tira del pincel. En pantallas estrechas (hasta 560 px) el título del mes se oculta mientras anotas y la tira del pincel se desplaza de lado (el foco con `Tab` la desplaza sola), así el interruptor y todas las herramientas siguen a mano.
 
@@ -249,7 +269,7 @@ entorno de escritorio.
 | `A` | Entrar o salir del modo anotar (solo en la vista Mes) |
 | `1` `2` `3` `4` | Vista Mes / 1 semana / 2 semanas / 3 semanas (misma guarda que `N` y `A`: no en campos de texto, con capas abiertas ni en modo anotar) |
 | `Esc` | Cerrar globo, día expandido o modo anotar (también desde un post-it o su texto) |
-| `M` | Levantar la tarea enfocada para moverla; flechas para elegir destino (en semanas: ← → día, ↑ ↓ 15 min, `Mayús` 1 h), `Espacio`/`Intro` para soltar, `Esc` para cancelar |
+| `M` | Levantar la tarea enfocada para moverla; flechas para elegir destino (en semanas: ← → día, ↑ ↓ 5 / 15 / 60 min según 1 / 2 / 3 semanas, `Mayús` 1 h), `Espacio`/`Intro` para soltar, `Esc` para cancelar |
 | Flechas / `Enter` | Moverse entre días y abrir el seleccionado (con el foco en la celda; `Tab` recorre después las tareas de ese día) |
 | Flechas / `Inicio` / `Fin` (en la bandeja) | Moverse entre los chips de pendientes; `Intro` abre el globo del chip |
 | `Re Pág` / `Av Pág` | Con el foco en la rejilla: mes (vista Mes) o semana (vistas de semanas) anterior / siguiente |

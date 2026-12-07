@@ -1,6 +1,6 @@
 # Calendario Zoe — Tanda 3: minutos, semanas elásticas, temas, fuentes y animaciones (diseño)
 
-**Estado: diseño aprobado** (nada construido todavía). Revisado por un constructor; sus dudas quedaron resueltas en §6.5, §6.6 y §9.1.
+**Estado: construido** (diseño aprobado y revisado). Revisado por un constructor; sus dudas quedaron resueltas en §6.5, §6.6 y §9.1.
 
 Extiende `2026-11-24-calendario-design.md` y `2026-11-25-tanda2-design.md` (ambos siguen vigentes salvo lo que este documento reemplaza: duración en pasos de 15 min, campo "Duración (min)", celdas de semana con scroll interno y salto a la primera tarea, filas y columnas iguales en semanas, post-its inmóviles fuera del modo anotar, un único tema). Origen: `ideasynotas.md`, "Tanda de ideas y notas #3". **[Usuario]** = decidido por el usuario; **[Mi decisión]** = valor por defecto propuesto y aceptado en la conversación, corregible.
 
