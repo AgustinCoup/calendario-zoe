@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { cell, open, settled } from './helpers'
 
 const TODAY = '2026-11-24'
@@ -149,24 +149,31 @@ test.describe('the animation switch in the top bar', () => {
 })
 
 /*
- * Spec tanda 3 §9.4-9.6: the view switch and the theme change run as View Transitions (their pseudo-element
- * animations show up in document.getAnimations()); the layers leave with an exit. A recorder samples every frame, so
- * a 200 ms animation is never missed; the end state is read once everything is still.
+ * Spec tanda 3 §9.4-9.6: the view switch plays a script animation on the new calendar area and the theme change
+ * cross-fades colours with CSS transitions; both are applied at once (no input is ever lost); the layers leave with
+ * an exit. A recorder samples every frame, so a 200 ms animation is never missed.
  */
-const watchViewTransitions = (page: Page) =>
-  page.evaluate(() => {
-    const w = window as unknown as { __vt: string[] }
-    w.__vt = []
+const VIEW_SWITCH_MS = 220
+const watchMotion = (page: Page) =>
+  page.evaluate((viewMs) => {
+    const w = window as unknown as { __rec: { viewFade: boolean; colours: string[]; layout: string[] } }
+    w.__rec = { viewFade: false, colours: [], layout: [] }
     const tick = () => {
       for (const a of document.getAnimations()) {
-        const pseudo = (a.effect as KeyframeEffect | null)?.pseudoElement
-        if (pseudo?.startsWith('::view-transition') && !w.__vt.includes(pseudo)) w.__vt.push(pseudo)
+        if (a instanceof CSSTransition) {
+          const list = /color|shadow|fill|stroke/.test(a.transitionProperty) ? w.__rec.colours : w.__rec.layout
+          if (!list.includes(a.transitionProperty)) list.push(a.transitionProperty)
+          continue
+        }
+        const target = (a.effect as KeyframeEffect | null)?.target
+        if (target instanceof Element && target.matches('.month-pager, .weeks-wrap') && a.effect?.getComputedTiming().duration === viewMs) w.__rec.viewFade = true
       }
       requestAnimationFrame(tick)
     }
     tick()
-  })
-const viewTransitions = (page: Page) => page.evaluate(() => (window as unknown as { __vt: string[] }).__vt)
+  }, VIEW_SWITCH_MS)
+const recorded = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __rec: { viewFade: boolean; colours: string[]; layout: string[] } }).__rec)
 const gridCells = (page: Page) => page.locator('[role="gridcell"]')
 
 async function chooseDark(page: Page) {
@@ -174,35 +181,66 @@ async function chooseDark(page: Page) {
   await page.getByRole('radio', { name: 'Oscuro' }).check()
 }
 
+/** A click at the middle of an element's box, right now (no waiting for it to stop moving). */
+async function clickNow(page: Page, target: Locator) {
+  const box = (await target.boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+}
+
 test.describe('view, theme and closing animations, motion allowed', () => {
   test.beforeEach(({ page }) => start(page, 'no-preference'))
 
-  test('a view switch cross-fades the calendar area and ends in the new view', async ({ page }) => {
-    await watchViewTransitions(page)
+  test('a view switch fades the new calendar area in and ends in the new view', async ({ page }) => {
+    await watchMotion(page)
     await page.keyboard.press('3')
-    await expect.poll(() => viewTransitions(page)).toContain('::view-transition-new(calendar)')
-    expect(await viewTransitions(page)).toContain('::view-transition-old(calendar)')
-    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-vt'))
+    await expect.poll(async () => (await recorded(page)).viewFade).toBe(true)
     await settled(page)
     await expect(gridCells(page)).toHaveCount(14)
     await expect(page.getByRole('button', { name: '2 sem' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('a theme change cross-fades the whole page and ends in the new theme', async ({ page }) => {
-    await watchViewTransitions(page)
+  test('a theme change cross-fades colours only and ends in the new theme', async ({ page }) => {
+    await watchMotion(page)
     await chooseDark(page)
-    await expect.poll(() => viewTransitions(page)).toContain('::view-transition-new(root)')
-    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-vt'))
+    await expect.poll(async () => (await recorded(page)).colours).toContain('background-color')
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-theme-switching'))
     await settled(page)
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    const { layout } = await recorded(page)
+    expect(layout.filter((p) => /width|height|top|left|margin|padding|grid/.test(p))).toEqual([])
   })
 
   test('two quick view switches end in the last one', async ({ page }) => {
     await page.keyboard.press('3')
     await page.keyboard.press('4')
-    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-vt'))
     await settled(page)
     await expect(gridCells(page)).toHaveCount(21)
+  })
+
+  test('input right after a view switch is not lost: a click opens the day, a wheel steps the weeks', async ({ page }) => {
+    await page.keyboard.press('3')
+    await expect(gridCells(page)).toHaveCount(14)
+    await clickNow(page, cell(page, TODAY))
+    await expect(page.locator('.day-panel')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await settled(page)
+    await page.keyboard.press('1')
+    await expect(gridCells(page)).toHaveCount(42)
+    await page.keyboard.press('2')
+    await expect(gridCells(page)).toHaveCount(7)
+    const box = (await page.locator('.weeks-wrap').boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    const first = await gridCells(page).first().getAttribute('data-date')
+    await page.mouse.wheel(0, 100)
+    await expect.poll(() => gridCells(page).first().getAttribute('data-date')).not.toBe(first)
+  })
+
+  test('input right after a theme change is not lost', async ({ page }) => {
+    await chooseDark(page)
+    await page.keyboard.press('Escape')
+    await clickNow(page, cell(page, TODAY).locator('[data-item-id="t1"]'))
+    await expect(page.locator('.popover')).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   })
 
   test('the popover leaves with pop-out, inert, with focus already back on its task', async ({ page }) => {
@@ -244,17 +282,19 @@ test.describe('view, theme and closing animations, motion allowed', () => {
 test.describe('view, theme and closing animations, motion off', () => {
   test.beforeEach(({ page }) => start(page, 'reduce'))
 
-  test('a view switch and a theme change are instant: no view transition, no exit', async ({ page }) => {
-    await watchViewTransitions(page)
+  test('a view switch and a theme change are instant: nothing animates, no exit', async ({ page }) => {
+    await watchMotion(page)
     await page.keyboard.press('3')
     await expect(gridCells(page)).toHaveCount(14)
     await chooseDark(page)
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme-switching', /.*/)
     await page.keyboard.press('Escape')
     await cell(page, TODAY).locator('[data-item-id="t1"]').click()
     await page.keyboard.press('Escape')
     await expect(page.locator('.popover')).toHaveCount(0)
-    expect(await viewTransitions(page)).toEqual([])
-    await expect(page.locator('html')).not.toHaveAttribute('data-vt', /.*/)
+    const rec = await recorded(page)
+    expect(rec.viewFade).toBe(false)
+    expect(rec.colours).toEqual([])
   })
 })

@@ -206,7 +206,6 @@ test('notes are painted under the blocks: a full-size post-it never covers a blo
   await page.reload()
   await expect(page.locator('[role="gridcell"]')).toHaveCount(42)
   await page.keyboard.press('2')
-  await settled(page)
   await expect(page.locator('.week-annotations [data-postit-id="big"]')).toHaveCount(1)
   // The note layer ignores the pointer (none + inert); let it take hits so the paint order shows.
   await page.addStyleTag({ content: '.week-annotations, .week-annotations * { pointer-events: auto !important }' })

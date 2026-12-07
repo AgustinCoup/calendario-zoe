@@ -32,7 +32,6 @@ test.beforeEach(async ({ page }) => {
   await open(page, SEEDS)
   await page.keyboard.press('3')
   await expect(page.locator('[role="gridcell"]')).toHaveCount(14)
-  await settled(page) // the view switch is a View Transition: the page cannot be hit until it ends
 })
 
 test('one wheel notch advances exactly one week, downward = future, and the label follows the first row', async ({ page }) => {
@@ -187,6 +186,7 @@ test('every day shows its whole range: the first task and the range ends are ins
 })
 
 test('the step does not animate under reduced motion, and the rows still move', async ({ page }) => {
+  await settled(page) // the view switch of beforeEach still fades the whole viewport: this test is about the step
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.getByRole('button', { name: 'Semana siguiente' }).click()
   expect(await rows(page).evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => !(a instanceof CSSTransition)).length)).toBe(0)

@@ -1,102 +1,101 @@
-import { act, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import { GENERAL_FOLDER } from '../domain/folders'
 import { applyMotionPref } from '../prefs/motion'
 import { DEFAULT_STORAGE_KEY } from '../storage/itemStorage'
 import { App } from './App'
-import { endViewTransition } from './viewTransition'
+import { THEME_MS, VIEW_SWITCH_EASE, VIEW_SWITCH_MS } from './viewMotion'
 
-// Spec tanda 3 §9.4 and §9.6: a view switch and a theme change run as View Transitions; animations off: instant.
-type Callback = () => void
-let callbacks: Callback[]
-let start: ReturnType<typeof vi.fn>
+// Spec tanda 3 §9.4 and §9.6: the view switch and the theme change are applied at once and only decorated.
+let animate: ReturnType<typeof vi.fn>
+const cancel = vi.fn()
 
 beforeEach(() => {
-  callbacks = []
-  start = vi.fn((callback: Callback) => {
-    callbacks.push(callback)
-    return { ready: Promise.resolve(), finished: new Promise(() => undefined), skipTransition: vi.fn() }
-  })
-  document.startViewTransition = start as unknown as typeof document.startViewTransition
+  cancel.mockClear()
+  animate = vi.fn(() => ({ cancel, playState: 'running', finished: Promise.resolve(), onfinish: null }))
+  Element.prototype.animate = animate as unknown as typeof Element.prototype.animate
   localStorage.clear()
   localStorage.setItem(DEFAULT_STORAGE_KEY, JSON.stringify({ version: 2, folders: [GENERAL_FOLDER], items: [] }))
   applyMotionPref('on')
 })
 afterEach(() => {
-  endViewTransition()
-  // @ts-expect-error the test removes what it installed
-  delete document.startViewTransition
   delete document.documentElement.dataset.motion
-  delete document.documentElement.dataset.vt
   delete document.documentElement.dataset.theme
+  delete document.documentElement.dataset.themeSwitching
 })
 
+const viewSwitchCalls = () => animate.mock.calls.filter(([, options]) => (options as KeyframeAnimationOptions).duration === VIEW_SWITCH_MS)
+
 describe('the view switch', () => {
-  it('is applied inside one view transition, exactly once', async () => {
+  it('is applied at once and the new calendar area fades in (opacity only: no box moves)', async () => {
     render(<App />)
     await userEvent.keyboard('3')
-    expect(start).toHaveBeenCalledTimes(1)
-    expect(document.documentElement.dataset.vt).toBe('view')
-    expect(screen.getAllByRole('gridcell')).toHaveLength(42) // not yet: the browser applies it after capturing
-    act(() => callbacks[0]())
     expect(screen.getAllByRole('gridcell')).toHaveLength(14)
-    expect(screen.getByRole('button', { name: '2 sem' })).toHaveAttribute('aria-pressed', 'true')
+    const calls = viewSwitchCalls()
+    expect(calls).toHaveLength(1)
+    const [keyframes, options] = calls[0] as [Keyframe[], KeyframeAnimationOptions]
+    expect(keyframes).toEqual([{ opacity: 0.6 }, { opacity: 1 }])
+    expect(options.easing).toBe(VIEW_SWITCH_EASE)
   })
 
-  it('two quick switches both land: the last one wins and nothing is applied twice', async () => {
-    render(<App />)
+  it('the next switch cancels the previous animation; unmounting cancels it too', async () => {
+    const { unmount } = render(<App />)
     await userEvent.keyboard('3')
     await userEvent.keyboard('4')
-    act(() => callbacks.forEach((callback) => callback()))
-    expect(screen.getAllByRole('gridcell')).toHaveLength(21)
-    expect(screen.getByRole('button', { name: '3 sem' })).toHaveAttribute('aria-pressed', 'true')
+    expect(cancel).toHaveBeenCalledTimes(1)
+    expect(viewSwitchCalls()).toHaveLength(2)
+    unmount()
+    expect(cancel).toHaveBeenCalledTimes(2)
   })
 
-  it('a quick switch back to the month is not mistaken for "already there"', async () => {
-    render(<App />)
-    await userEvent.keyboard('2')
-    await userEvent.keyboard('1')
-    act(() => callbacks.forEach((callback) => callback()))
-    expect(screen.getAllByRole('gridcell')).toHaveLength(42)
-    expect(screen.getByRole('button', { name: 'Mes' })).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  it('with animations off it is instant and uses no transition', async () => {
+  it('with animations off it is instant and plays nothing', async () => {
     applyMotionPref('off')
     render(<App />)
     await userEvent.keyboard('3')
-    expect(start).not.toHaveBeenCalled()
     expect(screen.getAllByRole('gridcell')).toHaveLength(14)
+    expect(viewSwitchCalls()).toHaveLength(0)
   })
 
-  it('choosing the view already shown starts nothing', async () => {
+  it('choosing the view already shown plays nothing', async () => {
     render(<App />)
     await userEvent.click(screen.getByRole('button', { name: 'Mes' }))
-    expect(start).not.toHaveBeenCalled()
+    expect(viewSwitchCalls()).toHaveLength(0)
   })
 })
 
 describe('the theme change', () => {
   const pick = async () => {
     await userEvent.click(screen.getByRole('button', { name: /apariencia/i }))
-    await userEvent.click(screen.getByRole('radio', { name: /oscuro|noche|dark/i }))
+    await userEvent.click(screen.getByRole('radio', { name: /oscuro/i }))
   }
 
-  it('is applied inside a theme transition and changes only colours', async () => {
-    render(<App />)
-    await pick()
-    expect(start).toHaveBeenCalledTimes(1)
-    expect(document.documentElement.dataset.vt).toBe('theme')
-    act(() => callbacks[0]())
-    expect(document.documentElement.dataset.theme).toBe('dark')
+  it('is applied at once and flags <html> for the colour cross-fade, then clears the flag', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      render(<App />)
+      await pick()
+      expect(document.documentElement.dataset.theme).toBe('dark')
+      expect(document.documentElement).toHaveAttribute('data-theme-switching')
+      vi.advanceTimersByTime(THEME_MS)
+      expect(document.documentElement).not.toHaveAttribute('data-theme-switching')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
-  it('with animations off it is instant', async () => {
+  it('with animations off it is instant: the flag is never set', async () => {
     applyMotionPref('off')
     render(<App />)
     await pick()
-    expect(start).not.toHaveBeenCalled()
     expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(document.documentElement).not.toHaveAttribute('data-theme-switching')
+  })
+
+  it('unmounting clears the flag', async () => {
+    const { unmount } = render(<App />)
+    await pick()
+    unmount()
+    expect(document.documentElement).not.toHaveAttribute('data-theme-switching')
   })
 })

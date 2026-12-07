@@ -249,7 +249,7 @@ export function App() {
             isOpen: appearance.isOpen,
             onToggle: appearance.toggle,
             panel: (
-              <AppearancePanel theme={appearance.chosenTheme} font={appearance.font} onTheme={appearance.setTheme} onFont={appearance.setFont} onClose={appearance.close} />
+              <AppearancePanel theme={appearance.theme} font={appearance.font} onTheme={appearance.setTheme} onFont={appearance.setFont} onClose={appearance.close} />
             ),
           }}
           toolbar={

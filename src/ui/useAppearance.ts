@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { applyAppearance, loadFont, loadTheme, saveFont, saveTheme, type FontName } from '../prefs/appearancePref'
 import type { ThemeName } from '../theme/themes'
-import { withViewTransition } from './viewTransition'
+import { endThemeSwitch, startThemeSwitch } from './themeSwitch'
 
 interface Options {
   /** A form, popover, day panel, drag or the brush strip is active: Esc is theirs, and annotate mode closes the panel. */
@@ -14,9 +14,7 @@ interface Options {
  * panel. The panel is the lowest layer: its Esc works from anywhere only while nothing above it is open.
  */
 export function useAppearance({ isBusy, isAnnotating }: Options) {
-  // `theme` is the one applied (it lands inside the cross-fade); `chosenTheme` is the choice, shown at once by the panel.
   const [theme, setThemeState] = useState<ThemeName>(loadTheme)
-  const [chosenTheme, setChosenTheme] = useState<ThemeName>(theme)
   const [font, setFontState] = useState<FontName>(loadFont)
   const [isOpen, setIsOpen] = useState(false)
   const busyRef = useRef(isBusy)
@@ -24,9 +22,9 @@ export function useAppearance({ isBusy, isAnnotating }: Options) {
 
   const setTheme = useCallback((next: ThemeName) => {
     saveTheme(next)
-    setChosenTheme(next)
-    // The colours cross-fade (a whole-page fade: nothing about the layout moves).
-    withViewTransition(() => setThemeState(next), 'theme')
+    // Applied at once; the colours cross-fade through CSS transitions (nothing about the layout moves).
+    startThemeSwitch()
+    setThemeState(next)
   }, [])
   const setFont = useCallback((next: FontName) => {
     saveFont(next)
@@ -49,5 +47,7 @@ export function useAppearance({ isBusy, isAnnotating }: Options) {
     return () => document.removeEventListener('keydown', onKey)
   }, [isOpen])
 
-  return { theme, chosenTheme, font, setTheme, setFont, isOpen, toggle, close }
+  useEffect(() => endThemeSwitch, [])
+
+  return { theme, font, setTheme, setFont, isOpen, toggle, close }
 }
