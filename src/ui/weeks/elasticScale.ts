@@ -7,8 +7,9 @@ export const SEGMENT_MIN = 5
 /** One line of a block's title: what every timed block asks for, whatever its duration. */
 export const MIN_BLOCK_PX = 16
 /**
- * The share of a row's height that always goes to time itself, evenly per minute: however crowded, free time
- * shrinks but never vanishes (spec §6.4), so the scale stays strictly increasing and every hour can be aimed at.
+ * The share of a row's height kept for time itself, evenly per minute, when the blocks' needs do not fit (demand ≥
+ * height): however crowded, free time shrinks but never vanishes (spec §6.4), so the scale stays strictly
+ * increasing and every hour can be aimed at.
  */
 export const FREE_FLOOR_SHARE = 0.2
 
@@ -46,10 +47,13 @@ export const linearScale = (range: TimelineRange): ElasticScale => ({
 /**
  * The scale of one week row, from the timed tasks of its seven days and the height (px) its timelines have.
  * Each drawn block (`timedSpans`: cut at the range, or pinned to its edge) asks MIN_BLOCK_PX over its span, i.e.
- * MIN_BLOCK_PX / minutes px per minute; a segment needs the largest ask covering it times its minutes. The needs
- * get the height less FREE_FLOOR_SHARE of it: when they need more (over-demand) they all shrink by one factor
- * (never a scroll). What is left, at least that floor, is spread evenly per minute over the whole range, so free
- * time still reads proportional and every segment keeps some height. No height (unmeasured, jsdom) or no task: linear.
+ * MIN_BLOCK_PX / minutes px per minute; a segment needs the largest ask covering it times its minutes. If the needs
+ * fit (demand < height): every block gets its full ask and the leftover (> 0) is spread evenly per minute over the
+ * whole range, so free time reads proportional. They do not (demand ≥ height, `≥` so an exact fit never leaves free
+ * time at 0 px): they get the height less FREE_FLOOR_SHARE of it, all shrunk by one factor (never a scroll), and
+ * the floor is spread per minute. Either way every segment keeps some height: strictly increasing, invertible.
+ * Across that crossover the blocks jump down to about 80 % of their ask: accepted, since continuity is owed along the
+ * minutes of one scale, not between rows of different load. No height (unmeasured, jsdom) or no task: linear.
  */
 export function buildElasticScale(timed: readonly Item[], range: TimelineRange, heightPx: number): ElasticScale {
   const spans = timedSpans(timed, range)
@@ -65,8 +69,9 @@ export function buildElasticScale(timed: readonly Item[], range: TimelineRange, 
   const needs = minutes.map((m, i) => rates[i] * m)
   const demand = needs.reduce((sum, need) => sum + need, 0)
   const room = heightPx * (1 - FREE_FLOOR_SHARE)
-  const fitted = demand > room ? needs.map((need) => need * (room / demand)) : needs
-  const spare = (heightPx - Math.min(demand, room)) / (range.endMin - range.startMin)
+  const isOverDemand = demand >= heightPx
+  const fitted = isOverDemand ? needs.map((need) => need * (room / demand)) : needs
+  const spare = (heightPx - (isOverDemand ? room : demand)) / (range.endMin - range.startMin)
   return { range, stops: stopsOf(fitted.map((need, i) => need + spare * minutes[i])), segmentMin: SEGMENT_MIN }
 }
 

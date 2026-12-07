@@ -98,14 +98,37 @@ describe('buildElasticScale', () => {
     expect(unscaleAt(scale, 0.999)).toBeGreaterThan(minutesOf(23))
   })
 
-  it('a row that needs more than its height less the floor shrinks its blocks; one that fits keeps them at 16 px', () => {
-    // Four distinct 15-minute slots ask 64 px: 80 px rows fit them next to a 16 px floor, 70 px rows do not.
+  describe('the floor engages only when the needs do not fit (demand ≥ height)', () => {
+    // Four distinct 15-minute slots ask 4 × 16 = 64 px.
     const slots = ['08:00', '11:00', '14:00', '17:00'].map((start, i) => task(`s${i}`, start, 15))
-    const fits = buildElasticScale(slots, DAY, 80)
-    expect(px(fits, minutesOf(11), minutesOf(11, 15), 80)).toBeGreaterThanOrEqual(MIN_BLOCK_PX - 1e-9)
-    const tight = buildElasticScale(slots, DAY, 70)
-    expect(px(tight, minutesOf(11), minutesOf(11, 15), 70)).toBeLessThan(MIN_BLOCK_PX)
-    expect(px(tight, minutesOf(6), minutesOf(24), 70)).toBeCloseTo(70)
+    const increasing = (scale: ReturnType<typeof linearScale>) =>
+      scale.stops.every((stop, i) => i === 0 || stop > scale.stops[i - 1])
+    const blocksOf = (scale: ReturnType<typeof linearScale>, height: number) =>
+      ['08:00', '11:00', '14:00', '17:00'].map((start) => {
+        const from = minutesOf(Number(start.slice(0, 2)))
+        return px(scale, from, from + 15, height)
+      })
+
+    it('a row whose needs fit keeps every block at 16 px, even at 90 % of its height, with free time > 0', () => {
+      const height = 64 / 0.9
+      const scale = buildElasticScale(slots, DAY, height)
+      for (const block of blocksOf(scale, height)) expect(block).toBeGreaterThanOrEqual(MIN_BLOCK_PX - 1e-9)
+      expect(px(scale, minutesOf(18), minutesOf(21), height)).toBeGreaterThan(0)
+      expect(increasing(scale)).toBe(true)
+    })
+
+    it('an exact fit (needs = height) still keeps free time: strictly increasing', () => {
+      const scale = buildElasticScale(slots, DAY, 64)
+      expect(increasing(scale)).toBe(true)
+      expect(px(scale, minutesOf(18), minutesOf(21), 64)).toBeGreaterThan(0)
+    })
+
+    it('an over-demanded row shrinks its blocks and still fills exactly its height', () => {
+      const scale = buildElasticScale(slots, DAY, 60)
+      for (const block of blocksOf(scale, 60)) expect(block).toBeLessThan(MIN_BLOCK_PX)
+      expect(px(scale, minutesOf(6), minutesOf(24), 60)).toBeCloseTo(60)
+      expect(increasing(scale)).toBe(true)
+    })
   })
 
   it('is monotone and invertible', () => {
