@@ -1,6 +1,6 @@
 import type { DateKey, Item } from '../../domain/types'
 import { elasticDemandPx } from './elasticScale'
-import { ALLDAY_MAX_LINES, layoutTimeline } from './timelineLayout'
+import { allDayLinesOf, layoutTimeline } from './timelineLayout'
 import type { TimelineRange } from './timelineLayout'
 
 /*
@@ -43,17 +43,19 @@ export function itemsByDay(items: readonly Item[]): Map<DateKey, Item[]> {
 }
 
 /**
- * What one day needs (px): the height its timed blocks need to be readable on the elastic scale (§6.4: shorter
- * and denser tasks ask more) plus its all-day lines (the strip never holds more than ALLDAY_MAX_LINES).
+ * What a week row needs (px). Spec §6.2 gives more height to "la semana que necesita más espacio vertical"; with
+ * §6.4 the seven days share one elastic scale and one strip height, so the row needs what that shared scale needs:
+ * the elastic demand of all its timed tasks together (tasks at the same time on different days count once, at
+ * different times they add up) plus the lines of its busiest strip (`allDayLinesOf`, as WeekRow draws it). Read
+ * this way, not as the single busiest day: a day with a full strip and another with a crowded hour need both.
  */
-function dayNeedPx(items: readonly Item[], range: TimelineRange): number {
-  const timed = items.filter((item) => item.start)
-  const allDayLines = Math.min(ALLDAY_MAX_LINES, items.length - timed.length)
-  return elasticDemandPx(timed, range) + allDayLines * ALLDAY_LINE_PX
+function rowNeedPx(days: readonly (readonly Item[])[], range: TimelineRange): number {
+  const timed = days.flat().filter((item) => item.start)
+  return elasticDemandPx(timed, range) + allDayLinesOf(days) * ALLDAY_LINE_PX
 }
 
 function rowWeight(week: readonly DateKey[], byDay: ReadonlyMap<DateKey, readonly Item[]>, range: TimelineRange): number {
-  const need = Math.max(0, ...week.map((key) => dayNeedPx(byDay.get(key) ?? [], range)))
+  const need = rowNeedPx(week.map((key) => byDay.get(key) ?? []), range)
   return need === 0 ? EMPTY_ROW_WEIGHT : Math.min(ROW_WEIGHT_MAX, ROW_BASE_WEIGHT + need / ROW_NEED_PX_PER_WEIGHT)
 }
 
@@ -71,8 +73,8 @@ function colWeight(days: readonly (readonly Item[])[], range: TimelineRange): nu
 }
 
 /**
- * The weights of the visible week rows and of the seven weekday columns. A row weighs by its most demanding day;
- * a column by the busiest timeline and the longest title of that weekday across every visible row. Only the tasks
+ * The weights of the visible week rows and of the seven weekday columns. A row weighs by what its shared scale
+ * and strip need; a column by the busiest timeline and the longest title of that weekday across every visible row. Only the tasks
  * given count (the caller applies the folder filter). Pure minutes and date keys: a 23- or 25-hour day weighs like
  * any other. With one week the row weight is moot; the columns still adapt.
  */

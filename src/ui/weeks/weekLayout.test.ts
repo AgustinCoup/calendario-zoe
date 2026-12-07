@@ -16,9 +16,9 @@ const task = (id: string, over: Partial<Item> = {}): Item => ({
   id, title: 't', date: WED, folderId: 'general', done: false, createdAt: 1, ...over,
 })
 const timed = (id: string, start: string, durationMin = 60, over: Partial<Item> = {}) => task(id, { start, durationMin, ...over })
-/** `count` tasks back to back from 08:00, `minutes` long each: none overlaps. */
-const sequence = (prefix: string, count: number, minutes: number, date: DateKey = WED) =>
-  Array.from({ length: count }, (_, i) => timed(`${prefix}${i}`, `${pad(8 + Math.floor((i * minutes) / 60))}:${pad((i * minutes) % 60)}`, minutes, { date }))
+/** `count` tasks back to back from `fromHour`:00 (08:00 by default), `minutes` long each: none overlaps. */
+const sequence = (prefix: string, count: number, minutes: number, date: DateKey = WED, fromHour = 8) =>
+  Array.from({ length: count }, (_, i) => timed(`${prefix}${i}`, `${pad(fromHour + Math.floor((i * minutes) / 60))}:${pad((i * minutes) % 60)}`, minutes, { date }))
 
 const layoutOf = (items: Item[], count: 1 | 2 | 3 = 3, range = DAY) => computeWeekLayout(weeksFrom(WED, count), itemsByDay(items), range)
 
@@ -37,10 +37,28 @@ describe('computeWeekLayout rows (spec §6.2)', () => {
     expect(layoutOf(Array.from({ length: 6 }, (_, i) => task(`u${i}`))).rowWeights[0]).toBeGreaterThan(EMPTY_ROW_WEIGHT)
   })
 
-  it('takes the most demanding day of the row, not the sum of its days', () => {
-    const oneDay = layoutOf(sequence('a', 4, 30)).rowWeights[0]
-    const twoDays = layoutOf([...sequence('a', 4, 30), ...sequence('b', 2, 30, '2026-11-26')]).rowWeights[0]
-    expect(twoDays).toBe(oneDay)
+  describe('measures the row on its shared scale (§6.2 with §6.4): the union of its seven days', () => {
+    const THU = '2026-11-26'
+    it('counts tasks at the same time on different days once (segment-wise largest ask)', () => {
+      const oneDay = layoutOf(sequence('a', 4, 30)).rowWeights[0]
+      const sameHours = layoutOf([...sequence('a', 4, 30), ...sequence('b', 2, 30, THU)]).rowWeights[0]
+      expect(sameHours).toBe(oneDay)
+    })
+
+    it('adds up short tasks at different times on different days, as if they were on one day', () => {
+      const oneDay = layoutOf(sequence('a', 4, 30)).rowWeights[0]
+      const otherHours = layoutOf([...sequence('a', 4, 30), ...sequence('b', 2, 30, THU, 14)]).rowWeights[0]
+      expect(otherHours).toBeGreaterThan(oneDay)
+      expect(otherHours).toBe(layoutOf([...sequence('a', 4, 30), ...sequence('b', 2, 30, WED, 14)]).rowWeights[0])
+    })
+
+    it('adds the strip of one day to the timed need of another (the row draws both)', () => {
+      const strip = Array.from({ length: ALLDAY_MAX_LINES }, (_, i) => task(`u${i}`))
+      const timedOnly = layoutOf(sequence('c', 12, 5, THU)).rowWeights[0]
+      const split = layoutOf([...strip, ...sequence('c', 12, 5, THU)]).rowWeights[0]
+      expect(split).toBeGreaterThan(timedOnly)
+      expect(split).toBe(layoutOf([...strip, ...sequence('c', 12, 5, WED)]).rowWeights[0])
+    })
   })
 
   it('measures the timed need like the elastic scale (§6.4): shorter tasks ask more, overlaps share one height', () => {
