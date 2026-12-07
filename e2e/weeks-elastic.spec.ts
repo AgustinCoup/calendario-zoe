@@ -70,7 +70,29 @@ test('a crowded week on a small viewport: no scroll in 1, 2 and 3 weeks, nothing
     // The all-day strip: two chips and "+6 más".
     await expect(cell(page, '2026-11-25').getByTestId('allday-strip').getByTestId('task-block')).toHaveCount(2)
     await expect(cell(page, '2026-11-25').getByRole('button', { name: '+6 más' })).toBeVisible()
+    // Spec §6.2-6.3: the crowded row clearly grows (at least twice an empty row) and its weekday is the widest.
+    const crowded = (await cell(page, '2026-11-25').boundingBox())!
+    const thursday = (await cell(page, '2026-11-26').boundingBox())!
+    expect(crowded.width).toBeGreaterThanOrEqual(1.5 * thursday.width)
+    for (const other of ['2026-12-02', '2026-12-09'].slice(0, Number(key) - 2)) {
+      expect(crowded.height, `view ${key}`).toBeGreaterThanOrEqual(2 * (await cell(page, other).boundingBox())!.height)
+    }
   }
+})
+
+test('the folder filter resizes the rows: only the visible tasks count', async ({ page }) => {
+  const work = Array.from({ length: 12 }, (_, i) => ({ id: `w${i}`, title: 'Trabajo', date: '2026-12-02', start: `08:${pad(i * 5)}`, durationMin: 5, folderId: 'work' }))
+  await open(page, [...work, { id: 'g', title: 'General', date: '2026-11-24', start: '10:00' }], [{ id: 'work', name: 'Trabajo', color: '#35629a', createdAt: 2 }])
+  await page.keyboard.press('3')
+  await settled(page)
+  const heights = async () => [(await cell(page, '2026-11-24').boundingBox())!.height, (await cell(page, '2026-12-02').boundingBox())!.height]
+  const [general, crowded] = await heights()
+  expect(crowded).toBeGreaterThan(general)
+  await page.locator('[data-folder-tab="general"]').click()
+  await expect(cell(page, '2026-12-02').getByTestId('task-block')).toHaveCount(0)
+  await settled(page)
+  const [shown, emptied] = await heights()
+  expect(emptied).toBeLessThan(shown)
 })
 
 test.describe('on the clock-change Sunday', () => {

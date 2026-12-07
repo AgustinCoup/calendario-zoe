@@ -1,6 +1,6 @@
 import type { Item } from '../../domain/types'
 import { timedSpans } from './timelineLayout'
-import type { TimelineRange } from './timelineLayout'
+import type { Span, TimelineRange } from './timelineLayout'
 
 /** The scale is piecewise linear over segments this long (minutes from the range start). */
 export const SEGMENT_MIN = 5
@@ -30,9 +30,11 @@ function segmentMinutes(range: TimelineRange): number[] {
   return Array.from({ length: count }, (_, i) => Math.max(0, Math.min(SEGMENT_MIN, range.endMin - range.startMin - i * SEGMENT_MIN)))
 }
 
+const totalOf = (sizes: readonly number[]) => sizes.reduce((sum, size) => sum + size, 0)
+
 /** Running fractions of `sizes` (all ≥ 0, sum > 0), from 0 to exactly 1. */
 function stopsOf(sizes: readonly number[]): number[] {
-  const total = sizes.reduce((sum, size) => sum + size, 0)
+  const total = totalOf(sizes)
   let running = 0
   const inner = sizes.slice(0, -1).map((size) => (running += size) / total)
   return [0, ...inner, 1]
@@ -45,10 +47,33 @@ export const linearScale = (range: TimelineRange): ElasticScale => ({
 })
 
 /**
+ * What each segment needs (px) for the drawn spans to be readable: each span (cut at the range, or pinned to its
+ * edge) asks MIN_BLOCK_PX over its minutes, i.e. MIN_BLOCK_PX / minutes px per minute; a segment takes the largest
+ * ask covering it times its own minutes. Overlapping spans thus share one height; shorter ones ask more.
+ */
+function segmentNeeds(spans: readonly Span[], range: TimelineRange, minutes: readonly number[]): number[] {
+  const rates = minutes.map(() => 0)
+  for (const span of spans) {
+    const ask = MIN_BLOCK_PX / (span.end - span.start)
+    const first = Math.floor((span.start - range.startMin) / SEGMENT_MIN)
+    const last = Math.ceil((span.end - range.startMin) / SEGMENT_MIN)
+    for (let i = first; i < last; i++) rates[i] = Math.max(rates[i], ask)
+  }
+  return minutes.map((m, i) => rates[i] * m)
+}
+
+/**
+ * The height (px) the timed tasks of `timed` need on a timeline of `range` for every block to get its title line:
+ * the demand `buildElasticScale` weighs against the height it has. 0 without timed tasks. Spec §6.2 sizes the
+ * week rows with it.
+ */
+export const elasticDemandPx = (timed: readonly Item[], range: TimelineRange): number =>
+  totalOf(segmentNeeds(timedSpans(timed, range), range, segmentMinutes(range)))
+
+/**
  * The scale of one week row, from the timed tasks of its seven days and the height (px) its timelines have.
- * Each drawn block (`timedSpans`: cut at the range, or pinned to its edge) asks MIN_BLOCK_PX over its span, i.e.
- * MIN_BLOCK_PX / minutes px per minute; a segment needs the largest ask covering it times its minutes. If the needs
- * fit (demand < height): every block gets its full ask and the leftover (> 0) is spread evenly per minute over the
+ * Each drawn block (`timedSpans`: cut at the range, or pinned to its edge) asks MIN_BLOCK_PX over its span
+ * (`segmentNeeds`; their sum is `elasticDemandPx`). If the needs fit (demand < height): every block gets its full ask and the leftover (> 0) is spread evenly per minute over the
  * whole range, so free time reads proportional. They do not (demand ≥ height, `≥` so an exact fit never leaves free
  * time at 0 px): they get the height less FREE_FLOOR_SHARE of it, all shrunk by one factor (never a scroll), and
  * the floor is spread per minute. Either way every segment keeps some height: strictly increasing, invertible.
@@ -59,15 +84,8 @@ export function buildElasticScale(timed: readonly Item[], range: TimelineRange, 
   const spans = timedSpans(timed, range)
   if (heightPx <= 0 || spans.length === 0) return linearScale(range)
   const minutes = segmentMinutes(range)
-  const rates = minutes.map(() => 0)
-  for (const span of spans) {
-    const ask = MIN_BLOCK_PX / (span.end - span.start)
-    const first = Math.floor((span.start - range.startMin) / SEGMENT_MIN)
-    const last = Math.ceil((span.end - range.startMin) / SEGMENT_MIN)
-    for (let i = first; i < last; i++) rates[i] = Math.max(rates[i], ask)
-  }
-  const needs = minutes.map((m, i) => rates[i] * m)
-  const demand = needs.reduce((sum, need) => sum + need, 0)
+  const needs = segmentNeeds(spans, range, minutes)
+  const demand = totalOf(needs)
   const room = heightPx * (1 - FREE_FLOOR_SHARE)
   const isOverDemand = demand >= heightPx
   const fitted = isOverDemand ? needs.map((need) => need * (room / demand)) : needs

@@ -43,13 +43,24 @@ test('hotkeys 1-4 change the view and are ignored in a text field', async ({ pag
   await expect(page.locator('[role="gridcell"]')).toHaveCount(42)
 })
 
-test('rows have the same height, blocks follow their time (elastic hours) and overlapping ones sit side by side', async ({ page }) => {
-  await page.keyboard.press('3')
+test('rows and columns follow their load, blocks follow their time (elastic hours) and overlapping ones sit side by side', async ({ page }) => {
+  await page.keyboard.press('4')
   await settled(page)
-  const heights = await page.evaluate(() =>
-    [...document.querySelectorAll('[role="gridcell"]')].map((c) => Math.round(c.getBoundingClientRect().height)),
+  const boxes = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[role="gridcell"]')].map((c) => {
+      const { height, width } = c.getBoundingClientRect()
+      return { date: c.dataset.date, height: Math.round(height), width: Math.round(width) }
+    }),
   )
-  expect(new Set(heights).size).toBe(1)
+  // Spec §6.2: the seven days of a row share one height; the busy week (23 Nov) is taller than the one with a
+  // single task (30 Nov), itself taller than the empty one (7 Dec).
+  const rows = [0, 1, 2].map((r) => boxes.slice(r * 7, r * 7 + 7))
+  for (const row of rows) expect(new Set(row.map((b) => b.height)).size).toBe(1)
+  expect(rows[0][0].height).toBeGreaterThan(rows[1][0].height)
+  expect(rows[1][0].height).toBeGreaterThan(rows[2][0].height)
+  // Spec §6.3: Tuesday (two side-by-side blocks) is wider than the empty Monday; equal loads, equal widths.
+  expect(rows[0][1].width).toBeGreaterThan(rows[0][0].width)
+  expect(rows[0][0].width).toBe(rows[0][6].width)
   const meet = await weekBlock(page, 'Reunión').boundingBox()
   const call = await weekBlock(page, 'Llamada').boundingBox()
   expect(meet && call && Math.abs(meet.y - call.y) > 0).toBe(true)

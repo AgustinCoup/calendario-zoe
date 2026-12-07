@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Item } from '../../domain/types'
-import { FREE_FLOOR_SHARE, MIN_BLOCK_PX, SEGMENT_MIN, buildElasticScale, linearScale, scaleAt, unscaleAt } from './elasticScale'
+import { FREE_FLOOR_SHARE, MIN_BLOCK_PX, SEGMENT_MIN, buildElasticScale, elasticDemandPx, linearScale, scaleAt, unscaleAt } from './elasticScale'
 import { TIMELINE_RANGES } from './timelineLayout'
 
 const DAY = TIMELINE_RANGES.day
@@ -128,6 +128,28 @@ describe('buildElasticScale', () => {
       for (const block of blocksOf(scale, 60)) expect(block).toBeLessThan(MIN_BLOCK_PX)
       expect(px(scale, minutesOf(6), minutesOf(24), 60)).toBeCloseTo(60)
       expect(increasing(scale)).toBe(true)
+    })
+
+    it('elasticDemandPx is the demand the scale compares with its height (the crossover sits exactly there)', () => {
+      const demand = elasticDemandPx(slots, DAY)
+      expect(demand).toBeCloseTo(64)
+      for (const block of blocksOf(buildElasticScale(slots, DAY, demand + 1e-6), demand + 1e-6)) expect(block).toBeCloseTo(MIN_BLOCK_PX)
+      for (const block of blocksOf(buildElasticScale(slots, DAY, demand), demand)) expect(block).toBeLessThan(MIN_BLOCK_PX)
+    })
+  })
+
+  describe('elasticDemandPx', () => {
+    it('is 0 with no timed task, and ignores untimed ones', () => {
+      expect(elasticDemandPx([], DAY)).toBe(0)
+      expect(elasticDemandPx([task('u')], DAY)).toBe(0)
+    })
+
+    it('asks more for shorter tasks, one height for overlapping ones, and cuts at the range', () => {
+      expect(elasticDemandPx([task('a', '10:00', 120)], DAY)).toBeCloseTo(MIN_BLOCK_PX)
+      expect(elasticDemandPx([task('a', '10:00', 15), task('b', '11:00', 15)], DAY)).toBeCloseTo(2 * MIN_BLOCK_PX)
+      expect(elasticDemandPx([task('a', '10:00', 60), task('b', '10:00', 60), task('c', '10:00', 60)], DAY)).toBeCloseTo(MIN_BLOCK_PX)
+      // 05:00-07:00 drawn as 06:00-07:00 on 06-24: the drawn hour asks for the line.
+      expect(elasticDemandPx([task('a', '05:00', 120)], DAY)).toBeCloseTo(MIN_BLOCK_PX)
     })
   })
 

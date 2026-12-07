@@ -1,11 +1,12 @@
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, FocusEvent, KeyboardEvent } from 'react'
+import type { FocusEvent, KeyboardEvent } from 'react'
 import { parseDateKey } from '../../domain/dates'
 import type { DateKey, Item } from '../../domain/types'
 import { DAY_NAMES } from '../MonthGrid'
 import type { TimelineRange } from './timelineLayout'
+import { computeWeekLayout, itemsByDay, weekTracks } from './weekLayout'
 import { navigateWeeks } from './weekNav'
 import { WeekRow } from './WeekRow'
 
@@ -37,16 +38,15 @@ const rangeLabel = (days: DateKey[]) => {
   return `Semanas del ${format(first, "d 'de' MMMM", { locale: es })} al ${format(last, "d 'de' MMMM 'de' yyyy", { locale: es })}`
 }
 
-/** Rows of equal height and seven equal columns (not the month's weight engine); no cell ever scrolls (WeekRow). */
+/**
+ * Rows and weekday columns sized by their load (spec §6.2-6.3, `computeWeekLayout`); no cell ever scrolls (WeekRow).
+ */
 export function WeekGrid({ weeks, items, today, range, onOpenDay, onOpenTask, onShiftWeeks, canStep = false, isInert = false }: Props) {
   const gridRef = useRef<HTMLDivElement>(null)
   const [focusKey, setFocusKey] = useState<DateKey | null>(null)
   const days = useMemo(() => weeks.flat(), [weeks])
-  const byDay = useMemo(() => {
-    const map = new Map<DateKey, Item[]>()
-    for (const item of items) if (item.date) map.set(item.date, [...(map.get(item.date) ?? []), item])
-    return map
-  }, [items])
+  const byDay = useMemo(() => itemsByDay(items), [items])
+  const layout = useMemo(() => computeWeekLayout(weeks, byDay, range), [weeks, byDay, range])
   // Read during render, while the old cells are still there: a step (wheel, arrows, keys) that moves the rows keeps
   // focus at the same position, i.e. the same weekday. Left alone, it would stay on a date that now sits elsewhere.
   const focusedIndex = useRef<number | null>(null)
@@ -89,7 +89,7 @@ export function WeekGrid({ weeks, items, today, range, onOpenDay, onOpenTask, on
     if (key) setFocusKey(key)
   }
 
-  const style = { '--week-rows': weeks.length } as CSSProperties
+  const style = { gridTemplateRows: `var(--dow-h) ${weekTracks(layout.rowWeights)}`, gridTemplateColumns: weekTracks(layout.colWeights) }
   return (
     <div className="weeks" data-testid="weeks" data-weeks={weeks.length}>
       <div

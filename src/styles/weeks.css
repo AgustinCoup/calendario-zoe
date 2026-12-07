@@ -1,13 +1,12 @@
 /*
- * Week views: rows of equal height, seven equal columns. Each day is a cell with an all-day strip on top and its
- * timeline below. Nothing scrolls (spec tanda 3 §6.1): the whole range is always visible, hours are elastic
- * (elasticScale.ts), and what does not fit is cut (titles with an ellipsis) or behind a "+N más".
+ * Week views: rows and weekday columns sized by their load (weekLayout.ts, set inline by WeekGrid). Each day is a
+ * cell with an all-day strip on top and its timeline below. Nothing scrolls (spec tanda 3 §6.1): the whole range is
+ * always visible, hours are elastic (elasticScale.ts), and what does not fit is cut (titles with an ellipsis) or
+ * behind a "+N más".
  */
 .weeks { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
-.weeks-grid {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: var(--dow-h) repeat(var(--week-rows), minmax(0, 1fr));
-}
+/* The tracks are set inline (WeekGrid); they change at once for now: the grid's month transition is not wanted here. */
+.weeks-grid { transition: none; }
 .week-cell { padding: 2px 3px; gap: 2px; }
 /* Today's border is 1px thicker: 1px less padding keeps its content box (and its timeline) the same as its row's. */
 .week-cell.today { padding: 1px 2px; }
@@ -86,8 +85,7 @@
   position: absolute;
   inset: var(--dow-h) 0 0 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: repeat(var(--week-rows), minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr); /* rows: the week rows' tracks, set inline (WeekAnnotations) */
   gap: 3px;
 }
 .week-row-bands { position: relative; overflow: hidden; min-height: 0; }

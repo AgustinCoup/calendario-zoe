@@ -8,6 +8,8 @@ import { monthGrid } from '../../domain/dates'
 import { computeLayout } from '../../domain/layout'
 import { sortItems } from '../../domain/order'
 import type { DateKey, Item } from '../../domain/types'
+import type { TimelineRange } from './timelineLayout'
+import { computeWeekLayout, itemsByDay, weekTracks } from './weekLayout'
 
 interface Props {
   storage: AnnotationStorage
@@ -15,10 +17,13 @@ interface Props {
   weeks: DateKey[][]
   /** The tasks the month view would lay out (folder filter applied): they decide each month row's share of height. */
   items: Item[]
+  /** The hours the week rows draw: with `items`, it sizes the week rows and columns the bands follow. */
+  range: TimelineRange
 }
 
 const COLS = 7
 const noop = () => {}
+const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0)
 
 /** The saved annotations of each given month that has any; unreadable or missing months draw nothing. */
 function useSavedAnnotations(storage: AnnotationStorage, months: readonly MonthKey[]) {
@@ -73,21 +78,27 @@ interface Band {
   scale: number
   firstCol: number
   lastCol: number
+  /** Cuts the band to its own days, at the edges of their (weighted) columns. */
+  clip: string
   data: MonthAnnotations
 }
 
 /**
  * Week views show the notes read-only, faint and cut to the week rows they belong to. A week row shows the band
  * of its month's grid row (the row that holds its Monday), with the height share the month view gives it (the same
- * `computeLayout` and tasks; the day-name row and the 3px gaps are ignored, a few pixels at most). A week that
- * crosses two months shows each month only over its own days. A note keeps its size and its offset inside the
- * band; the band is cut to the week row, and squeezed vertically when it is taller than the row. Decoration for sighted users (aria-hidden): notes are edited and read in
- * the month view.
+ * `computeLayout` and tasks; the day-name row and the 3px gaps are ignored, a few pixels at most). The bands sit on
+ * the week rows and columns as WeekGrid sizes them (`computeWeekLayout`). A week that crosses two months shows each
+ * month only over its own days. A note keeps its size and its offset inside the band; the band is cut to the week
+ * row, and squeezed vertically when it is taller than the row. Decoration for sighted users (aria-hidden): notes are
+ * edited and read in the month view.
  */
-export function WeekAnnotations({ storage, weeks, items }: Props) {
+export function WeekAnnotations({ storage, weeks, items, range }: Props) {
   const months = useMemo(() => [...new Set(weeks.flat().map((d) => d.slice(0, 7)))], [weeks])
   const saved = useSavedAnnotations(storage, months)
+  const { rowWeights, colWeights } = useMemo(() => computeWeekLayout(weeks, itemsByDay(items), range), [weeks, items, range])
   const bands = useMemo(() => {
+    const rowShare = (row: number) => rowWeights[row] / sum(rowWeights)
+    const colShare = (from: number, to: number) => (sum(colWeights.slice(from, to)) / sum(colWeights)) * 100
     const found: Band[] = []
     for (const [month, data] of saved) {
       const grid = monthGrid(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1)
@@ -99,15 +110,17 @@ export function WeekAnnotations({ storage, weeks, items }: Props) {
         const band = heights[Math.floor(index / COLS)]
         const part = inBand(data, band)
         if (part.strokes.length === 0 && part.postits.length === 0) return
-        found.push({ key: `${week[0]}|${month}`, week: week[0], month, row, top: band.start, scale: Math.min(1, 1 / weeks.length / (band.end - band.start)), firstCol: cols[0], lastCol: cols[cols.length - 1], data: part })
+        const [firstCol, lastCol] = [cols[0], cols[cols.length - 1]]
+        const clip = `inset(0 ${colShare(lastCol + 1, COLS)}% 0 ${colShare(0, firstCol)}%)`
+        found.push({ key: `${week[0]}|${month}`, week: week[0], month, row, top: band.start, scale: Math.min(1, rowShare(row) / (band.end - band.start)), firstCol, lastCol, clip, data: part })
       })
     }
     return found
-  }, [saved, weeks, items])
+  }, [saved, weeks, items, rowWeights, colWeights])
   if (bands.length === 0) return null
   return (
-    <div className="week-annotations" aria-hidden="true" inert style={{ '--week-rows': weeks.length } as CSSProperties}>
-      <div className="week-bands">
+    <div className="week-annotations" aria-hidden="true" inert>
+      <div className="week-bands" style={{ gridTemplateRows: weekTracks(rowWeights) }}>
         {bands.map((b) => (
           <div key={b.key} className="week-row-bands" style={{ gridRow: b.row + 1 }}>
             <div
@@ -118,7 +131,7 @@ export function WeekAnnotations({ storage, weeks, items }: Props) {
               style={{
                 '--band-top': b.top,
                 '--band-scale': b.scale,
-                clipPath: `inset(0 ${((COLS - 1 - b.lastCol) / COLS) * 100}% 0 ${(b.firstCol / COLS) * 100}%)`,
+                clipPath: b.clip,
               } as CSSProperties}
             >
               <div className="week-band-layer">

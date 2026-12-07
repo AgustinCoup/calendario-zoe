@@ -87,7 +87,7 @@ export function CalendarViews({
             onShiftWeeks={calendarView.shiftWeeks}
             canStep={canStep}
           />
-          <WeekAnnotations storage={annotationStorage} weeks={calendarView.weeks} items={items} />
+          <WeekAnnotations storage={annotationStorage} weeks={calendarView.weeks} items={items} range={range} />
         </WeekStepper>
       </WeekStep>
     )

@@ -215,8 +215,9 @@ describe('week styles', () => {
     expect(rule('.week-cell .allday-strip .task-title')).toMatch(/text-overflow:\s*ellipsis/)
   })
 
-  it('gives every row the same height', () => {
-    expect(rule('.weeks-grid')).toMatch(/repeat\(var\(--week-rows\),\s*minmax\(0,\s*1fr\)\)/)
+  it('fixes no tracks in the stylesheet: rows and columns follow the load (WeekGrid.layout.test.tsx)', () => {
+    expect(rule('.weeks-grid')).not.toMatch(/grid-template/)
+    expect(css).not.toMatch(/--week-rows/)
   })
 })
 
