@@ -5,7 +5,8 @@ import { readStyle } from '../../test-utils/cssSource'
 import { MIN_BLOCK_PX, elasticDemandPx } from './elasticScale'
 import { ALLDAY_MAX_LINES, TIMELINE_RANGES } from './timelineLayout'
 import {
-  ALLDAY_LINE_PX, COL_WEIGHT_EMPTY, COL_WEIGHT_MAX, EMPTY_ROW_WEIGHT, ROW_WEIGHT_MAX, computeWeekLayout, itemsByDay, weekTracks,
+  ALLDAY_LINE_PX, CELL_CHROME_PX, COL_WEIGHT_EMPTY, COL_WEIGHT_MAX, EMPTY_ROW_WEIGHT, MIN_TIMELINE_PX, ROW_WEIGHT_MAX, computeWeekLayout,
+  itemsByDay, weekRowTracks, weekTracks,
 } from './weekLayout'
 
 const DAY = TIMELINE_RANGES.day
@@ -90,7 +91,7 @@ describe('computeWeekLayout rows (spec §6.2)', () => {
     expect(rowWeights[0]).toBe(rowWeights[1])
     const dst = computeWeekLayout(weeksFrom('2026-10-25', 1), itemsByDay(sequence('d', 3, 30, '2026-10-25')), TIMELINE_RANGES.full)
     const plain = computeWeekLayout(weeksFrom('2026-10-25', 1), itemsByDay(sequence('d', 3, 30, '2026-10-24')), TIMELINE_RANGES.full)
-    expect(dst).toEqual({ rowWeights: plain.rowWeights, colWeights: [...plain.colWeights.slice(0, 5), plain.colWeights[6], plain.colWeights[5]] })
+    expect(dst).toEqual({ rowWeights: plain.rowWeights, colWeights: [...plain.colWeights.slice(0, 5), plain.colWeights[6], plain.colWeights[5]], rowFloorsPx: plain.rowFloorsPx })
   })
 
   it('counts only the tasks it is given (the folder filter is applied before)', () => {
@@ -147,6 +148,39 @@ describe('computeWeekLayout columns (spec §6.3)', () => {
 describe('weekTracks', () => {
   it('writes the weights as shrinkable fr tracks', () => {
     expect(weekTracks([1, 1.234])).toBe('minmax(0, 1.00fr) minmax(0, 1.23fr)')
+  })
+})
+
+describe('row floors (a light row keeps its day number, its whole strip and some timeline)', () => {
+  const untimed = (id: string, date: DateKey = WED) => task(id, { date, order: 0 })
+
+  it('the cell chrome matches weeks.css and base.css: borders, padding, the day number and the gap after it', () => {
+    const weeks = readStyle('weeks.css')
+    const cellPadding = Number(/\.week-cell \{ padding: (\d+)px/.exec(weeks)?.[1])
+    const dayNum = Number(/\.week-cell \.day-num \{[^}]*height: (\d+)px/.exec(weeks)?.[1])
+    const gap = Number(/\.week-cell \{[^}]*gap: (\d+)px/.exec(weeks)?.[1])
+    const border = Number(/\.cell \{[^}]*border: (\d+)px solid/.exec(readStyle('base.css'))?.[1])
+    expect(CELL_CHROME_PX).toBe(2 * border + 2 * cellPadding + dayNum + gap)
+    expect(MIN_TIMELINE_PX).toBe(MIN_BLOCK_PX)
+  })
+
+  it('is the chrome, the strip with its gap and the least timeline: a strip of three lines asks the most', () => {
+    const { rowFloorsPx } = layoutOf([untimed('a'), untimed('b'), untimed('c'), untimed('x', '2026-12-02')])
+    expect(rowFloorsPx).toEqual([
+      CELL_CHROME_PX + ALLDAY_MAX_LINES * ALLDAY_LINE_PX + MIN_TIMELINE_PX,
+      CELL_CHROME_PX + ALLDAY_LINE_PX + MIN_TIMELINE_PX,
+      CELL_CHROME_PX + MIN_TIMELINE_PX,
+    ])
+  })
+
+  it('counts the strip lines a row draws, capped as WeekRow caps them, whatever its timed tasks', () => {
+    const many = Array.from({ length: 6 }, (_, i) => untimed(`u${i}`))
+    expect(layoutOf([...many, ...sequence('s', 25, 5)]).rowFloorsPx[0]).toBe(CELL_CHROME_PX + ALLDAY_MAX_LINES * ALLDAY_LINE_PX + MIN_TIMELINE_PX)
+  })
+
+  it('writes the rows as fr shares with their floor, each floor at most an even split of the room so they always fit', () => {
+    const tracks = weekRowTracks({ rowWeights: [3, 1.234], colWeights: [], rowFloorsPx: [41, 98] }, '100% - 6px')
+    expect(tracks).toBe('minmax(min(41px, calc((100% - 6px) / 2)), 3.00fr) minmax(min(98px, calc((100% - 6px) / 2)), 1.23fr)')
   })
 })
 

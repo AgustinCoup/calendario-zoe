@@ -1,5 +1,5 @@
 import type { DateKey, Item } from '../../domain/types'
-import { elasticDemandPx } from './elasticScale'
+import { MIN_BLOCK_PX, elasticDemandPx } from './elasticScale'
 import { allDayLinesOf, layoutTimeline } from './timelineLayout'
 import type { TimelineRange } from './timelineLayout'
 
@@ -30,9 +30,25 @@ const COL_WEIGHT_PER_TITLE_CHAR = 0.01
 /** No weekday widens past this, so no other day becomes unreadable (spec §6.3). */
 export const COL_WEIGHT_MAX = 2.2
 
+/**
+ * A week cell's height around its strip and timeline (base.css .cell 1px borders, weeks.css .week-cell 2px padding,
+ * the 17px day number and the 2px gap after it; today trades 1px of padding for its thicker border).
+ */
+export const CELL_CHROME_PX = 2 * 1 + 2 * 2 + 17 + 2
+/** The gap between grid tracks (base.css .grid, weeks.css .week-bands). */
+export const GRID_GAP_PX = 3
+/** The least timeline a row keeps under its strip: one block's title line. */
+export const MIN_TIMELINE_PX = MIN_BLOCK_PX
+
 export interface WeekLayout {
   rowWeights: number[]
   colWeights: number[]
+  /**
+   * The px each row asks before its share counts: its chrome, its strip (ALLDAY_LINE_PX per line: lines and gaps,
+   * the strip's own gap to the timeline included) and MIN_TIMELINE_PX. Small viewports only: elsewhere the shares
+   * are larger.
+   */
+  rowFloorsPx: number[]
 }
 
 /** The dated tasks of each day, in the order given (undated ones left out). */
@@ -80,12 +96,24 @@ function colWeight(days: readonly (readonly Item[])[], range: TimelineRange): nu
  */
 export function computeWeekLayout(weeks: DateKey[][], byDay: ReadonlyMap<DateKey, readonly Item[]>, range: TimelineRange): WeekLayout {
   const rowWeights = weeks.map((week) => rowWeight(week, byDay, range))
+  const rowFloorsPx = weeks.map((week) => CELL_CHROME_PX + allDayLinesOf(week.map((key) => byDay.get(key) ?? [])) * ALLDAY_LINE_PX + MIN_TIMELINE_PX)
   const colWeights = Array.from({ length: weeks[0]?.length ?? 0 }, (_, c) =>
     colWeight(weeks.map((week) => byDay.get(week[c]) ?? []), range),
   )
-  return { rowWeights, colWeights }
+  return { rowWeights, colWeights, rowFloorsPx }
 }
 
 /** Grid tracks for `weights`: shrinkable (`minmax(0, …)`), so a track never grows past its share and nothing scrolls. */
 export const weekTracks = (weights: readonly number[]): string =>
   weights.map((weight) => `minmax(0, ${weight.toFixed(2)}fr)`).join(' ')
+
+/**
+ * The row tracks: each row's fr share, but never less than its floor (`rowFloorsPx`), and no floor more than an
+ * even split of `room` (a CSS length expression: the height the rows share, e.g. `100% - 9px`), so the floors fit
+ * together whatever the viewport: the grid never overflows and nothing scrolls. A row whose share is under its floor
+ * takes the floor; the rest is shared by weight.
+ */
+export const weekRowTracks = ({ rowWeights, rowFloorsPx }: WeekLayout, room: string): string =>
+  rowWeights
+    .map((weight, i) => `minmax(min(${rowFloorsPx[i]}px, calc((${room}) / ${rowWeights.length})), ${weight.toFixed(2)}fr)`)
+    .join(' ')

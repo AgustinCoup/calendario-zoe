@@ -8,7 +8,7 @@ import { monthGrid } from '../../domain/dates'
 import { computeLayout } from '../../domain/layout'
 import { sortItems } from '../../domain/order'
 import type { DateKey, Item } from '../../domain/types'
-import { weekTracks } from './weekLayout'
+import { GRID_GAP_PX, weekRowTracks } from './weekLayout'
 import type { WeekLayout } from './weekLayout'
 
 interface Props {
@@ -120,7 +120,7 @@ export function WeekAnnotations({ storage, weeks, items, layout }: Props) {
   if (bands.length === 0) return null
   return (
     <div className="week-annotations" aria-hidden="true" inert>
-      <div className="week-bands" style={{ gridTemplateRows: weekTracks(rowWeights) }}>
+      <div className="week-bands" style={{ gridTemplateRows: weekRowTracks(layout, `100% - ${(weeks.length - 1) * GRID_GAP_PX}px`) }}>
         {bands.map((b) => (
           <div key={b.key} className="week-row-bands" style={{ gridRow: b.row + 1 }}>
             <div

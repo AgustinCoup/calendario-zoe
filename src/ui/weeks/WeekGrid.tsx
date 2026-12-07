@@ -6,7 +6,7 @@ import { parseDateKey } from '../../domain/dates'
 import type { DateKey, Item } from '../../domain/types'
 import { DAY_NAMES } from '../MonthGrid'
 import type { TimelineRange } from './timelineLayout'
-import { itemsByDay, weekTracks } from './weekLayout'
+import { GRID_GAP_PX, itemsByDay, weekRowTracks, weekTracks } from './weekLayout'
 import type { WeekLayout } from './weekLayout'
 import { navigateWeeks } from './weekNav'
 import { WeekRow } from './WeekRow'
@@ -91,7 +91,9 @@ export function WeekGrid({ weeks, items, today, range, layout, onOpenDay, onOpen
     if (key) setFocusKey(key)
   }
 
-  const style = { gridTemplateRows: `var(--dow-h) ${weekTracks(layout.rowWeights)}`, gridTemplateColumns: weekTracks(layout.colWeights) }
+  // The rows share the grid's height less the day-name row and the gap under each row above them.
+  const room = `100% - var(--dow-h) - ${weeks.length * GRID_GAP_PX}px`
+  const style = { gridTemplateRows: `var(--dow-h) ${weekRowTracks(layout, room)}`, gridTemplateColumns: weekTracks(layout.colWeights) }
   return (
     <div className="weeks" data-testid="weeks" data-weeks={weeks.length}>
       <div

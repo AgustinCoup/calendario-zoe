@@ -100,10 +100,13 @@ describe('WeekAnnotations', () => {
 
     it('lays its band rows out on the tracks of the week rows', () => {
       const container = bandOf([...busy, ...december])
-      const { rowWeights } = computeWeekLayout(weeksFrom('2026-11-24', 3), itemsByDay([...busy, ...december]), DAY)
+      const { rowWeights, rowFloorsPx } = computeWeekLayout(weeksFrom('2026-11-24', 3), itemsByDay([...busy, ...december]), DAY)
       const rows = (container.querySelector('.week-bands') as HTMLElement).style.gridTemplateRows
       const shares = [...rows.matchAll(/([\d.]+)fr\)/g)].map((m) => Number(m[1]))
       expect(shares).toEqual(rowWeights.map((w) => Number(w.toFixed(2))))
+      // The rows' floors too, split over the bands' own height (no day-name row above them, two gaps between three rows).
+      // jsdom folds calc((100% - 6px) / 3) into `33.3333% - 2px`.
+      expect([...rows.matchAll(/minmax\(min\(([\d.]+)px, 33\.3333% - 2px\)/g)].map((m) => Number(m[1]))).toEqual(rowFloorsPx)
       expect(shares[2]).toBeGreaterThan(shares[1])
     })
 
