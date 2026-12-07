@@ -34,9 +34,17 @@ export async function open(page: Page, seeds: Seed[], extraFolders: object[] = [
   await settled(page)
 }
 
-/** Waits until the grid's weight transition (0.5 s) is over, so cells are not measured or hit while moving. */
+/**
+ * Waits until nothing moves: no transition (grid weights, elastic hours, notes), no task sliding to its place, and no
+ * carousel step (inside a step nothing transitions, so a step alone must be waited for), so cells are not measured or
+ * hit while moving.
+ */
 export const settled = (page: Page) =>
-  page.waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition))
+  page.waitForFunction(
+    () =>
+      !document.getAnimations().some((a) => a instanceof CSSTransition || a.playState === 'running') &&
+      document.querySelector('.pager-track[data-stepping="true"]') === null,
+  )
 
 /** Waits until a month step (the 360 ms page turn) is over: one month mounted, annotation layer back. */
 export const monthSettled = (page: Page) =>

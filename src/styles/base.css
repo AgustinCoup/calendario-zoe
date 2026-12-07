@@ -1,4 +1,7 @@
 * { box-sizing: border-box; }
+/* One timing for every layout change (week tracks, elastic hours, notes over the rows) and for the tasks that slide
+   to a new place by script: layoutMotion.ts holds the same values (LAYOUT_MS, LAYOUT_EASE). */
+:root { --layout-ms: 300ms; --layout-ease: cubic-bezier(0.25, 0.8, 0.3, 1); }
 html, body, #root { height: 100%; margin: 0; }
 body {
   background: var(--forest);
@@ -98,6 +101,9 @@ button { font: inherit; color: inherit; }
 .pager-track { height: 100%; display: flex; flex-direction: column; }
 .pager-track[data-stepping="true"] { height: 200%; }
 .pager-pane { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+/* While two pages are on screen (a step, a gesture) nothing inside them transitions: a page arrives as itself, never
+   morphing from the one it replaces, and the range or weights that settle with the step animate once it is over. */
+.pager-track[data-stepping="true"] * { transition: none !important; }
 
 /* Month: the grid's first row is the day-name row (--dow-h); its wrapper is display: contents. */
 .month { flex: 1; min-height: 0; display: flex; flex-direction: column; }

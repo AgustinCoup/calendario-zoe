@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Item } from '../domain/types'
 import type { Action } from '../state/itemsReducer'
+import { notePreviewDrop } from '../ui/dropOrigin'
 import { useFolders } from '../ui/FoldersContext'
 import { DEFAULT_DURATION_MIN } from '../ui/weeks/timelineLayout'
 import { createAnnouncements, SCREEN_READER_INSTRUCTIONS } from './announcements'
@@ -159,9 +160,11 @@ export function DndShell({ items, dispatch, onDragActiveChange, isDisabled = fal
   }
   const end = (event: DragEndEvent) => {
     const [keyboardCursor, origin] = [cursor.current, originTop.current]
+    // Where the preview was let go, read before the overlay goes: the task slides from there (useFlip).
+    const id = itemIdOf(event)
+    if (id) notePreviewDrop(id)
     reset()
     const action = handleDragEnd({ ...event, pointerY: pointerY.current, originTop: origin } as DragEndEvent, items, dispatch, keyboardCursor)
-    const id = itemIdOf(event)
     if (action && id) requestAnimationFrame(() => focusMovedItem(id))
   }
 

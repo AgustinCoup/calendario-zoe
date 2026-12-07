@@ -211,6 +211,8 @@ test('an over-demanded row keeps every hour: lines strictly in order, a drop at 
   await dragByTop('t1', '2026-11-26', timeline.y + timeline.height - 2)
   await expect.poll(async () => (await storedItem(page, 't1')).date).toBe('2026-11-26')
   expect((await storedItem(page, 't1')).start).toBe('23:00')
+  // The drop changed the rows' load: their hours glide to the new scale (spec §9.2). Aim once they are there.
+  await settled(page)
   await dragByTop('t2', '2026-11-28', await yAt(page, '2026-11-28', 18 * 60))
   await expect.poll(async () => (await storedItem(page, 't2')).date).toBe('2026-11-28')
   expect((await storedItem(page, 't2')).start).toBe('18:00')

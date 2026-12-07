@@ -1,5 +1,5 @@
 import { useDndContext } from '@dnd-kit/core'
-import { useCallback, useEffect, useId, useRef } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { MouseEvent } from 'react'
 import { format } from 'date-fns'
@@ -14,6 +14,7 @@ import { taskStyle } from './folderColors'
 import { useFolders } from './FoldersContext'
 import { useThemeColors } from '../theme/ThemeContext'
 import { trapTab } from './focusTrap'
+import { useFlip } from './useFlip'
 import { useGrowFrom } from './useGrowFrom'
 
 interface Props {
@@ -71,8 +72,19 @@ interface ListProps {
 /** The day as one list: timed tasks by hour, then the untimed ones in their manual order. */
 function DayList({ items, onOpen }: ListProps) {
   const drop = useDropTarget(PANEL_DROP_ID)
+  const listRef = useRef<HTMLElement | null>(null)
+  const { ref: setDropRef } = drop
+  const setRef = useCallback(
+    (el: HTMLElement | null) => {
+      listRef.current = el
+      setDropRef(el)
+    },
+    [setDropRef],
+  )
+  // A reorder (or a task dropped into the day) slides the rows to their new places.
+  useFlip(listRef, [items])
   return (
-    <section ref={drop.ref} {...drop.attrs} className={`day-list${drop.isOver ? ' drop-over' : ''}`}>
+    <section ref={setRef} {...drop.attrs} className={`day-list${drop.isOver ? ' drop-over' : ''}`}>
       {items.length === 0 ? (
         <p className="day-empty">Nada por aquí</p>
       ) : (
@@ -91,7 +103,7 @@ export function DayExpanded(props: Props) {
   const contentRef = useRef<HTMLDivElement>(null)
   const pressedOnBackdrop = useRef(false)
   const mode = useGrowFrom(panelRef, contentRef, originRect)
-  const sorted = sortItems(items)
+  const sorted = useMemo(() => sortItems(items), [items])
 
   useEffect(() => {
     const panel = panelRef.current

@@ -155,12 +155,16 @@ test('the wheel over a timeline always steps, and nothing in a day ever scrolls 
     )
   expect(await scrollable()).toBe(0)
   await wheelOverWeeks(page, 100)
+  // The step renders after the wheel resolves (React schedules a native wheel's update): wait for it to begin, or
+  // weeksSettled could pass before it and read the old rows (or let the next gesture fall inside this step's lock).
+  await expect.poll(() => firstRowDate(page)).toBe('2026-11-30')
   await weeksSettled(page)
   expect(await firstRowDate(page)).toBe('2026-11-30')
   await overDayBody(page, '2026-12-03')
   await page.keyboard.down('Shift')
   await page.mouse.wheel(0, 60)
   await page.keyboard.up('Shift')
+  await expect.poll(() => firstRowDate(page)).toBe('2026-12-07')
   await weeksSettled(page)
   // Shift changes nothing: the gesture stepped one week, and still nothing scrolled.
   expect(await firstRowDate(page)).toBe('2026-12-07')

@@ -4,6 +4,8 @@ import { vi } from 'vitest'
 import { burstEmbers } from './embers'
 import { applyMotionPref, prefersReducedMotion } from '../prefs/motion'
 import { useGrowFrom } from './useGrowFrom'
+import { readStyle } from '../test-utils/cssSource'
+import { LAYOUT_EASE, LAYOUT_MS } from './layoutMotion'
 
 vi.mock('motion/mini', () => ({ animate: vi.fn(() => ({ stop: vi.fn(), then: vi.fn() })) }))
 
@@ -90,3 +92,63 @@ describe('prefers-reduced-motion', () => {
     expect(mountGrow().result.current).toBe('fade')
   })
 })
+
+describe('layout changes (spec tanda 3 §9.2): week tracks, elastic hours and notes', () => {
+  const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const weeks = strip(readStyle('weeks.css'))
+  const base = strip(readStyle('base.css'))
+  const motion = strip(readStyle('motion.css'))
+  /** The declarations of the first rule whose selector list is exactly `selector` (no regex built from it). */
+  const rule = (css: string, selector: string) =>
+    css
+      .split('}')
+      .map((chunk) => chunk.split('{'))
+      .find(([selectors]) => selectors.trim() === selector)?.[1] ?? ''
+  /** Every `property` is in the rule's `transition` with the layout timing. */
+  const transitions = (declarations: string, ...properties: string[]) => {
+    const transition = declarations.split(';').find((d) => d.trim().startsWith('transition:')) ?? ''
+    for (const property of properties) expect(transition).toContain(`${property} var(--layout-ms) var(--layout-ease)`)
+  }
+
+  it('one duration and one curve for every layout change, the very ones the script slides use (useFlip)', () => {
+    const root = rule(base, ':root')
+    expect(root).toContain(`--layout-ms: ${LAYOUT_MS}ms`)
+    expect(root).toContain(`--layout-ease: ${LAYOUT_EASE}`)
+  })
+
+  it('the week grid animates its rows and columns', () => {
+    transitions(rule(weeks, '.weeks-grid'), 'grid-template-rows', 'grid-template-columns')
+  })
+
+  it('timed blocks follow the elastic hours: top and height (and their overlap columns) animate; hour lines and labels too', () => {
+    transitions(rule(weeks, '.day-timeline .task.timed'), 'top', 'height', 'left', 'width')
+    transitions(rule(weeks, '.hour-line, .hour-tick'), 'top')
+    transitions(rule(weeks, '.allday-strip'), 'height')
+  })
+
+  it('a block being stretched follows the pointer at once: its height never lags', () => {
+    const resizing = rule(weeks, '.day-timeline .task.timed.resizing')
+    expect(resizing).toMatch(/transition-property:[^;]*\btop\b/)
+    expect(resizing).not.toMatch(/transition-property:[^;]*\bheight\b/)
+  })
+
+  it('the notes over the rows follow the same tracks with the same timing', () => {
+    transitions(rule(weeks, '.week-bands'), 'grid-template-rows')
+    transitions(rule(weeks, '.week-band'), 'clip-path')
+    transitions(rule(weeks, '.week-band-layer'), 'transform', 'top')
+  })
+
+  it('a week row first drawn with its measured scale places its hours and blocks at once (no glide from linear)', () => {
+    expect(rule(weeks, '.weeks-grid [data-entering] *')).toMatch(/transition:\s*none\s*!important/)
+  })
+
+  it('nothing transitions while a carousel step or a trackpad gesture holds two pages (it would fight the slide)', () => {
+    expect(rule(base, '.pager-track[data-stepping="true"] *')).toMatch(/transition:\s*none\s*!important/)
+  })
+
+  it('motion.css removes all of them, for the switch and for the system setting: it applies to every element', () => {
+    expect(motion).toMatch(/:root\[data-motion="off"\] \*,[^{]*\{\s*transition: none !important;/)
+    expect(motion).toMatch(/:root:not\(\[data-motion="on"\]\) \*,[^{]*\{\s*transition: none !important;/)
+  })
+})
+

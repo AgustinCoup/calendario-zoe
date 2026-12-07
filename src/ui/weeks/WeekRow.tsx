@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react'
 import { sortItems } from '../../domain/order'
 import type { DateKey, Item } from '../../domain/types'
 import { useElementHeight } from '../useElementHeight'
+import { useFirstPaintDone } from '../useFirstPaintDone'
 import { buildElasticScale } from './elasticScale'
 import { allDayLinesOf } from './timelineLayout'
 import type { TimelineRange } from './timelineLayout'
@@ -31,8 +32,11 @@ export function WeekRow({ week, byDay, today, range, tabKey, onOpenDay, onOpenTa
   const timed = useMemo(() => days.flat().filter((item) => item.start), [days])
   const scale = useMemo(() => buildElasticScale(timed, range, heightPx), [timed, range, heightPx])
   const allDayLines = allDayLinesOf(days)
+  // Until its measured scale has been drawn once, the row places everything at once (weeks.css [data-entering]):
+  // hours and blocks never glide in from the unmeasured, linear layout.
+  const isPlaced = useFirstPaintDone(heightPx > 0)
   return (
-    <div role="row" style={{ display: 'contents' }}>
+    <div role="row" style={{ display: 'contents' }} data-entering={isPlaced ? undefined : ''}>
       {week.map((key, i) => (
         <WeekDayCell
           key={key}

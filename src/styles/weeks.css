@@ -5,8 +5,8 @@
  * behind a "+N más".
  */
 .weeks { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
-/* The tracks are set inline (WeekGrid); they change at once for now: the grid's month transition is not wanted here. */
-.weeks-grid { transition: none; }
+/* The tracks are set inline (WeekGrid) and follow a change of load or range with the layout timing (spec §9.2). */
+.weeks-grid { transition: grid-template-rows var(--layout-ms) var(--layout-ease), grid-template-columns var(--layout-ms) var(--layout-ease); }
 .week-cell { padding: 2px 3px; gap: 2px; }
 /* Today's border is 1px thicker: 1px less padding keeps its content box (and its timeline) the same as its row's. */
 .week-cell.today { padding: 1px 2px; }
@@ -22,6 +22,7 @@
   flex-direction: column;
   gap: var(--allday-gap);
   overflow: hidden;
+  transition: height var(--layout-ms) var(--layout-ease);
 }
 .day-timeline {
   position: relative;
@@ -39,10 +40,15 @@
   color: inherit; /* the cell's own AA foreground: a tinted day is dark or light */
   pointer-events: none;
 }
+/* A row not yet drawn with its measured scale (WeekRow) places everything at once: only later changes glide. */
+.weeks-grid [data-entering] * { transition: none !important; }
+/* The elastic hours move with the layout: lines, labels and blocks glide to the new scale (spec §9.2). */
+.hour-line, .hour-tick { transition: top var(--layout-ms) var(--layout-ease); }
 .day-timeline .task.timed {
   position: absolute;
   padding: 0 3px;
   overflow: hidden;
+  transition: filter 0.2s, transform 0.2s, top var(--layout-ms) var(--layout-ease), height var(--layout-ms) var(--layout-ease), left var(--layout-ms) var(--layout-ease), width var(--layout-ms) var(--layout-ease);
 }
 .day-timeline .task.timed:hover { transform: none; }
 /* One line (MIN_BLOCK_PX tall with the border), cut with an ellipsis: the whole title is in the name and the popover. */
@@ -68,7 +74,12 @@
 }
 .drop-ghost.allday { top: 0; left: 3px; width: calc(100% - 6px); height: 22px; }
 .resize-handle { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; cursor: ns-resize; touch-action: none; }
-.day-timeline .task.timed.resizing { outline: 2px dashed var(--ink); outline-offset: 1px; }
+.day-timeline .task.timed.resizing {
+  outline: 2px dashed var(--ink);
+  outline-offset: 1px;
+  /* The stretched height follows the pointer at once; the rest still follows the layout. */
+  transition-property: filter, transform, top, left, width;
+}
 .week-cell .allday-strip .task, .week-cell .allday-strip .more { flex: none; height: var(--allday-line); overflow: hidden; }
 .week-cell .allday-strip .task { padding: 0 4px; }
 .week-cell .allday-strip .more { font-size: 12px; line-height: 1; }
@@ -87,11 +98,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* rows: the week rows' tracks, set inline (WeekAnnotations) */
   gap: 3px;
+  transition: grid-template-rows var(--layout-ms) var(--layout-ease);
 }
 .week-row-bands { position: relative; overflow: hidden; min-height: 0; }
-.week-band { position: absolute; inset: 0; }
+.week-band { position: absolute; inset: 0; transition: clip-path var(--layout-ms) var(--layout-ease); }
 .week-band-layer { position: absolute; left: 0; width: 100%; height: 100cqh; top: calc(var(--band-top) * -100cqh);
-  transform-origin: 0 calc(var(--band-top) * 100%); transform: scaleY(var(--band-scale, 1)); }
+  transform-origin: 0 calc(var(--band-top) * 100%); transform: scaleY(var(--band-scale, 1)); transition: transform var(--layout-ms) var(--layout-ease), top var(--layout-ms) var(--layout-ease); }
 .week-annotations .annotation-layer { pointer-events: none; }
 
 /* View switcher in the top bar: pressed buttons read as selected; every target is at least 24px. */
@@ -119,3 +131,6 @@
 /* The week carousel's viewport (StepTrack, like .month-pager): it clips the track; each pane holds its own notes. */
 .weeks-wrap { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; }
 .weeks-wrap .pager-pane { position: relative; }
+/* The viewport is a flex column: the track must keep its own height (200% while two panes are on screen), never
+   shrink to the viewport, or each pane would be squeezed to half its rows during a step. */
+.weeks-wrap .pager-track { flex: none; }

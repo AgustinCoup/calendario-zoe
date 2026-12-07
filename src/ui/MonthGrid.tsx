@@ -8,6 +8,7 @@ import { sortItems } from '../domain/order'
 import type { DateKey, Item } from '../domain/types'
 import { DayCell } from './DayCell'
 import { GRID_COLS, navigate } from './gridNav'
+import { useFlip } from './useFlip'
 
 export const DAY_NAMES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const OPEN_KEYS = new Set(['Enter', ' '])
@@ -44,6 +45,8 @@ export function MonthGrid({ month, items, today = todayKey(), onOpenDay, onOpenT
     [days, items],
   )
   const layout = useMemo(() => computeLayout(cells), [cells])
+  // A change of tasks (not of month) slides the tasks that moved, and a dropped one from where it was let go.
+  useFlip(gridRef, [items])
   const columns = fr(layout.colWeights)
 
   // The one tab stop: the last focused day if shown, else today, else the 1st; never a hidden cell.

@@ -8,6 +8,7 @@ import { DAY_NAMES } from '../MonthGrid'
 import type { TimelineRange } from './timelineLayout'
 import { GRID_GAP_PX, itemsByDay, weekRowTracks, weekTracks } from './weekLayout'
 import type { WeekLayout } from './weekLayout'
+import { useFlip } from '../useFlip'
 import { navigateWeeks } from './weekNav'
 import { WeekRow } from './WeekRow'
 
@@ -49,6 +50,9 @@ export function WeekGrid({ weeks, items, today, range, layout, onOpenDay, onOpen
   const [focusKey, setFocusKey] = useState<DateKey | null>(null)
   const days = useMemo(() => weeks.flat(), [weeks])
   const byDay = useMemo(() => itemsByDay(items), [items])
+  // Tasks that change day (or strip line) slide there, a dropped one from where it was let go; a block that only
+  // changes hour glides by its CSS `top` transition (weeks.css), which this slide composes with.
+  useFlip(gridRef, [items])
   // Read during render, while the old cells are still there: a step (wheel, arrows, keys) that moves the rows keeps
   // focus at the same position, i.e. the same weekday. Left alone, it would stay on a date that now sits elsewhere.
   const focusedIndex = useRef<number | null>(null)

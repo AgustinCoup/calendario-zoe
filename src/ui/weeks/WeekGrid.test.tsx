@@ -216,7 +216,8 @@ describe('week styles', () => {
   })
 
   it('fixes no tracks in the stylesheet: rows and columns follow the load (WeekGrid.layout.test.tsx)', () => {
-    expect(rule('.weeks-grid')).not.toMatch(/grid-template/)
+    // It may name the tracks in its transition (spec §9.2), never set them.
+    expect(rule('.weeks-grid')).not.toMatch(/grid-template-(rows|columns)\s*:/)
     expect(css).not.toMatch(/--week-rows/)
   })
 })

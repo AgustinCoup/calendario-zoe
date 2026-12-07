@@ -54,8 +54,8 @@ describe('WeekGrid rows and columns by load', () => {
     expect(cols[2]).toBeGreaterThan(cols[0])
   })
 
-  it('does not animate the tracks yet (the size animations come with the rest, spec §9)', () => {
+  it('animates the tracks when the load changes (spec §9.2), with the layout timing', () => {
     const rule = /\.weeks-grid\s*\{([^}]*)\}/.exec(readStyle('weeks.css'))?.[1] ?? ''
-    expect(rule).toMatch(/transition:\s*none/)
+    expect(rule).toMatch(/transition:\s*grid-template-rows var\(--layout-ms\) var\(--layout-ease\), grid-template-columns var\(--layout-ms\) var\(--layout-ease\)/)
   })
 })
