@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { useStepScroll } from './useStepScroll'
+import { WHEEL_QUIET_MS, useStepScroll } from './useStepScroll'
 
 const STEP_MS = 400
 
@@ -164,5 +164,139 @@ describe('useStepScroll isIgnored', () => {
     const hook = renderHook(() => useStepScroll({ enabled: true, onStep: vi.fn(), stepMs: STEP_MS, isIgnored }))
     act(() => hook.result.current.handlers.onWheel(wheel(0, 1000, { deltaX: 80 }) as unknown as WheelEvent))
     expect(isIgnored).toHaveBeenCalled()
+  })
+})
+
+describe('useStepScroll gesture lock', () => {
+  it('a gesture that starts while a step animates is absorbed whole, even the part after the animation', () => {
+    const { onStep, send } = setup()
+    send(wheel(20, 1000))
+    send(wheel(20, 1030)) // 40 px: one step, animation (400 ms) until 1430
+    // A slow frame opened a 180 ms gap (a "new" gesture) inside the animation; it goes on past its end.
+    for (let t = 1210; t < 1700; t += 40) send(wheel(20, t))
+    expect(onStep).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useStepScroll trackpad follow', () => {
+  const LIMIT = 600
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  function setupFollow(stepMs: number | (() => number) = STEP_MS, limit = LIMIT) {
+    const onStep = vi.fn()
+    const onFollow = vi.fn()
+    let enabled = true
+    const hook = renderHook(() => useStepScroll({ enabled, onStep, stepMs, onFollow, followLimitPx: () => limit }))
+    let now = 1000
+    /** Sends trackpad deltas `gapMs` apart (real time advances with them), then lets `afterMs` pass. */
+    const swipe = (deltas: number[], gapMs = 16, afterMs = 0) => {
+      for (const d of deltas) {
+        act(() => hook.result.current.handlers.onWheel(wheel(d, now) as unknown as WheelEvent))
+        now += gapMs
+        act(() => vi.advanceTimersByTime(gapMs))
+      }
+      act(() => vi.advanceTimersByTime(afterMs))
+    }
+    const disable = () => {
+      enabled = false
+      hook.rerender()
+    }
+    return { onStep, onFollow, swipe, hook, disable }
+  }
+
+  const offsets = (onFollow: ReturnType<typeof vi.fn>) => onFollow.mock.calls.map((c) => c[0] as number)
+
+  it('the content follows a trackpad gesture and nothing steps while it goes on', () => {
+    const { onStep, onFollow, swipe } = setupFollow()
+    swipe([4.5, 4.5, 6, 8])
+    expect(offsets(onFollow)).toEqual([4.5, 9, 15, 23])
+    expect(onStep).not.toHaveBeenCalled()
+  })
+
+  it('past 25 % of the pane it steps exactly once when the gesture ends (the quiet gap)', () => {
+    const { onStep, onFollow, swipe } = setupFollow()
+    swipe(Array(20).fill(8)) // 160 px >= 0.25 x 600
+    expect(onStep).not.toHaveBeenCalled()
+    swipe([], 0, WHEEL_QUIET_MS)
+    expect(onStep).toHaveBeenCalledExactlyOnceWith(1)
+    expect(offsets(onFollow)).not.toContain(0)
+  })
+
+  it('under 25 % it springs back to 0 with no step', () => {
+    const { onStep, onFollow, swipe } = setupFollow()
+    swipe(Array(10).fill(-8), 16, WHEEL_QUIET_MS) // -80 px < 150
+    expect(onStep).not.toHaveBeenCalled()
+    expect(offsets(onFollow).at(-1)).toBe(0)
+  })
+
+  it('the offset is clamped to one pane, and a long swipe with its inertia still steps once', () => {
+    const { onStep, onFollow, swipe } = setupFollow()
+    swipe(Array(150).fill(8), 10) // 1200 px over 1.5 s
+    expect(Math.max(...offsets(onFollow))).toBe(LIMIT)
+    swipe([], 0, WHEEL_QUIET_MS)
+    // The tail of the same swipe, right after the step: absorbed (it starts inside the step's animation).
+    swipe(Array(60).fill(3), 16, WHEEL_QUIET_MS)
+    expect(onStep).toHaveBeenCalledExactlyOnceWith(1)
+  })
+
+  it('a gesture that turns back follows back, and its final offset decides', () => {
+    const { onStep, onFollow, swipe } = setupFollow()
+    swipe([...Array(10).fill(8), ...Array(40).fill(-8)], 16, WHEEL_QUIET_MS) // +80 then -320: net -240
+    expect(Math.min(...offsets(onFollow))).toBe(-240)
+    expect(onStep).toHaveBeenCalledExactlyOnceWith(-1)
+  })
+
+  it('a mouse notch still steps at once, with no follow', () => {
+    const { onStep, onFollow, swipe } = setupFollow()
+    swipe([100])
+    expect(onStep).toHaveBeenCalledExactlyOnceWith(1)
+    expect(onFollow).not.toHaveBeenCalled()
+  })
+
+  it('with animations off (stepMs 0) nothing follows: the trackpad steps at once, like a mouse', () => {
+    const { onStep, onFollow, swipe } = setupFollow(() => 0)
+    swipe([4.5, 4.5, 8, 8, 8, 8, 8])
+    expect(onFollow).not.toHaveBeenCalled()
+    expect(onStep).toHaveBeenCalledExactlyOnceWith(1)
+  })
+
+  it('nothing follows while the pane has no height (not laid out yet)', () => {
+    const { onStep, onFollow, swipe } = setupFollow(STEP_MS, 0)
+    swipe([4.5, 4.5, 8, 8, 8, 8, 8])
+    expect(onFollow).not.toHaveBeenCalled()
+    expect(onStep).toHaveBeenCalledTimes(1)
+  })
+
+  it('springs back with no step when stepping got disabled before the gesture ended', () => {
+    const { onStep, onFollow, swipe, disable } = setupFollow()
+    swipe(Array(30).fill(8))
+    disable()
+    swipe([], 0, WHEEL_QUIET_MS)
+    expect(onStep).not.toHaveBeenCalled()
+    expect(offsets(onFollow).at(-1)).toBe(0)
+  })
+
+  it('cancels the pending end of a gesture on unmount: no late step', () => {
+    const { onStep, swipe, hook } = setupFollow()
+    swipe(Array(30).fill(8))
+    hook.unmount()
+    act(() => vi.advanceTimersByTime(WHEEL_QUIET_MS * 2))
+    expect(onStep).not.toHaveBeenCalled()
+  })
+
+  it('a block taking over the wheel mid-gesture (isIgnored) springs the content back', () => {
+    const onStep = vi.fn()
+    const onFollow = vi.fn()
+    let ignore = false
+    const hook = renderHook(() => useStepScroll({ enabled: true, onStep, stepMs: STEP_MS, onFollow, followLimitPx: () => LIMIT, isIgnored: () => ignore }))
+    const send = (d: number, t: number) => act(() => hook.result.current.handlers.onWheel(wheel(d, t) as unknown as WheelEvent))
+    send(4.5, 1000)
+    send(8, 1016)
+    ignore = true
+    send(8, 1032)
+    expect(onFollow).toHaveBeenLastCalledWith(0)
+    act(() => vi.advanceTimersByTime(WHEEL_QUIET_MS * 2))
+    expect(onStep).not.toHaveBeenCalled()
   })
 })

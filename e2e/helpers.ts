@@ -42,9 +42,29 @@ export const settled = (page: Page) =>
 export const monthSettled = (page: Page) =>
   page.waitForFunction(() => document.querySelector('.pager-track[data-stepping="true"]') === null)
 
-/** Waits until a week step (the short entry animation of the rows) is over. */
+/** Waits until the week carousel is still: no gesture followed, no step sliding, one pane of rows mounted. */
 export const weeksSettled = (page: Page) =>
-  page.waitForFunction(() => (document.querySelector('.weeks-wrap')?.getAnimations().length ?? 0) === 0)
+  page.waitForFunction(() => {
+    const track = document.querySelector('.weeks-wrap .pager-track')
+    return track !== null && track.getAttribute('data-stepping') === 'false' && track.getAnimations().length === 0
+  })
+
+/**
+ * Starts recording whether the track in `viewport` follows a gesture: two panes mounted (the page and the neighbour
+ * it reveals) and moved by an inline transform. Read it with `followed` once the gesture is over (timing-proof).
+ */
+export const watchFollow = (page: Page, viewport: string) =>
+  page.evaluate((selector) => {
+    const track = document.querySelector(`${selector} .pager-track`)!
+    const w = window as unknown as { __followed: boolean }
+    w.__followed = false
+    new MutationObserver(() => {
+      const isFollowing = track.querySelectorAll(':scope > .pager-pane').length === 2 && (track as HTMLElement).style.transform.includes('px')
+      w.__followed ||= isFollowing
+    }).observe(track, { attributes: true, attributeFilter: ['style'] })
+  }, viewport)
+
+export const followed = (page: Page) => page.evaluate(() => (window as unknown as { __followed: boolean }).__followed)
 
 /** The Monday in the first row of the week views. */
 export const firstRowDate = (page: Page) => page.locator('[role="gridcell"]').first().getAttribute('data-date')

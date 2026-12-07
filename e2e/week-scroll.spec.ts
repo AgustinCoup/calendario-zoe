@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { cell, firstRowDate, open, tabTo, weeksSettled } from './helpers'
+import { cell, firstRowDate, followed, open, tabTo, watchFollow, weeksSettled } from './helpers'
 
 // helpers.NOW is Tuesday 2026-11-24: the first row is Mon 23 Nov. One step = 7 days.
 const SEEDS = [
@@ -10,6 +10,8 @@ const SEEDS = [
 
 const heading = (page: Page) => page.locator('h1')
 const rows = (page: Page) => page.locator('.weeks-wrap')
+const panes = (page: Page) => page.locator('.weeks-wrap .pager-pane')
+const track = (page: Page) => page.locator('.weeks-wrap .pager-track')
 const block = (page: Page, date: string, id: string) => cell(page, date).locator(`[data-item-id="${id}"]`)
 
 /** Wheels with the pointer over the body of a day (its timeline): the normal gesture. */
@@ -160,6 +162,8 @@ test('the wheel over a timeline always steps, and nothing in a day ever scrolls 
   await page.mouse.wheel(0, 60)
   await page.keyboard.up('Shift')
   await weeksSettled(page)
+  // Shift changes nothing: the gesture stepped one week, and still nothing scrolled.
+  expect(await firstRowDate(page)).toBe('2026-12-07')
   expect(await scrollable()).toBe(0)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
@@ -180,7 +184,8 @@ test('every day shows its whole range: the first task and the range ends are ins
 test('the step does not animate under reduced motion, and the rows still move', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.getByRole('button', { name: 'Semana siguiente' }).click()
-  expect(await rows(page).evaluate((el) => el.getAnimations().length)).toBe(0)
+  expect(await rows(page).evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => !(a instanceof CSSTransition)).length)).toBe(0)
+  await expect(panes(page)).toHaveCount(1)
   expect(await firstRowDate(page)).toBe('2026-11-30')
 })
 
@@ -189,7 +194,91 @@ test('with animations on the step settles and no grid element is left with a tra
   await page.getByRole('button', { name: 'Semana siguiente' }).click()
   await weeksSettled(page)
   const transforms = await page.evaluate(() =>
-    ['.weeks', '.weeks-grid', '.week-cell', '.day-timeline'].map((s) => getComputedStyle(document.querySelector(s)!).transform),
+    ['.weeks-wrap .pager-track', '.weeks', '.weeks-grid', '.week-cell', '.day-timeline'].map((s) => getComputedStyle(document.querySelector(s)!).transform),
   )
   expect(transforms.every((t) => t === 'none')).toBe(true)
+})
+
+/** Pauses the next slide of the week track as soon as it starts, so what is on screen mid-slide can be checked. */
+const pauseNextSlide = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('.weeks-wrap .pager-track')!
+    const observer = new MutationObserver(() => {
+      if (el.getAttribute('data-stepping') !== 'true') return
+      observer.disconnect()
+      el.getAnimations().forEach((a) => a.pause())
+    })
+    observer.observe(el, { attributes: true, attributeFilter: ['data-stepping'] })
+  })
+
+test('with animations on a step slides: the outgoing rows leave while the incoming ones arrive, then only the new rows stay', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await pauseNextSlide(page)
+  await page.getByRole('button', { name: 'Semana siguiente' }).click()
+  await expect(panes(page)).toHaveCount(2)
+  // 23 Nov is only in the outgoing rows, 7 Dec only in the incoming ones: both are on screen during the slide.
+  await expect(panes(page).locator('[data-date="2026-11-23"]')).toHaveCount(1)
+  await expect(panes(page).locator('[data-date="2026-12-07"]')).toHaveCount(1)
+  expect(await track(page).evaluate((el) => el.getAnimations().map((a) => a.playState))).toEqual(['paused'])
+  // The outgoing rows are a picture: one grid only is exposed.
+  await expect(page.getByRole('grid')).toHaveCount(1)
+  await track(page).evaluate((el) => el.getAnimations().forEach((a) => a.play()))
+  await weeksSettled(page)
+  await expect(panes(page)).toHaveCount(1)
+  await expect(cell(page, '2026-11-23')).toHaveCount(0)
+  await expect(cell(page, '2026-12-07')).toHaveCount(1)
+  expect(await firstRowDate(page)).toBe('2026-11-30')
+})
+
+/** A precision-touchpad swipe: fractional pixel deltas (never mistaken for a mouse notch, however they are timed). */
+async function trackpadSwipe(page: Page, totalPx: number, perEventPx = 6.5) {
+  await overDayBody(page)
+  for (let moved = 0; moved < Math.abs(totalPx); moved += perEventPx) await page.mouse.wheel(0, Math.sign(totalPx) * perEventPx)
+}
+
+test('a trackpad swipe moves the rows with it, revealing the next week, and steps exactly one week when it ends', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const paneHeight = await rows(page).evaluate((el) => el.clientHeight)
+  await watchFollow(page, '.weeks-wrap')
+  await trackpadSwipe(page, paneHeight * 0.4)
+  await weeksSettled(page)
+  expect(await followed(page)).toBe(true)
+  expect(await firstRowDate(page)).toBe('2026-11-30')
+  await expect(panes(page)).toHaveCount(1)
+  expect(await track(page).evaluate((el) => getComputedStyle(el).transform)).toBe('none')
+})
+
+test('a short trackpad swipe springs back: the same weeks, nothing left moved', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await watchFollow(page, '.weeks-wrap')
+  await trackpadSwipe(page, 39)
+  await weeksSettled(page)
+  expect(await followed(page)).toBe(true)
+  expect(await firstRowDate(page)).toBe('2026-11-23')
+  await expect(panes(page)).toHaveCount(1)
+  expect(await track(page).evaluate((el) => getComputedStyle(el).transform)).toBe('none')
+})
+
+test('with animations off a trackpad swipe steps at once, with nothing following it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await watchFollow(page, '.weeks-wrap')
+  await overDayBody(page)
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 6.5)
+  await expect(panes(page)).toHaveCount(1)
+  expect(await firstRowDate(page)).toBe('2026-11-30')
+  expect(await followed(page)).toBe(false)
+})
+
+test('after a step a task can be dragged onto a day that both the outgoing and the incoming rows showed', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await wheelOverWeeks(page, 100)
+  await weeksSettled(page)
+  const from = block(page, '2026-12-02', 'b')
+  await from.hover()
+  const to = (await cell(page, '2026-12-04').boundingBox())!
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + 12, { steps: 12 })
+  await page.mouse.up()
+  await expect(block(page, '2026-12-04', 'b')).toBeVisible()
+  await expect(block(page, '2026-12-02', 'b')).toHaveCount(0)
 })

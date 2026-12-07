@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { STORAGE_KEY, cell, monthSettled as settledStep, open } from './helpers'
+import { STORAGE_KEY, cell, followed, monthSettled as settledStep, open, watchFollow } from './helpers'
 
 const heading = (page: Page) => page.locator('h1')
 const pager = (page: Page) => page.locator('.month-pager')
@@ -143,4 +143,36 @@ test('after a step a task can be dragged to another day of the new month and it 
   await expect
     .poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').items.find((i: { id: string }) => i.id === 'b').date, STORAGE_KEY))
     .toBe('2026-12-12')
+})
+
+/** A precision-touchpad swipe over the month: fractional pixel deltas (never mistaken for a mouse notch). */
+async function trackpadSwipe(page: Page, totalPx: number, perEventPx = 6.5) {
+  const box = (await pager(page).boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  for (let moved = 0; moved < Math.abs(totalPx); moved += perEventPx) await page.mouse.wheel(0, Math.sign(totalPx) * perEventPx)
+}
+
+test('a trackpad swipe moves the month with it and steps exactly one month when it ends', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const paneHeight = await pager(page).evaluate((el) => el.clientHeight)
+  await watchFollow(page, '.month-pager')
+  await trackpadSwipe(page, -paneHeight * 0.4)
+  // Up to the step the month follows the fingers, the previous one revealed above; the annotation layer is gone.
+  await expect(page.locator('.annotation-layer')).toHaveCount(0)
+  await monthSettled(page)
+  expect(await followed(page)).toBe(true)
+  await expect(heading(page)).toContainText('Octubre')
+  await expect(page.locator('.pager-pane')).toHaveCount(1)
+  await expect(page.locator('.annotation-layer')).toHaveCount(1)
+})
+
+test('a short trackpad swipe springs back to the same month', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await watchFollow(page, '.month-pager')
+  await trackpadSwipe(page, 39)
+  await monthSettled(page)
+  expect(await followed(page)).toBe(true)
+  await expect(heading(page)).toContainText('Noviembre')
+  await expect(page.locator('.pager-pane')).toHaveCount(1)
+  expect(await page.locator('.pager-track').evaluate((el) => getComputedStyle(el).transform)).toBe('none')
 })

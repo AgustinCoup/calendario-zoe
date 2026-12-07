@@ -116,4 +116,6 @@
   .topbar .view-switcher .hour-controls { margin-left: 2px; }
   .topbar .view-switcher button { padding: 0 3px; font-size: 12px; }
 }
-.weeks-wrap { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+/* The week carousel's viewport (StepTrack, like .month-pager): it clips the track; each pane holds its own notes. */
+.weeks-wrap { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.weeks-wrap .pager-pane { position: relative; }

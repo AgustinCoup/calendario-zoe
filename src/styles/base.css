@@ -90,8 +90,9 @@ button { font: inherit; color: inherit; }
 .topbar button:hover { background: color-mix(in srgb, var(--brass) 27%, transparent); }
 
 /*
- * Month pager: a viewport that clips a track. Settled, the track is one pane tall; while a step runs it holds
- * the outgoing and the incoming month (two panes) and slides by one pane. The annotation layer fills the viewport.
+ * Month pager (and the week carousel, .weeks-wrap): a viewport that clips a track (StepTrack). Settled, the track
+ * is one pane tall; while a step runs it holds the outgoing and the incoming page (two panes) and slides by one
+ * pane; a trackpad gesture holds the page and the neighbour it reveals. The annotation layer fills the viewport.
  */
 .month-pager { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .pager-track { height: 100%; display: flex; flex-direction: column; }

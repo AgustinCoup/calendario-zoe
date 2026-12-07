@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { MonthPager } from './MonthPager'
+import { MONTH_STEP_MS, MonthPager } from './MonthPager'
+import { WHEEL_QUIET_MS } from './useStepScroll'
 
 const NOV = { year: 2026, monthIndex: 10 }
 const DEC = { year: 2026, monthIndex: 11 }
@@ -128,5 +129,99 @@ describe('MonthPager', () => {
     expect(status).toHaveTextContent('')
     rerender(DEC)
     expect(status).toHaveTextContent('Diciembre de 2026')
+  })
+})
+
+describe('MonthPager trackpad follow', () => {
+  const PANE_PX = 600
+  let restoreHeight: () => void
+  beforeEach(() => {
+    vi.useFakeTimers()
+    const original = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight')!
+    Object.defineProperty(Element.prototype, 'clientHeight', {
+      configurable: true,
+      get(this: Element) { return this.classList.contains('month-pager') ? PANE_PX : 0 },
+    })
+    restoreHeight = () => Object.defineProperty(Element.prototype, 'clientHeight', original)
+  })
+  afterEach(() => {
+    restoreHeight()
+    vi.useRealTimers()
+  })
+
+  const track = () => document.querySelector<HTMLElement>('.pager-track')!
+  /** A trackpad swipe: fractional pixel deltas, 16 ms apart. */
+  const swipe = (pager: HTMLElement, total: number, perEvent = 7.5) => {
+    for (let moved = 0; Math.abs(moved) < Math.abs(total); moved += perEvent * Math.sign(total)) {
+      act(() => { pager.dispatchEvent(new WheelEvent('wheel', { deltaY: perEvent * Math.sign(total), bubbles: true, cancelable: true })) })
+      act(() => vi.advanceTimersByTime(16))
+    }
+  }
+  const endGesture = () => act(() => vi.advanceTimersByTime(WHEEL_QUIET_MS))
+
+  it('moves the month with the gesture and reveals the next one as a picture, without the annotation layer', () => {
+    const { pager, onShift } = mount()
+    swipe(pager, 75)
+    expect(screen.getByTestId('live-month')).toHaveTextContent('m10')
+    const peek = screen.getByTestId('old-month')
+    expect(peek).toHaveTextContent('m11')
+    expect(peek.parentElement).toHaveAttribute('aria-hidden', 'true')
+    expect(peek.parentElement).toHaveAttribute('inert')
+    expect(screen.queryByTestId('overlay')).toBeNull()
+    expect(track().style.transform).toBe('translateY(calc(0% - 75px))')
+    expect(track()).toHaveAttribute('data-stepping', 'true')
+    expect(onShift).not.toHaveBeenCalled()
+  })
+
+  it('an upward gesture reveals the previous month above', () => {
+    const { pager } = mount()
+    swipe(pager, -30)
+    expect(screen.getByTestId('old-month')).toHaveTextContent('m9')
+    expect(track().style.transform).toBe('translateY(calc(-50% + 30px))')
+  })
+
+  it('a short gesture springs back (animated) and then unmounts the neighbour', () => {
+    const { pager, onShift } = mount()
+    swipe(pager, 90)
+    endGesture()
+    expect(onShift).not.toHaveBeenCalled()
+    expect(animations).toHaveLength(1)
+    expect(animations[0].keyframes).toEqual([{ transform: 'translateY(calc(0% - 90px))' }, { transform: 'translateY(calc(0% - 0px))' }])
+    expect(animations[0].options.duration).toBe(MONTH_STEP_MS)
+    finish()
+    expect(screen.queryByTestId('old-month')).toBeNull()
+    expect(screen.getByTestId('overlay')).toBeInTheDocument()
+    expect(track().style.transform).toBe('')
+  })
+
+  it('a gesture past a quarter of the pane steps once, and the slide goes on from where the gesture left it', () => {
+    const { pager, onShift, rerender } = mount()
+    swipe(pager, 180)
+    endGesture()
+    expect(onShift).toHaveBeenCalledExactlyOnceWith(1)
+    rerender(DEC)
+    expect(screen.getByTestId('live-month')).toHaveTextContent('m11')
+    expect(screen.getByTestId('old-month')).toHaveTextContent('m10')
+    expect(animations.at(-1)!.keyframes).toEqual([{ transform: 'translateY(calc(0% - 180px))' }, { transform: 'translateY(-50%)' }])
+    finish()
+    expect(screen.queryByTestId('old-month')).toBeNull()
+    expect(track().style.transform).toBe('')
+  })
+
+  it('with animations off nothing follows: the trackpad steps at once', () => {
+    document.documentElement.dataset.motion = 'off'
+    const { pager, onShift } = mount()
+    swipe(pager, 60)
+    expect(onShift).toHaveBeenCalledExactlyOnceWith(1)
+    expect(screen.queryByTestId('old-month')).toBeNull()
+    expect(track().style.transform).toBe('')
+  })
+
+  it('cancels a running spring back on unmount', () => {
+    const { pager, view } = mount()
+    swipe(pager, 30)
+    endGesture()
+    view.unmount()
+    expect(animations[0].cancel).toHaveBeenCalled()
   })
 })

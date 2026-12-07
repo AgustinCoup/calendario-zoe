@@ -7,11 +7,7 @@ import type { DateKey, Item } from '../domain/types'
 import { MonthGrid } from './MonthGrid'
 import { MonthPager } from './MonthPager'
 import type { CalendarView } from './useCalendarView'
-import { TIMELINE_RANGES } from './weeks/timelineLayout'
-import type { TimelineRange } from './weeks/timelineLayout'
-import { activeRange } from './weeks/timelineRange'
-import { WeekAnnotations } from './weeks/WeekAnnotations'
-import { WeekGrid } from './weeks/WeekGrid'
+import { WeekPane } from './weeks/WeekPane'
 import { WeekStepper } from './weeks/WeekStepper'
 
 type Month = { year: number; monthIndex: number }
@@ -33,20 +29,6 @@ interface Props {
   annotationStorage: AnnotationStorage
   /** A drag (pointer or keyboard) is active: in Fit the hours open to the union with the Fixed preset (a resize too). */
   isDragging: boolean
-}
-
-/**
- * The hours the week rows draw: the Fixed preset, or (Fit) those the timed tasks of every visible row need, one
- * range for the whole view. Kept by value, so an edit that changes nothing in it re-lays out nothing.
- */
-function useWeekRange(calendarView: CalendarView, items: readonly Item[], isDragging: boolean): TimelineRange {
-  const { weeks, range, fit } = calendarView
-  const timed = useMemo(() => {
-    const days = new Set(weeks.flat())
-    return items.filter((i) => i.start && i.date && days.has(i.date))
-  }, [weeks, items])
-  const { startMin, endMin } = activeRange(timed, TIMELINE_RANGES[range], fit, isDragging)
-  return useMemo(() => ({ startMin, endMin }), [startMin, endMin])
 }
 
 interface WeekStepProps {
@@ -72,23 +54,33 @@ export function CalendarViews({
 }: Props) {
   // A block being stretched opens the Fit hours like a drag does ("soltar y estirar", spec §6.5-6.6).
   const [isResizing, setIsResizing] = useState(false)
-  const range = useWeekRange(calendarView, items, isDragging || isResizing)
   if (calendarView.isWeeks) {
+    const count = calendarView.weeks.length as 1 | 2 | 3
     return (
-      <WeekStep stepMin={DRAG_STEP_MIN[calendarView.weeks.length as 1 | 2 | 3]} onResizeActive={setIsResizing}>
-        <WeekStepper firstWeek={calendarView.weeks[0][0]} enabled={canStep} onShift={calendarView.shiftWeeks}>
-          <WeekGrid
-            weeks={calendarView.weeks}
-            items={items}
-            today={today}
-            range={range}
-            onOpenDay={onOpenDay}
-            onOpenTask={onOpenTask}
-            onShiftWeeks={calendarView.shiftWeeks}
-            canStep={canStep}
-          />
-          <WeekAnnotations storage={annotationStorage} weeks={calendarView.weeks} items={items} range={range} />
-        </WeekStepper>
+      <WeekStep stepMin={DRAG_STEP_MIN[count]} onResizeActive={setIsResizing}>
+        <WeekStepper
+          firstWeek={calendarView.weeks[0][0]}
+          enabled={canStep}
+          onShift={calendarView.shiftWeeks}
+          renderWeeks={(firstWeek, isLive, layoutWeek) => (
+            <WeekPane
+              firstWeek={firstWeek}
+              layoutWeek={layoutWeek}
+              count={count}
+              isLive={isLive}
+              items={items}
+              today={today}
+              preset={calendarView.range}
+              fit={calendarView.fit}
+              isStretching={isDragging || isResizing}
+              onOpenDay={onOpenDay}
+              onOpenTask={onOpenTask}
+              onShiftWeeks={calendarView.shiftWeeks}
+              canStep={canStep}
+              annotationStorage={annotationStorage}
+            />
+          )}
+        />
       </WeekStep>
     )
   }
