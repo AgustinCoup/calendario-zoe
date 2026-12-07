@@ -13,7 +13,7 @@ import { baseColors } from '../DayCell'
 import { FoldersContext } from '../FoldersContext'
 import { TIMELINE_RANGES } from './timelineLayout'
 import { WeekGrid } from './WeekGrid'
-import { TODAY, cell, item, renderWeeks } from '../../test-utils/weekGridHarness'
+import { TODAY, cell, item, layoutFor, renderWeeks } from '../../test-utils/weekGridHarness'
 
 describe('WeekGrid', () => {
   it.each([1, 2, 3] as const)('draws %i rows of 7 cells starting on the Monday of the first week', (count) => {
@@ -274,7 +274,7 @@ describe('WeekGrid page keys', () => {
     view.rerender(
       <FoldersContext.Provider value={[GENERAL_FOLDER]}>
         <DndShell items={[]} dispatch={vi.fn()}>
-          <WeekGrid weeks={weeksFrom('2026-12-02', 2)} items={[]} today={TODAY} range={TIMELINE_RANGES.day} onOpenDay={vi.fn()} onOpenTask={vi.fn()} />
+          <WeekGrid weeks={weeksFrom('2026-12-02', 2)} items={[]} today={TODAY} range={TIMELINE_RANGES.day} layout={layoutFor(weeksFrom('2026-12-02', 2), [], TIMELINE_RANGES.day)} onOpenDay={vi.fn()} onOpenTask={vi.fn()} />
         </DndShell>
       </FoldersContext.Provider>,
     )

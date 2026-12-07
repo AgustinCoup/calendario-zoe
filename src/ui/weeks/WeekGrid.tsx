@@ -6,7 +6,8 @@ import { parseDateKey } from '../../domain/dates'
 import type { DateKey, Item } from '../../domain/types'
 import { DAY_NAMES } from '../MonthGrid'
 import type { TimelineRange } from './timelineLayout'
-import { computeWeekLayout, itemsByDay, weekTracks } from './weekLayout'
+import { itemsByDay, weekTracks } from './weekLayout'
+import type { WeekLayout } from './weekLayout'
 import { navigateWeeks } from './weekNav'
 import { WeekRow } from './WeekRow'
 
@@ -21,6 +22,8 @@ interface Props {
   items: Item[]
   today: DateKey
   range: TimelineRange
+  /** The rows' and columns' weights (`computeWeekLayout`), computed once by the owner and shared with the notes over them. */
+  layout: WeekLayout
   onOpenDay: (key: DateKey, opener: HTMLElement) => void
   onOpenTask: (id: string, anchor: HTMLElement) => void
   /** PageUp / PageDown: the owner moves the rows one week; focus follows to the same position. */
@@ -41,12 +44,11 @@ const rangeLabel = (days: DateKey[]) => {
 /**
  * Rows and weekday columns sized by their load (spec §6.2-6.3, `computeWeekLayout`); no cell ever scrolls (WeekRow).
  */
-export function WeekGrid({ weeks, items, today, range, onOpenDay, onOpenTask, onShiftWeeks, canStep = false, isInert = false }: Props) {
+export function WeekGrid({ weeks, items, today, range, layout, onOpenDay, onOpenTask, onShiftWeeks, canStep = false, isInert = false }: Props) {
   const gridRef = useRef<HTMLDivElement>(null)
   const [focusKey, setFocusKey] = useState<DateKey | null>(null)
   const days = useMemo(() => weeks.flat(), [weeks])
   const byDay = useMemo(() => itemsByDay(items), [items])
-  const layout = useMemo(() => computeWeekLayout(weeks, byDay, range), [weeks, byDay, range])
   // Read during render, while the old cells are still there: a step (wheel, arrows, keys) that moves the rows keeps
   // focus at the same position, i.e. the same weekday. Left alone, it would stay on a date that now sits elsewhere.
   const focusedIndex = useRef<number | null>(null)

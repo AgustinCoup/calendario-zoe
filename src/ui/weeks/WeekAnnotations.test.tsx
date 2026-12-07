@@ -5,6 +5,8 @@ import type { PostIt } from '../../annotations/types'
 import { weeksFrom } from '../../domain/dates'
 import { fakeStorage } from '../../test-utils/fakeStorage'
 import { TIMELINE_RANGES } from './timelineLayout'
+import { layoutFor } from '../../test-utils/weekGridHarness'
+import type { Item } from '../../domain/types'
 import { WeekAnnotations } from './WeekAnnotations'
 import { computeWeekLayout, itemsByDay } from './weekLayout'
 
@@ -22,8 +24,10 @@ const storageWith = (notes: Record<string, PostIt[]>) => {
 }
 const note = (id: string, row: number) => makePostIt(id, { y: rowCentre(row) - 0.02, h: 0.04 })
 
-const draw = (notes: Record<string, PostIt[]>, anchor: string, count: 1 | 2 | 3) =>
-  render(<WeekAnnotations storage={storageWith(notes)} weeks={weeksFrom(anchor, count)} items={[]} range={DAY} />)
+/** Drawn as WeekPane draws it: with the layout of the same weeks, tasks and hours as the rows under it. */
+const annotations = (notes: Record<string, PostIt[]>, anchor: string, count: 1 | 2 | 3, items: Item[] = []) =>
+  render(<WeekAnnotations storage={storageWith(notes)} weeks={weeksFrom(anchor, count)} items={items} layout={layoutFor(weeksFrom(anchor, count), items, DAY)} />)
+const draw = (notes: Record<string, PostIt[]>, anchor: string, count: 1 | 2 | 3) => annotations(notes, anchor, count)
 
 const bands = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('.week-band')]
 const textsOf = (band: HTMLElement) => [...band.querySelectorAll('textarea')].map((t) => (t as HTMLTextAreaElement).value)
@@ -71,7 +75,7 @@ describe('WeekAnnotations', () => {
 
   it('takes the band heights from the month layout engine: a busy row takes more of the height', () => {
     const busy = Array.from({ length: 4 }, (_, i) => ({ id: `t${i}`, title: 'x', date: '2026-11-24', folderId: 'general', done: false, createdAt: i }))
-    const { container } = render(<WeekAnnotations storage={storageWith({ '2026-11': [note('a', 4)] })} weeks={weeksFrom('2026-11-24', 1)} items={busy} range={DAY} />)
+    const { container } = annotations({ '2026-11': [note('a', 4)] }, '2026-11-24', 1, busy)
     const top = Number((container.querySelector('.week-band') as HTMLElement).style.getPropertyValue('--band-top'))
     expect(top).toBeLessThan(4 * SIXTH) // the busy row is heavier than a sixth, so the rows above it are lighter
   })
@@ -79,7 +83,7 @@ describe('WeekAnnotations', () => {
   it('squeezes a band taller than its week row so the note stays inside the row, and never stretches a shorter one', () => {
     const busy = Array.from({ length: 4 }, (_, i) => ({ id: `t${i}`, title: 'x', date: '2026-11-24', folderId: 'general', done: false, createdAt: i }))
     const scaleOf = (count: 1 | 3) => {
-      const { container } = render(<WeekAnnotations storage={storageWith({ '2026-11': [note('a', 4)] })} weeks={weeksFrom('2026-11-24', count)} items={busy} range={DAY} />)
+      const { container } = annotations({ '2026-11': [note('a', 4)] }, '2026-11-24', count, busy)
       return Number((container.querySelector('.week-band') as HTMLElement).style.getPropertyValue('--band-scale'))
     }
     expect(scaleOf(1)).toBe(1)
@@ -92,13 +96,13 @@ describe('WeekAnnotations', () => {
     // December 9th is in the third week row but outside the November grid: it changes the week rows only.
     const december = Array.from({ length: 12 }, (_, i) => ({ ...untimed(`d${i}`, '2026-12-09'), start: `08:${String(i * 5).padStart(2, '0')}`, durationMin: 5 }))
     const bandOf = (items: typeof busy, anchor = '2026-11-24', count: 1 | 3 = 3) =>
-      render(<WeekAnnotations storage={storageWith({ '2026-11': [note('a', 4), note('n', 5)] })} weeks={weeksFrom(anchor, count)} items={items} range={DAY} />).container
+      annotations({ '2026-11': [note('a', 4), note('n', 5)] }, anchor, count, items).container
 
     it('lays its band rows out on the tracks of the week rows', () => {
       const container = bandOf([...busy, ...december])
       const { rowWeights } = computeWeekLayout(weeksFrom('2026-11-24', 3), itemsByDay([...busy, ...december]), DAY)
       const rows = (container.querySelector('.week-bands') as HTMLElement).style.gridTemplateRows
-      const shares = [...rows.matchAll(/minmax\(0(?:px)?, ([\d.]+)fr\)/g)].map((m) => Number(m[1]))
+      const shares = [...rows.matchAll(/([\d.]+)fr\)/g)].map((m) => Number(m[1]))
       expect(shares).toEqual(rowWeights.map((w) => Number(w.toFixed(2))))
       expect(shares[2]).toBeGreaterThan(shares[1])
     })

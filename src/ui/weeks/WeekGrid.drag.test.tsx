@@ -5,6 +5,7 @@ import { weeksFrom } from '../../domain/dates'
 import { GENERAL_FOLDER } from '../../domain/folders'
 import type { Item } from '../../domain/types'
 import { readStyle } from '../../test-utils/cssSource'
+import { layoutFor } from '../../test-utils/weekGridHarness'
 import { FoldersContext } from '../FoldersContext'
 import { TIMELINE_RANGES } from './timelineLayout'
 import { WeekGrid } from './WeekGrid'
@@ -21,7 +22,7 @@ const renderWeeks = (items: Item[], value: Partial<WeekDragValue> = {}, range = 
   render(
     <FoldersContext.Provider value={[GENERAL_FOLDER]}>
       <WeekDragContext.Provider value={context}>
-        <WeekGrid weeks={weeksFrom(TODAY, 1)} items={items} today={TODAY} range={range} onOpenDay={vi.fn()} onOpenTask={vi.fn()} />
+        <WeekGrid weeks={weeksFrom(TODAY, 1)} items={items} today={TODAY} range={range} layout={layoutFor(weeksFrom(TODAY, 1), items, range)} onOpenDay={vi.fn()} onOpenTask={vi.fn()} />
       </WeekDragContext.Provider>
     </FoldersContext.Provider>,
   )

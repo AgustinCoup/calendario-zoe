@@ -8,8 +8,8 @@ import { monthGrid } from '../../domain/dates'
 import { computeLayout } from '../../domain/layout'
 import { sortItems } from '../../domain/order'
 import type { DateKey, Item } from '../../domain/types'
-import type { TimelineRange } from './timelineLayout'
-import { computeWeekLayout, itemsByDay, weekTracks } from './weekLayout'
+import { weekTracks } from './weekLayout'
+import type { WeekLayout } from './weekLayout'
 
 interface Props {
   storage: AnnotationStorage
@@ -17,8 +17,8 @@ interface Props {
   weeks: DateKey[][]
   /** The tasks the month view would lay out (folder filter applied): they decide each month row's share of height. */
   items: Item[]
-  /** The hours the week rows draw: with `items`, it sizes the week rows and columns the bands follow. */
-  range: TimelineRange
+  /** The week rows' and columns' weights, the very ones WeekGrid draws (computed once by WeekPane): the bands follow them. */
+  layout: WeekLayout
 }
 
 const COLS = 7
@@ -87,15 +87,15 @@ interface Band {
  * Week views show the notes read-only, faint and cut to the week rows they belong to. A week row shows the band
  * of its month's grid row (the row that holds its Monday), with the height share the month view gives it (the same
  * `computeLayout` and tasks; the day-name row and the 3px gaps are ignored, a few pixels at most). The bands sit on
- * the week rows and columns as WeekGrid sizes them (`computeWeekLayout`). A week that crosses two months shows each
+ * the week rows and columns as WeekGrid sizes them (the same `layout` object). A week that crosses two months shows each
  * month only over its own days. A note keeps its size and its offset inside the band; the band is cut to the week
  * row, and squeezed vertically when it is taller than the row. Decoration for sighted users (aria-hidden): notes are
  * edited and read in the month view.
  */
-export function WeekAnnotations({ storage, weeks, items, range }: Props) {
+export function WeekAnnotations({ storage, weeks, items, layout }: Props) {
   const months = useMemo(() => [...new Set(weeks.flat().map((d) => d.slice(0, 7)))], [weeks])
   const saved = useSavedAnnotations(storage, months)
-  const { rowWeights, colWeights } = useMemo(() => computeWeekLayout(weeks, itemsByDay(items), range), [weeks, items, range])
+  const { rowWeights, colWeights } = layout
   const bands = useMemo(() => {
     const rowShare = (row: number) => rowWeights[row] / sum(rowWeights)
     const colShare = (from: number, to: number) => (sum(colWeights.slice(from, to)) / sum(colWeights)) * 100

@@ -8,6 +8,7 @@ import type { TimelineRange } from './timelineLayout'
 import { activeRange } from './timelineRange'
 import { WeekAnnotations } from './WeekAnnotations'
 import { WeekGrid } from './WeekGrid'
+import { computeWeekLayout, itemsByDay } from './weekLayout'
 
 type WeekCount = 1 | 2 | 3
 
@@ -52,6 +53,8 @@ export function WeekPane(props: Props) {
   const weeks = useMemo(() => weeksFrom(firstWeek, count), [firstWeek, count])
   const layoutWeeks = useMemo(() => weeksFrom(layoutWeek, count), [layoutWeek, count])
   const range = useWeekRange(layoutWeeks, items, preset, fit, isStretching)
+  // Computed once for the rows and the notes over them, so the two can never disagree.
+  const layout = useMemo(() => computeWeekLayout(weeks, itemsByDay(items), range), [weeks, items, range])
   return (
     <>
       <WeekGrid
@@ -59,13 +62,14 @@ export function WeekPane(props: Props) {
         items={items}
         today={props.today}
         range={range}
+        layout={layout}
         onOpenDay={props.onOpenDay}
         onOpenTask={props.onOpenTask}
         onShiftWeeks={props.onShiftWeeks}
         canStep={props.canStep}
         isInert={!isLive}
       />
-      <WeekAnnotations storage={props.annotationStorage} weeks={weeks} items={items} range={range} />
+      <WeekAnnotations storage={props.annotationStorage} weeks={weeks} items={items} layout={layout} />
     </>
   )
 }
